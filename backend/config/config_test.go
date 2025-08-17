@@ -19,6 +19,36 @@ func TestGet(t *testing.T) {
 
 			Convey("And the values should be set to the expected defaults", func() {
 				So(cfg.ServerPort, ShouldEqual, ":8080")
+				So(cfg.PostgresHost, ShouldEqual, "localhost")
+				So(cfg.PostgresPort, ShouldEqual, "5432")
+				So(cfg.PostgresUser, ShouldEqual, "user")
+				So(cfg.PostgresPassword, ShouldEqual, "pass")
+				So(cfg.PostgresDB, ShouldEqual, "file_sharing")
+			})
+		})
+	})
+
+	Convey("Given an environment with some environment variables set", t, func() {
+		os.Setenv("SERVER_PORT", ":9090")
+		os.Setenv("POSTGRES_HOST", "environment_host")
+
+		Convey("When the config values are retrieved", func() {
+			cfg, err := Get()
+
+			Convey("Then there should be no error returned", func() {
+				So(err, ShouldBeNil)
+			})
+
+			Convey("And the overridden value should be used", func() {
+				So(cfg.ServerPort, ShouldEqual, ":9090")
+				So(cfg.PostgresHost, ShouldEqual, "environment_host")
+			})
+
+			Convey("And other values should still be set to defaults", func() {
+				So(cfg.PostgresPort, ShouldEqual, "5432")
+				So(cfg.PostgresUser, ShouldEqual, "user")
+				So(cfg.PostgresPassword, ShouldEqual, "pass")
+				So(cfg.PostgresDB, ShouldEqual, "file_sharing")
 			})
 		})
 	})
