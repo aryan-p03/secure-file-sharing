@@ -14,6 +14,12 @@ Briefly explain what this PR does and why it’s needed.
 
 ---
 
+## 🔍 How to Review
+
+Describe how to test the changes.
+
+---
+
 ## 📝 Notes
 
 Anything else worth noting?
