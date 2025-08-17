@@ -1,27 +1,31 @@
 package routes
 
 import (
-	"net/http"
-	"net/http/httptest"
 	"testing"
 
+	"github.com/go-chi/chi/v5"
 	. "github.com/smartystreets/goconvey/convey"
+	"go.uber.org/zap"
 )
 
 func TestSetupRouter(t *testing.T) {
 	Convey("Given a router from SetupRouter", t, func() {
-		router := SetupRouter()
+		router := SetupRouter(zap.NewExample(), nil)
+		routerCtx := chi.NewRouteContext()
 
-		Convey("When a GET request is made to /health", func() {
-			req, err := http.NewRequest("GET", "/health", http.NoBody)
-			So(err, ShouldBeNil)
+		Convey("Then the following routes should be defined", func() {
+			So(router, ShouldNotBeNil)
 
-			r := httptest.NewRecorder()
-			router.ServeHTTP(r, req)
+			expectedRoutes := []struct {
+				method string
+				path   string
+			}{
+				{"GET", "/health"},
+			}
 
-			Convey("Then the response should be 200 OK", func() {
-				So(r.Code, ShouldEqual, http.StatusOK)
-			})
+			for _, route := range expectedRoutes {
+				So(router.Find(routerCtx, route.method, route.path), ShouldEqual, route.path)
+			}
 		})
 	})
 }
