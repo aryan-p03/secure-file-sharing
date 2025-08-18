@@ -29,8 +29,11 @@ func TestGet(t *testing.T) {
 	})
 
 	Convey("Given an environment with some environment variables set", t, func() {
-		os.Setenv("SERVER_PORT", ":9090")
-		os.Setenv("POSTGRES_HOST", "environment_host")
+		err := os.Setenv("SERVER_PORT", ":9090")
+		So(err, ShouldBeNil)
+
+		err = os.Setenv("POSTGRES_HOST", "environment_host")
+		So(err, ShouldBeNil)
 
 		Convey("When the config values are retrieved", func() {
 			cfg, err := Get()
