@@ -15,8 +15,10 @@ func TestDoHealthCheck(t *testing.T) {
 			"second_service": func(ctx context.Context) error { return nil },
 		}
 
-		Convey("When DoHealthCheck is called", func() {
-			resp := DoHealthCheck(context.Background(), healthChecks)
+		hc := NewHealthChecker(healthChecks)
+
+		Convey("When Check is called", func() {
+			resp := hc.Check(context.Background())
 
 			Convey("Then the status should be healthy", func() {
 				So(resp["status"], ShouldEqual, "healthy")
@@ -39,8 +41,10 @@ func TestDoHealthCheck(t *testing.T) {
 			},
 		}
 
-		Convey("When DoHealthCheck is called", func() {
-			resp := DoHealthCheck(context.Background(), healthChecks)
+		hc := NewHealthChecker(healthChecks)
+
+		Convey("When Check is called", func() {
+			resp := hc.Check(context.Background())
 
 			Convey("Then the status should be unhealthy", func() {
 				So(resp["status"], ShouldEqual, "unhealthy")

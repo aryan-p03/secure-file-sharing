@@ -9,12 +9,12 @@ import (
 	"go.uber.org/zap"
 )
 
-func SetupRouter(logger *zap.Logger, healthChecks map[string]health.HealthCheckFunc) *chi.Mux {
+func SetupRouter(logger *zap.Logger, healthChecker *health.HealthChecker) *chi.Mux {
 	r := chi.NewRouter()
 
 	// Define routes
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
-		resp := health.DoHealthCheck(r.Context(), healthChecks)
+		resp := healthChecker.Check(r.Context())
 
 		w.Header().Set("Content-Type", "application/json")
 

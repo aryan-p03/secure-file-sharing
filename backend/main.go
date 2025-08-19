@@ -41,13 +41,14 @@ func main() {
 	defer db.Close()
 	logger.Info("database connection established")
 
-	// Setup health checks
+	// Initialize health checker
 	healthChecks := map[string]health.HealthCheckFunc{
 		"database": health.DBHealthCheck(db),
 	}
+	healthChecker := health.NewHealthChecker(healthChecks)
 
 	// Initialize HTTP server
-	r := routes.SetupRouter(logger, healthChecks)
+	r := routes.SetupRouter(logger, healthChecker)
 	if err := http.ListenAndServe(cfg.ServerPort, r); err != nil {
 		logger.Fatal("failed to start server", zap.Error(err))
 	}
