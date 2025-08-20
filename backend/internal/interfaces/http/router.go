@@ -1,9 +1,9 @@
-package routes
+package http
 
 import (
 	"encoding/json"
 	"net/http"
-	"secure-file-sharing/backend/health"
+	"secure-file-sharing/backend/internal/interfaces/health"
 
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/zap"

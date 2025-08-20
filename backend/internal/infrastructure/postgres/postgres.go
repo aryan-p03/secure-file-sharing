@@ -2,7 +2,7 @@ package postgres
 
 import (
 	"context"
-	"secure-file-sharing/backend/config"
+	"secure-file-sharing/backend/internal/infrastructure/config"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
