@@ -2,14 +2,19 @@ package postgres
 
 import (
 	"context"
-	"secure-file-sharing/backend/internal/infrastructure/config"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func GetDB(ctx context.Context, cfg *config.Config) (*pgxpool.Pool, error) {
-	connString := "postgres://" + cfg.PostgresUser + ":" + cfg.PostgresPassword + "@" +
-		cfg.PostgresHost + ":" + cfg.PostgresPort + "/" + cfg.PostgresDB
+type PostgresDB struct {
+	pool *pgxpool.Pool
+}
 
-	return pgxpool.New(ctx, connString)
+func New(pool *pgxpool.Pool) *PostgresDB {
+	return &PostgresDB{pool: pool}
+}
+
+// Ping checks the database connection
+func (db *PostgresDB) Ping(ctx context.Context) error {
+	return db.pool.Ping(ctx)
 }
