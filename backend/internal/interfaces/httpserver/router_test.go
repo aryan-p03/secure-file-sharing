@@ -1,16 +1,15 @@
-package http
+package httpserver
 
 import (
 	"testing"
 
 	"github.com/go-chi/chi/v5"
 	. "github.com/smartystreets/goconvey/convey"
-	"go.uber.org/zap"
 )
 
 func TestSetupRouter(t *testing.T) {
 	Convey("Given a router from SetupRouter", t, func() {
-		router := SetupRouter(zap.NewExample(), nil)
+		router := SetupRouter(nil)
 		routerCtx := chi.NewRouteContext()
 
 		Convey("Then the following routes should be defined", func() {
