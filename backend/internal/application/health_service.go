@@ -5,7 +5,7 @@ import (
 	"secure-file-sharing/backend/internal/domain"
 )
 
-// healthService provides health check functionality
+// HealthService provides health check functionality
 type HealthService struct {
 	db domain.DB
 }
