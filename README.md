@@ -37,7 +37,7 @@ A secure file sharing system built with Go, PostgreSQL and Docker.
 - [Docker](https://www.docker.com/)
 - [Go 1.25+](https://golang.org/doc/install)
 - [PostgreSQL 17+](https://www.postgresql.org/download/) (backend database)
-- [nancy](https://github.com/sonatype-nexus-community/nancy) (Go dependency audit)
+- [govulncheck](https://github.com/golang/vuln) (Go dependency audit)
 - [golangci-lint](https://github.com/golangci/golangci-lint) (Go linter)
 
 ### Running Locally
@@ -116,7 +116,7 @@ See backend [Makefile](./backend/Makefile) for all available commands:
 This repository uses GitHub Actions for continuous integration.  
 On every pull request, the following checks are run automatically:
 
-- **Audit:** Scans Go dependencies for vulnerabilities using nancy.
+- **Audit:** Scans Go dependencies for vulnerabilities.
 - **Lint:** Runs golangci-lint to check code quality.
 - **Test:** Executes unit tests with race detection and coverage.
 
