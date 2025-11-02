@@ -19,11 +19,18 @@ func TestGet(t *testing.T) {
 
 			Convey("And the values should be set to the expected defaults", func() {
 				So(cfg.ServerPort, ShouldEqual, ":8080")
-				So(cfg.PostgresHost, ShouldEqual, "localhost")
-				So(cfg.PostgresPort, ShouldEqual, "5432")
-				So(cfg.PostgresUser, ShouldEqual, "user")
-				So(cfg.PostgresPassword, ShouldEqual, "pass")
-				So(cfg.PostgresDB, ShouldEqual, "file_sharing")
+
+				So(cfg.DatasbaseConfig.Host, ShouldEqual, "localhost")
+				So(cfg.DatasbaseConfig.Port, ShouldEqual, "5432")
+				So(cfg.DatasbaseConfig.User, ShouldEqual, "user")
+				So(cfg.DatasbaseConfig.Password, ShouldEqual, "pass")
+				So(cfg.DatasbaseConfig.DBName, ShouldEqual, "file_sharing")
+
+				So(cfg.MinioConfig.Endpoint, ShouldEqual, "localhost:9000")
+				So(cfg.MinioConfig.AccessKeyID, ShouldEqual, "minioadmin")
+				So(cfg.MinioConfig.SecretAccessKey, ShouldEqual, "minioadmin")
+				So(cfg.MinioConfig.UseSSL, ShouldBeFalse)
+				So(cfg.MinioConfig.Buckets, ShouldResemble, []string{"encrypted-files"})
 			})
 		})
 	})
@@ -44,14 +51,14 @@ func TestGet(t *testing.T) {
 
 			Convey("And the overridden value should be used", func() {
 				So(cfg.ServerPort, ShouldEqual, ":9090")
-				So(cfg.PostgresHost, ShouldEqual, "environment_host")
+				So(cfg.DatasbaseConfig.Host, ShouldEqual, "environment_host")
 			})
 
 			Convey("And other values should still be set to defaults", func() {
-				So(cfg.PostgresPort, ShouldEqual, "5432")
-				So(cfg.PostgresUser, ShouldEqual, "user")
-				So(cfg.PostgresPassword, ShouldEqual, "pass")
-				So(cfg.PostgresDB, ShouldEqual, "file_sharing")
+				So(cfg.DatasbaseConfig.Port, ShouldEqual, "5432")
+				So(cfg.DatasbaseConfig.User, ShouldEqual, "user")
+				So(cfg.DatasbaseConfig.Password, ShouldEqual, "pass")
+				So(cfg.DatasbaseConfig.DBName, ShouldEqual, "file_sharing")
 			})
 		})
 	})

@@ -6,25 +6,49 @@ import (
 
 // Config holds the configuration values for the application
 type Config struct {
-	ServerPort string `envconfig:"SERVER_PORT"`
+	ServerPort      string `envconfig:"SERVER_PORT"`
+	DatasbaseConfig DatasbaseConfig
+	MinioConfig     MinioConfig
+}
 
-	// Database configuration
-	PostgresHost     string `envconfig:"POSTGRES_HOST"`
-	PostgresPort     string `envconfig:"POSTGRES_PORT"`
-	PostgresUser     string `envconfig:"POSTGRES_USER"`
-	PostgresPassword string `envconfig:"POSTGRES_PASSWORD"`
-	PostgresDB       string `envconfig:"POSTGRES_DB"`
+// DatabaseConfig holds the database configuration values
+type DatasbaseConfig struct {
+	Host     string `envconfig:"POSTGRES_HOST"`
+	Port     string `envconfig:"POSTGRES_PORT"`
+	User     string `envconfig:"POSTGRES_USER"`
+	Password string `envconfig:"POSTGRES_PASSWORD"`
+	DBName   string `envconfig:"POSTGRES_DB"`
+}
+
+// MinioConfig holds the Minio object storage configuration values
+type MinioConfig struct {
+	Endpoint        string   `envconfig:"MINIO_ENDPOINT"`
+	AccessKeyID     string   `envconfig:"MINIO_ACCESS_KEY_ID"`
+	SecretAccessKey string   `envconfig:"MINIO_SECRET_ACCESS_KEY"`
+	UseSSL          bool     `envconfig:"MINIO_USE_SSL"`
+	Buckets         []string `envconfig:"MINIO_BUCKETS"`
 }
 
 // Get loads the configuration from environment variables or from default values
 func Get() (*Config, error) {
 	cfg := &Config{
-		ServerPort:       ":8080",
-		PostgresHost:     "localhost",
-		PostgresPort:     "5432",
-		PostgresUser:     "user",
-		PostgresPassword: "pass",
-		PostgresDB:       "file_sharing",
+		ServerPort: ":8080",
+
+		DatasbaseConfig: DatasbaseConfig{
+			Host:     "localhost",
+			Port:     "5432",
+			User:     "user",
+			Password: "pass",
+			DBName:   "file_sharing",
+		},
+
+		MinioConfig: MinioConfig{
+			Endpoint:        "localhost:9000",
+			AccessKeyID:     "minioadmin",
+			SecretAccessKey: "minioadmin",
+			UseSSL:          false,
+			Buckets:         []string{"encrypted-files"},
+		},
 	}
 
 	if err := envconfig.Process("", cfg); err != nil {
