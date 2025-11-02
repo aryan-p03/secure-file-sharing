@@ -10,6 +10,7 @@ type PostgresDB struct {
 	pool *pgxpool.Pool
 }
 
+// New creates a new PostgresDB instance
 func New(pool *pgxpool.Pool) *PostgresDB {
 	return &PostgresDB{pool: pool}
 }
