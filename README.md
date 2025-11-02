@@ -19,12 +19,12 @@ A secure file sharing system built with Go, PostgreSQL and Docker.
 │   └── internal/
 │       ├── application/          # Business logic and use cases
 │       ├── domain/               # Interfaces and domain models
-│       ├── infrastructure/       # Configuration, logging, database
+│       ├── infrastructure/       # Config, File Storage, Database and Logger
 │       ├── interfaces/           # HTTP server and handlers
 │       └── mocks/                # Auto generated mocks for testing
 ├── docker-compose.yml
-├── Makefile
 ├── LICENSE
+├── Makefile
 └── README.md
 ```
 
@@ -37,6 +37,7 @@ A secure file sharing system built with Go, PostgreSQL and Docker.
 - [Docker](https://www.docker.com/)
 - [Go 1.25+](https://golang.org/doc/install)
 - [PostgreSQL 17+](https://www.postgresql.org/download/) (backend database)
+- [MinIO](https://github.com/minio/minio-go) (File Storage)
 - [govulncheck](https://github.com/golang/vuln) (Go dependency audit)
 - [golangci-lint](https://github.com/golangci/golangci-lint) (Go linter)
 
@@ -66,7 +67,8 @@ A secure file sharing system built with Go, PostgreSQL and Docker.
     {
         "status": "healthy",
         "details": {
-            "database": "healthy"
+            "database": "healthy",
+            "file_storage": "healthy"
         }
     }
     ```
