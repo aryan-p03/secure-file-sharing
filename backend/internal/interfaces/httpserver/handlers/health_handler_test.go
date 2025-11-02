@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"secure-file-sharing/backend/internal/application"
-	"secure-file-sharing/backend/internal/domain"
+	"secure-file-sharing/backend/internal/domain/models"
 	"secure-file-sharing/backend/internal/mocks"
 	"strconv"
 	"testing"
@@ -21,13 +21,15 @@ func TestHealthHandler_Check(t *testing.T) {
 		defer ctrl.Finish()
 
 		mockDB := mocks.NewMockDB(ctrl)
+		mockFileStorage := mocks.NewMockFileStorage(ctrl)
 		mockLogger := mocks.NewMockLogger(ctrl)
-		service := application.NewHealthService(mockDB)
+		service := application.NewHealthService(mockDB, mockFileStorage)
 		handler := NewHealthHandler(service, mockLogger)
 
 		tests := []struct {
 			name                  string
 			dbError               error
+			fileStorageError      error
 			expectedStatusCode    int
 			expectedHealthStatus  string
 			expectedHealthDetails map[string]string
@@ -36,24 +38,31 @@ func TestHealthHandler_Check(t *testing.T) {
 			{
 				name:                  "the service is healthy",
 				dbError:               nil,
+				fileStorageError:      nil,
 				expectedStatusCode:    http.StatusOK,
 				expectedHealthStatus:  "healthy",
-				expectedHealthDetails: map[string]string{"database": "healthy"},
+				expectedHealthDetails: map[string]string{"database": "healthy", "file_storage": "healthy"},
 				expectedErrorLog:      "",
 			},
 			{
 				name:                  "the service is unhealthy",
 				dbError:               errors.New("database connection failed"),
+				fileStorageError:      errors.New("file storage connection failed"),
 				expectedStatusCode:    http.StatusServiceUnavailable,
 				expectedHealthStatus:  "unhealthy",
-				expectedHealthDetails: map[string]string{"database": "database connection failed"},
+				expectedHealthDetails: map[string]string{"database": "database connection failed", "file_storage": "file storage connection failed"},
 				expectedErrorLog:      "health check failed",
 			},
 		}
 
 		for _, tc := range tests {
 			Convey("When "+tc.name, func() {
-				mockDB.EXPECT().Ping(gomock.Any()).Return(tc.dbError)
+				req := httptest.NewRequest(http.MethodGet, "/health", http.NoBody)
+				rec := httptest.NewRecorder()
+				ctx := req.Context()
+
+				mockDB.EXPECT().Ping(ctx).Return(tc.dbError)
+				mockFileStorage.EXPECT().HealthCheck(ctx).Return(tc.fileStorageError)
 
 				if tc.expectedErrorLog != "" {
 					mockLogger.EXPECT().Error(
@@ -61,9 +70,6 @@ func TestHealthHandler_Check(t *testing.T) {
 						gomock.Any(),
 					)
 				}
-
-				req := httptest.NewRequest(http.MethodGet, "/health", http.NoBody)
-				rec := httptest.NewRecorder()
 
 				handler.Check(rec, req)
 
@@ -75,7 +81,7 @@ func TestHealthHandler_Check(t *testing.T) {
 					})
 
 					Convey("And the response body should contain the correct health status", func() {
-						var resp domain.HealthStatus
+						var resp models.HealthStatus
 						err := json.Unmarshal(rec.Body.Bytes(), &resp)
 						So(err, ShouldBeNil)
 						So(resp.Status, ShouldEqual, tc.expectedHealthStatus)

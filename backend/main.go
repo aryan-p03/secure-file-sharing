@@ -8,6 +8,7 @@ import (
 	"os/signal"
 	"secure-file-sharing/backend/internal/application"
 	"secure-file-sharing/backend/internal/infrastructure/config"
+	"secure-file-sharing/backend/internal/infrastructure/filestorage"
 	"secure-file-sharing/backend/internal/infrastructure/logger"
 	"secure-file-sharing/backend/internal/infrastructure/postgres"
 	"secure-file-sharing/backend/internal/interfaces/httpserver"
@@ -17,6 +18,11 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"go.uber.org/zap"
+)
+
+const (
+	maxRetries    = 10
+	retryInterval = 2 * time.Second
 )
 
 func main() {
@@ -42,8 +48,8 @@ func main() {
 	}
 
 	// Initialize database connection
-	connString := "postgres://" + cfg.PostgresUser + ":" + cfg.PostgresPassword + "@" +
-		cfg.PostgresHost + ":" + cfg.PostgresPort + "/" + cfg.PostgresDB
+	connString := "postgres://" + cfg.DatasbaseConfig.User + ":" + cfg.DatasbaseConfig.Password + "@" +
+		cfg.DatasbaseConfig.Host + ":" + cfg.DatasbaseConfig.Port + "/" + cfg.DatasbaseConfig.DBName
 
 	pool, err := pgxpool.New(ctx, connString)
 	if err != nil {
@@ -52,8 +58,35 @@ func main() {
 	defer pool.Close()
 	db := postgres.New(pool)
 
+	// Initialize Minio client
+	minioClient, err := filestorage.New(cfg.MinioConfig.Endpoint, cfg.MinioConfig.AccessKeyID, cfg.MinioConfig.SecretAccessKey, cfg.MinioConfig.UseSSL)
+	if err != nil {
+		logger.Fatal("failed to initialize Minio client", zap.Error(err))
+	}
+
+	// Wait for MinIO to be ready
+	for i := 0; i < maxRetries; i++ {
+		err = minioClient.HealthCheck(ctx)
+		if err == nil {
+			break
+		}
+		logger.Warn("MinIO not ready yet, retrying...", zap.Int("attempt", i+1), zap.Error(err))
+		time.Sleep(retryInterval)
+	}
+	if err != nil {
+		logger.Fatal("failed to connect to MinIO after max retries", zap.Error(err))
+	}
+
+	// Ensure all buckets exist
+	for _, bucketName := range cfg.MinioConfig.Buckets {
+		err = minioClient.EnsureBucketExists(ctx, bucketName)
+		if err != nil {
+			logger.Fatal("failed to ensure bucket exists", zap.String("bucket", bucketName), zap.Error(err))
+		}
+	}
+
 	// Initialize services and handlers
-	healthService := application.NewHealthService(db)
+	healthService := application.NewHealthService(db, minioClient)
 	healthHandler := handlers.NewHealthHandler(healthService, logger)
 
 	// Initialize HTTP server
