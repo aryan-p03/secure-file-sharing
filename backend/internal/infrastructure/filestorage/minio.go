@@ -29,6 +29,7 @@ func (m *MinioClient) HealthCheck(ctx context.Context) error {
 	return err
 }
 
+// EnsureBucketExists checks if a bucket exists, and creates it if it does not
 func (m *MinioClient) EnsureBucketExists(ctx context.Context, bucketName string) error {
 	exists, err := m.Client.BucketExists(ctx, bucketName)
 	if err != nil {
