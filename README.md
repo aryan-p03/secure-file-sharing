@@ -19,7 +19,7 @@ A secure file sharing system built with Go, PostgreSQL and Docker.
 │   └── internal/
 │       ├── application/          # Business logic and use cases
 │       ├── domain/               # Interfaces and domain models
-│       ├── infrastructure/       # Config, File Storage, Database and Logger
+│       ├── infrastructure/       # Auth, Config, File Storage, Database and Logger
 │       ├── interfaces/           # HTTP server and handlers
 │       └── mocks/                # Auto generated mocks for testing
 ├── docker-compose.yml
