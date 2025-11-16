@@ -1,6 +1,8 @@
 package config
 
 import (
+	"time"
+
 	"github.com/kelseyhightower/envconfig"
 )
 
@@ -9,6 +11,7 @@ type Config struct {
 	ServerPort      string `envconfig:"SERVER_PORT"`
 	DatasbaseConfig DatasbaseConfig
 	MinioConfig     MinioConfig
+	JWTConfig       JWTConfig
 }
 
 // DatabaseConfig holds the database configuration values
@@ -27,6 +30,13 @@ type MinioConfig struct {
 	SecretAccessKey string   `envconfig:"MINIO_SECRET_ACCESS_KEY"`
 	UseSSL          bool     `envconfig:"MINIO_USE_SSL"`
 	Buckets         []string `envconfig:"MINIO_BUCKETS"`
+}
+
+// JWTConfig holds the JWT configuration values
+type JWTConfig struct {
+	SecretKey            string        `envconfig:"JWT_SECRET_KEY"`
+	AccessTokenDuration  time.Duration `envconfig:"JWT_ACCESS_TOKEN_DURATION"`
+	RefreshTokenDuration time.Duration `envconfig:"JWT_REFRESH_TOKEN_DURATION"`
 }
 
 // Get loads the configuration from environment variables or from default values
@@ -48,6 +58,11 @@ func Get() (*Config, error) {
 			SecretAccessKey: "minioadmin",
 			UseSSL:          false,
 			Buckets:         []string{"encrypted-files"},
+		},
+		JWTConfig: JWTConfig{
+			SecretKey:            "jwt_secret_key",
+			AccessTokenDuration:  time.Minute * 15,
+			RefreshTokenDuration: time.Hour * 24 * 7,
 		},
 	}
 

@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"testing"
+	"time"
 
 	. "github.com/smartystreets/goconvey/convey"
 )
@@ -31,6 +32,10 @@ func TestGet(t *testing.T) {
 				So(cfg.MinioConfig.SecretAccessKey, ShouldEqual, "minioadmin")
 				So(cfg.MinioConfig.UseSSL, ShouldBeFalse)
 				So(cfg.MinioConfig.Buckets, ShouldResemble, []string{"encrypted-files"})
+
+				So(cfg.JWTConfig.SecretKey, ShouldEqual, "jwt_secret_key")
+				So(cfg.JWTConfig.AccessTokenDuration, ShouldEqual, time.Minute*15)
+				So(cfg.JWTConfig.RefreshTokenDuration, ShouldEqual, time.Hour*24*7)
 			})
 		})
 	})
