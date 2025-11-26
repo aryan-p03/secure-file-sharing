@@ -25,6 +25,7 @@ A secure file sharing system built with Go, PostgreSQL and Docker.
 ├── docker-compose.yml
 ├── LICENSE
 ├── Makefile
+├── migrations/                   # Database setup for development
 └── README.md
 ```
 
@@ -36,7 +37,8 @@ A secure file sharing system built with Go, PostgreSQL and Docker.
 
 - [Docker](https://www.docker.com/)
 - [Go 1.25+](https://golang.org/doc/install)
-- [PostgreSQL 17+](https://www.postgresql.org/download/) (backend database)
+- [PostgreSQL 18+](https://www.postgresql.org/download/) (backend database)
+- [pgAdmin](https://www.pgadmin.org/download/) (**optional** for database GUI)
 - [MinIO](https://github.com/minio/minio-go) (File Storage)
 - [govulncheck](https://github.com/golang/vuln) (Go dependency audit)
 - [golangci-lint](https://github.com/golangci/golangci-lint) (Go linter)
@@ -49,13 +51,19 @@ A secure file sharing system built with Go, PostgreSQL and Docker.
     make up
     ```
 
-2. **View backend logs**
+2. **Populate database tables**
+
+    ```sh
+    make migrate-up
+    ```
+
+3. **View backend logs**
 
     ```sh
     make backend-logs
     ```
 
-3. **Access the health endpoint**
+4. **Access the health endpoint**
 
     ```sh
     curl http://localhost:8080/health
@@ -73,7 +81,7 @@ A secure file sharing system built with Go, PostgreSQL and Docker.
     }
     ```
 
-4. **Stop or restart containers**
+5. **Stop or restart containers**
 
     To stop containers:
 
@@ -85,6 +93,12 @@ A secure file sharing system built with Go, PostgreSQL and Docker.
 
     ```sh
     make restart
+    ```
+
+    To drop all database tables:
+
+    ```sh
+    make migrate-down
     ```
 
 ---
