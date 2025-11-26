@@ -21,14 +21,26 @@ services:
       - MINIO_BUCKETS=encrypted-files
     
   postgres:
-    image: postgres:17
+    image: postgres:18
     restart: always
     ports:
-      - "5432:5432"
+      - "5433:5432"
     environment:
       - POSTGRES_USER=user
       - POSTGRES_PASSWORD=pass
       - POSTGRES_DB=file_sharing
+  
+  migrate:
+    image: migrate/migrate:latest
+    depends_on:
+      - postgres
+    volumes:
+      - ./migrations:/migrations
+    entrypoint: [
+      "migrate",
+      "-path=/migrations",
+      "-database=postgres://user:pass@postgres:5432/file_sharing?sslmode=disable"
+    ]
   
   minio:
     image: minio/minio:latest

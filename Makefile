@@ -14,3 +14,9 @@ restart: ## Restart the containers
 .PHONY: backend-logs
 backend-logs: ## Show logs from the backend container only
 	docker-compose logs -f backend
+
+migrate-up: ## Populate the database with migrations
+	docker-compose run --rm migrate up
+
+migrate-down: ## Drop the database migrations
+	docker-compose run --rm migrate down
