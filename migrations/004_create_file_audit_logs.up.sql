@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS file_audit_logs (
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    file_id UUID NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+    action TEXT NOT NULL CHECK (action IN ('CREATE', 'READ', 'UPDATE', 'DELETE')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
