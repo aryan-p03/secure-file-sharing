@@ -12,6 +12,7 @@ type Config struct {
 	DatasbaseConfig DatasbaseConfig
 	MinioConfig     MinioConfig
 	JWTConfig       JWTConfig
+	Argon2idConfig  Argon2idConfig
 }
 
 // DatabaseConfig holds the database configuration values
@@ -39,6 +40,15 @@ type JWTConfig struct {
 	RefreshTokenDuration time.Duration `envconfig:"JWT_REFRESH_TOKEN_DURATION"`
 }
 
+// Argon2idConfig holds the Argon2id configuration values
+type Argon2idConfig struct {
+	Time    uint32 `envconfig:"ARGON2ID_TIME"`
+	Memory  uint32 `envconfig:"ARGON2ID_MEMORY"`
+	Threads uint8  `envconfig:"ARGON2ID_THREADS"`
+	KeyLen  uint32 `envconfig:"ARGON2ID_KEY_LEN"`
+	SaltLen uint32 `envconfig:"ARGON2ID_SALT_LEN"`
+}
+
 // Get loads the configuration from environment variables or from default values
 func Get() (*Config, error) {
 	cfg := &Config{
@@ -59,10 +69,19 @@ func Get() (*Config, error) {
 			UseSSL:          false,
 			Buckets:         []string{"encrypted-files"},
 		},
+
 		JWTConfig: JWTConfig{
 			SecretKey:            "jwt_secret_key",
 			AccessTokenDuration:  time.Minute * 15,
 			RefreshTokenDuration: time.Hour * 24 * 7,
+		},
+
+		Argon2idConfig: Argon2idConfig{
+			Time:    1,
+			Memory:  64 * 1024,
+			Threads: 4,
+			KeyLen:  32,
+			SaltLen: 16,
 		},
 	}
 

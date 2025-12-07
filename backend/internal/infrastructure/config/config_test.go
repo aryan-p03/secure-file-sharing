@@ -36,6 +36,12 @@ func TestGet(t *testing.T) {
 				So(cfg.JWTConfig.SecretKey, ShouldEqual, "jwt_secret_key")
 				So(cfg.JWTConfig.AccessTokenDuration, ShouldEqual, time.Minute*15)
 				So(cfg.JWTConfig.RefreshTokenDuration, ShouldEqual, time.Hour*24*7)
+
+				So(cfg.Argon2idConfig.Time, ShouldEqual, 1)
+				So(cfg.Argon2idConfig.Memory, ShouldEqual, 64*1024)
+				So(cfg.Argon2idConfig.Threads, ShouldEqual, 4)
+				So(cfg.Argon2idConfig.KeyLen, ShouldEqual, 32)
+				So(cfg.Argon2idConfig.SaltLen, ShouldEqual, 16)
 			})
 		})
 	})
