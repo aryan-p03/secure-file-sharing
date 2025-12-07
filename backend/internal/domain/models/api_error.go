@@ -12,6 +12,7 @@ type Code string
 // Enum for API error codes
 const (
 	CodeBadRequest    Code = "bad_request"
+	CodeUnauthorized  Code = "unauthorized"
 	CodeNotFound      Code = "not_found"
 	CodeConflict      Code = "conflict"
 	CodeInternalError Code = "internal_error"

@@ -2,8 +2,10 @@ package apierrors
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"secure-file-sharing/backend/internal/domain/domainerrors"
 	"secure-file-sharing/backend/internal/domain/models"
 	"testing"
 
@@ -52,23 +54,77 @@ func TestGetStatusCodeFromAPIErrorCode(t *testing.T) {
 	})
 }
 
-func TestWriteAPIErrorResponse(t *testing.T) {
-	Convey("Given an APIError", t, func() {
-		apiErr := NewInternalServerError()
+// This does not test every possible domain error, just some examples to verify mapping works
+func TestGetAPIErrorFromDomainError(t *testing.T) {
+	testCases := []struct {
+		name                string
+		domainError         error
+		expectedCode        models.Code
+		expectedDescription string
+		expectedSourceName  string
+		expectedSourceType  models.SourceType
+	}{
+		{
+			name:                "ErrUsernameAlreadyExists maps correctly",
+			domainError:         domainerrors.ErrUsernameAlreadyExists,
+			expectedCode:        models.CodeConflict,
+			expectedDescription: "The username is already taken.",
+			expectedSourceName:  "/username",
+			expectedSourceType:  models.SourceTypeField,
+		},
+		{
+			name:                "ErrUsernameNotFound maps correctly",
+			domainError:         domainerrors.ErrUsernameNotFound,
+			expectedCode:        models.CodeNotFound,
+			expectedDescription: "The username does not exist.",
+			expectedSourceName:  "/username",
+			expectedSourceType:  models.SourceTypeField,
+		},
+		{
+			name:                "Unknown error returns InternalServerError",
+			domainError:         errors.New("unknown error"),
+			expectedCode:        models.CodeInternalError,
+			expectedDescription: "An internal server error occurred",
+			expectedSourceName:  "",
+			expectedSourceType:  "",
+		},
+	}
 
-		Convey("When WriteAPIErrorResponse is called", func() {
+	Convey("getAPIErrorFromDomainError maps domain errors correctly", t, func() {
+		for _, tc := range testCases {
+			Convey(tc.name, func() {
+				apiErr := getAPIErrorFromDomainError(tc.domainError)
+				So(apiErr.Code, ShouldEqual, tc.expectedCode)
+				So(apiErr.Description, ShouldEqual, tc.expectedDescription)
+				if tc.expectedSourceName != "" {
+					So(apiErr.Source.Name, ShouldEqual, tc.expectedSourceName)
+					So(apiErr.Source.Type, ShouldEqual, tc.expectedSourceType)
+				} else {
+					So(apiErr.Source, ShouldBeNil)
+				}
+			})
+		}
+	})
+}
+
+func TestWriteErrorResponse(t *testing.T) {
+	Convey("Given a domain error", t, func() {
+		domainErr := domainerrors.ErrUsernameAlreadyExists
+
+		Convey("When WriteErrorResponse is called", func() {
 			r := httptest.NewRecorder()
-			WriteAPIErrorResponse(nil, r, apiErr)
+			WriteErrorResponse(r, domainErr, nil)
 
 			Convey("Then the response should have the correct status code, headers and body", func() {
-				So(r.Code, ShouldEqual, http.StatusInternalServerError)
+				So(r.Code, ShouldEqual, http.StatusConflict)
+
 				So(r.Header().Get("Content-Type"), ShouldEqual, "application/json")
 
-				var respBody models.APIError
-				err := json.Unmarshal(r.Body.Bytes(), &respBody)
+				expectedResult := models.NewAPIError(models.CodeConflict, domainerrors.GetErrorDescription(domainErr), models.NewFieldSource("/username"))
+				actualResult := &models.APIError{}
+				err := json.Unmarshal(r.Body.Bytes(), actualResult)
 				So(err, ShouldBeNil)
-
-				So(respBody, ShouldResemble, *apiErr)
+				So(actualResult, ShouldResemble, expectedResult)
 			})
 		})
 	})
