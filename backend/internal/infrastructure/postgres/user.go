@@ -2,7 +2,10 @@ package postgres
 
 import (
 	"context"
+	"secure-file-sharing/backend/internal/domain/domainerrors"
 	"secure-file-sharing/backend/internal/domain/models"
+
+	"github.com/jackc/pgx/v5"
 )
 
 type UserRepository struct {
@@ -12,6 +15,22 @@ type UserRepository struct {
 // NewUserRepository creates a new UserRepository instance
 func NewUserRepository(db *PostgresDB) *UserRepository {
 	return &UserRepository{db: db}
+}
+
+// CheckUsernameExists checks if a username already exists in the database
+func (r *UserRepository) CheckUsernameExists(ctx context.Context, username string) (bool, error) {
+	var exists bool
+	query := `SELECT EXISTS(SELECT 1 FROM users WHERE username=$1);`
+	err := r.db.pool.QueryRow(ctx, query, username).Scan(&exists)
+	return exists, err
+}
+
+// CheckEmailExists checks if an email already exists in the database
+func (r *UserRepository) CheckEmailExists(ctx context.Context, email string) (bool, error) {
+	var exists bool
+	query := `SELECT EXISTS(SELECT 1 FROM users WHERE email=$1);`
+	err := r.db.pool.QueryRow(ctx, query, email).Scan(&exists)
+	return exists, err
 }
 
 // CreateUser inserts a new user into the database
@@ -39,5 +58,39 @@ func (r *UserRepository) CreateUser(ctx context.Context, user *models.User) erro
 		user.EncryptedPrivateKey,
 	).Scan(&user.CreatedAt)
 
-	return MapPostgresError(err)
+	return err
+}
+
+func (r *UserRepository) GetUserByUsername(ctx context.Context, username string) (*models.User, error) {
+	query := `
+		SELECT
+			id,
+			username,
+			email,
+			password_hash,
+			created_at,
+			public_key,
+			encrypted_private_key
+		FROM users
+		WHERE username = $1;
+	`
+
+	user := &models.User{}
+	err := r.db.pool.QueryRow(ctx, query, username).Scan(
+		&user.ID,
+		&user.Username,
+		&user.Email,
+		&user.PasswordHash,
+		&user.CreatedAt,
+		&user.PublicKey,
+		&user.EncryptedPrivateKey,
+	)
+	if err != nil {
+		if err == pgx.ErrNoRows {
+			return nil, domainerrors.ErrUsernameNotFound
+		}
+		return nil, err
+	}
+
+	return user, nil
 }
