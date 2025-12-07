@@ -6,11 +6,17 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-func SetupRouter(healthHandler *handlers.HealthHandler) *chi.Mux {
+func SetupRouter(healthHandler *handlers.HealthHandler, authHandler *handlers.AuthHandler) *chi.Mux {
 	r := chi.NewRouter()
 
-	// Define routes
+	// Health
 	r.Get("/health", healthHandler.Check)
+
+	// Auth
+	r.Route("/auth", func(r chi.Router) {
+		r.Post("/register", authHandler.Register)
+		r.Post("/login", authHandler.Login)
+	})
 
 	return r
 }
