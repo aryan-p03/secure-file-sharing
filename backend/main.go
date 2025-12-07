@@ -7,10 +7,12 @@ import (
 	"os"
 	"os/signal"
 	"secure-file-sharing/backend/internal/application"
+	"secure-file-sharing/backend/internal/infrastructure/auth"
 	"secure-file-sharing/backend/internal/infrastructure/config"
 	"secure-file-sharing/backend/internal/infrastructure/filestorage"
 	"secure-file-sharing/backend/internal/infrastructure/logger"
 	"secure-file-sharing/backend/internal/infrastructure/postgres"
+	"secure-file-sharing/backend/internal/infrastructure/security"
 	"secure-file-sharing/backend/internal/interfaces/httpserver"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/handlers"
 	"syscall"
@@ -58,6 +60,9 @@ func main() {
 	defer pool.Close()
 	db := postgres.New(pool)
 
+	// Initialize repositories
+	userRepository := postgres.NewUserRepository(db)
+
 	// Initialize Minio client
 	minioClient, err := filestorage.New(cfg.MinioConfig.Endpoint, cfg.MinioConfig.AccessKeyID, cfg.MinioConfig.SecretAccessKey, cfg.MinioConfig.UseSSL)
 	if err != nil {
@@ -85,12 +90,32 @@ func main() {
 		}
 	}
 
+	// Initialize hasher
+	argon2idParams := security.Argon2idParams{
+		Time:    cfg.Argon2idConfig.Time,
+		Memory:  cfg.Argon2idConfig.Memory,
+		Threads: cfg.Argon2idConfig.Threads,
+		KeyLen:  cfg.Argon2idConfig.KeyLen,
+		SaltLen: cfg.Argon2idConfig.SaltLen,
+	}
+
+	hasher, err := security.NewArgon2idHasher(argon2idParams)
+	if err != nil {
+		logger.Fatal("failed to initialize hasher", zap.Error(err))
+	}
+
 	// Initialize services and handlers
 	healthService := application.NewHealthService(db, minioClient)
 	healthHandler := handlers.NewHealthHandler(healthService, logger)
 
+	jwtManager := auth.New(cfg.JWTConfig.SecretKey, cfg.JWTConfig.AccessTokenDuration, cfg.JWTConfig.RefreshTokenDuration)
+	tokenService := application.NewJWTService(jwtManager)
+
+	userService := application.NewUserService(userRepository, hasher, logger)
+	authHandler := handlers.NewAuthHandler(userService, tokenService, logger)
+
 	// Initialize HTTP server
-	r := httpserver.SetupRouter(healthHandler)
+	r := httpserver.SetupRouter(healthHandler, authHandler)
 
 	// Create the HTTP server
 	server := &http.Server{
@@ -114,7 +139,7 @@ func main() {
 	logger.Info("shutting down gracefully...")
 
 	// Graceful shutdown
-	ctxShutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctxShutdown, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 
 	if err := server.Shutdown(ctxShutdown); err != nil {
