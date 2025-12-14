@@ -9,6 +9,7 @@ import (
 // Config holds the configuration values for the application
 type Config struct {
 	ServerPort      string `envconfig:"SERVER_PORT"`
+	IsProduction    bool   `envconfig:"IS_PRODUCTION"`
 	DatasbaseConfig DatasbaseConfig
 	MinioConfig     MinioConfig
 	JWTConfig       JWTConfig
@@ -52,7 +53,8 @@ type Argon2idConfig struct {
 // Get loads the configuration from environment variables or from default values
 func Get() (*Config, error) {
 	cfg := &Config{
-		ServerPort: ":8080",
+		ServerPort:   ":8080",
+		IsProduction: false,
 
 		DatasbaseConfig: DatasbaseConfig{
 			Host:     "localhost",

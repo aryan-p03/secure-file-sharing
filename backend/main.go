@@ -31,8 +31,14 @@ func main() {
 	// Create a context for the application
 	ctx := context.Background()
 
+	// Load configuration
+	cfg, err := config.Get()
+	if err != nil {
+		log.Fatal("failed to load configuration", err)
+	}
+
 	// Initialize logger
-	logger, err := logger.NewZapLogger()
+	logger, err := logger.NewZapLogger(cfg.IsProduction)
 	if err != nil {
 		log.Fatal("failed to initialize logger", err)
 	}
@@ -42,12 +48,6 @@ func main() {
 			log.Fatal("failed to sync logger", err)
 		}
 	}()
-
-	// Load configuration
-	cfg, err := config.Get()
-	if err != nil {
-		logger.Fatal("failed to load configuration", zap.Error(err))
-	}
 
 	// Initialize database connection
 	connString := "postgres://" + cfg.DatasbaseConfig.User + ":" + cfg.DatasbaseConfig.Password + "@" +

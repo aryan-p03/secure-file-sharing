@@ -20,6 +20,7 @@ func TestGet(t *testing.T) {
 
 			Convey("And the values should be set to the expected defaults", func() {
 				So(cfg.ServerPort, ShouldEqual, ":8080")
+				So(cfg.IsProduction, ShouldBeFalse)
 
 				So(cfg.DatasbaseConfig.Host, ShouldEqual, "localhost")
 				So(cfg.DatasbaseConfig.Port, ShouldEqual, "5432")
