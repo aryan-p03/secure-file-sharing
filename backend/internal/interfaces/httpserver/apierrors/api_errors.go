@@ -39,6 +39,8 @@ func getStatusCodeFromAPIErrorCode(code models.Code) int {
 // getAPIErrorFromDomainError maps a domain error to an APIError
 func getAPIErrorFromDomainError(err error) *models.APIError {
 	switch err {
+	case domainerrors.ErrInvalidRequestBody:
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), nil)
 	case domainerrors.ErrUsernameAlreadyExists:
 		return models.NewAPIError(models.CodeConflict, domainerrors.GetErrorDescription(err), models.NewFieldSource("/username"))
 	case domainerrors.ErrUsernameNotFound:

@@ -4,6 +4,8 @@ import "errors"
 
 // Domain-specific error definitions
 var (
+	ErrInvalidRequestBody = errors.New("invalid request body")
+
 	ErrUsernameAlreadyExists = errors.New("username already exists")
 	ErrUsernameNotFound      = errors.New("username not found")
 	ErrUsernameFormatInvalid = errors.New("username format is invalid")
@@ -20,6 +22,8 @@ var (
 
 // Map of error descriptions
 var errorDescriptions = map[error]string{
+	ErrInvalidRequestBody: "The request body is invalid or malformed.",
+
 	ErrUsernameAlreadyExists: "The username is already taken.",
 	ErrUsernameNotFound:      "The username does not exist.",
 	ErrUsernameFormatInvalid: "The username format is invalid. It must be 3-32 characters long and can only contain alphanumeric characters and underscores.",

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"secure-file-sharing/backend/internal/application"
 	"secure-file-sharing/backend/internal/domain"
+	"secure-file-sharing/backend/internal/domain/domainerrors"
 	"secure-file-sharing/backend/internal/domain/models"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/apierrors"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/cookies"
@@ -37,7 +38,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 
 	if err := json.NewDecoder(r.Body).Decode(&registerRequest); err != nil {
 		h.logger.Error("failed to decode register request", zap.Error(err))
-		apierrors.WriteErrorResponse(w, err, h.logger)
+		apierrors.WriteErrorResponse(w, domainerrors.ErrInvalidRequestBody, h.logger)
 		return
 	}
 
@@ -75,7 +76,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 
 	if err := json.NewDecoder(r.Body).Decode(&loginRequest); err != nil {
 		h.logger.Error("failed to decode login request", zap.Error(err))
-		apierrors.WriteErrorResponse(w, err, h.logger)
+		apierrors.WriteErrorResponse(w, domainerrors.ErrInvalidRequestBody, h.logger)
 		return
 	}
 
