@@ -22,7 +22,7 @@ var (
 	testFileSize          = int64(1024) // 1 KB
 	testFileReader        = bytes.NewReader(make([]byte, int(testFileSize)))
 
-	testError = errors.New("example error")
+	errExample = errors.New("example error")
 )
 
 func TestFileService_UploadFile(t *testing.T) {
@@ -66,7 +66,7 @@ func TestFileService_UploadFile(t *testing.T) {
 		Convey("When UploadFile fails to upload the file to storage", func() {
 			mockFileStorage.EXPECT().
 				UploadFile(ctx, testFilesBucketName, gomock.AssignableToTypeOf(""), testFileReader, testFileSize).
-				Return(testError)
+				Return(errExample)
 
 			mockLogger.EXPECT().
 				Error("failed to upload file to storage", gomock.Any()).
@@ -74,7 +74,7 @@ func TestFileService_UploadFile(t *testing.T) {
 
 			Convey("Then an error is returned", func() {
 				err := fileService.UploadFile(ctx, testUserID, testEncryptedFileName, testEncryptedFileKey, testFileHash, testFileSize, testFileReader)
-				So(err, ShouldEqual, testError)
+				So(err, ShouldEqual, errExample)
 			})
 		})
 
@@ -85,7 +85,7 @@ func TestFileService_UploadFile(t *testing.T) {
 
 			mockFileRepo.EXPECT().
 				CreateFile(ctx, gomock.AssignableToTypeOf(&models.File{})).
-				Return(testError)
+				Return(errExample)
 
 			mockLogger.EXPECT().
 				Error("failed to create file record", gomock.Any()).
@@ -93,7 +93,7 @@ func TestFileService_UploadFile(t *testing.T) {
 
 			Convey("Then an error is returned", func() {
 				err := fileService.UploadFile(ctx, testUserID, testEncryptedFileName, testEncryptedFileKey, testFileHash, testFileSize, testFileReader)
-				So(err, ShouldEqual, testError)
+				So(err, ShouldEqual, errExample)
 			})
 		})
 
@@ -108,7 +108,7 @@ func TestFileService_UploadFile(t *testing.T) {
 
 			mockUserFileRepo.EXPECT().
 				CreateUserFile(ctx, gomock.AssignableToTypeOf(&models.UserFile{})).
-				Return(testError)
+				Return(errExample)
 
 			mockLogger.EXPECT().
 				Error("failed to create user file record", gomock.Any()).
@@ -116,7 +116,7 @@ func TestFileService_UploadFile(t *testing.T) {
 
 			Convey("Then an error is returned", func() {
 				err := fileService.UploadFile(ctx, testUserID, testEncryptedFileName, testEncryptedFileKey, testFileHash, testFileSize, testFileReader)
-				So(err, ShouldEqual, testError)
+				So(err, ShouldEqual, errExample)
 			})
 		})
 
@@ -135,7 +135,7 @@ func TestFileService_UploadFile(t *testing.T) {
 
 			mockFileAuditLogRepo.EXPECT().
 				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.FileAuditLog{})).
-				Return(testError)
+				Return(errExample)
 
 			mockLogger.EXPECT().
 				Error("failed to create file audit log event", gomock.Any()).
@@ -143,7 +143,7 @@ func TestFileService_UploadFile(t *testing.T) {
 
 			Convey("Then an error is returned", func() {
 				err := fileService.UploadFile(ctx, testUserID, testEncryptedFileName, testEncryptedFileKey, testFileHash, testFileSize, testFileReader)
-				So(err, ShouldEqual, testError)
+				So(err, ShouldEqual, errExample)
 			})
 		})
 	})
