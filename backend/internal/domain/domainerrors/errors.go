@@ -5,6 +5,7 @@ import "errors"
 // Domain-specific error definitions
 var (
 	ErrInvalidRequestBody = errors.New("invalid request body")
+	ErrUnauthorized       = errors.New("unauthorized access")
 
 	ErrUsernameAlreadyExists = errors.New("username already exists")
 	ErrUsernameNotFound      = errors.New("username not found")
@@ -18,11 +19,18 @@ var (
 
 	ErrPublicKeyFormatInvalid           = errors.New("public key format is invalid")
 	ErrEncryptedPrivateKeyFormatInvalid = errors.New("encrypted private key format is invalid")
+
+	ErrFileSizeTooLarge         = errors.New("file size exceeds the maximum allowed limit")
+	ErrFileMissing              = errors.New("file is missing")
+	ErrEncryptedFileNameMissing = errors.New("encrypted file name is missing")
+	ErrEncryptedFileKeyMissing  = errors.New("encrypted file key is missing")
+	ErrFileHashMissing          = errors.New("file hash is missing")
 )
 
 // Map of error descriptions
 var errorDescriptions = map[error]string{
 	ErrInvalidRequestBody: "The request body is invalid or malformed.",
+	ErrUnauthorized:       "Authentication is required to access this resource.",
 
 	ErrUsernameAlreadyExists: "The username is already taken.",
 	ErrUsernameNotFound:      "The username does not exist.",
@@ -36,6 +44,12 @@ var errorDescriptions = map[error]string{
 
 	ErrPublicKeyFormatInvalid:           "The public key format is invalid.",
 	ErrEncryptedPrivateKeyFormatInvalid: "The encrypted private key format is invalid.",
+
+	ErrFileSizeTooLarge:         "The maximum allowed file size is 100 MB.",
+	ErrFileMissing:              "No file was provided in the request.",
+	ErrEncryptedFileNameMissing: "The encrypted file name is required.",
+	ErrEncryptedFileKeyMissing:  "The encrypted file key is required.",
+	ErrFileHashMissing:          "The file hash is required.",
 }
 
 // GetErrorDescription returns a human-readable description for a given error

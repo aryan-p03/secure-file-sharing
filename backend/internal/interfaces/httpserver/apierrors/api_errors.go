@@ -29,6 +29,8 @@ func getStatusCodeFromAPIErrorCode(code models.Code) int {
 		return http.StatusNotFound
 	case models.CodeConflict:
 		return http.StatusConflict
+	case models.CodeRequestEntityTooLarge:
+		return http.StatusRequestEntityTooLarge
 	case models.CodeInternalError:
 		return http.StatusInternalServerError
 	default:
@@ -41,6 +43,8 @@ func getAPIErrorFromDomainError(err error) *models.APIError {
 	switch err {
 	case domainerrors.ErrInvalidRequestBody:
 		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), nil)
+	case domainerrors.ErrUnauthorized:
+		return models.NewAPIError(models.CodeUnauthorized, domainerrors.GetErrorDescription(err), nil)
 	case domainerrors.ErrUsernameAlreadyExists:
 		return models.NewAPIError(models.CodeConflict, domainerrors.GetErrorDescription(err), models.NewFieldSource("/username"))
 	case domainerrors.ErrUsernameNotFound:
@@ -59,6 +63,16 @@ func getAPIErrorFromDomainError(err error) *models.APIError {
 		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/publicKey"))
 	case domainerrors.ErrEncryptedPrivateKeyFormatInvalid:
 		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/encryptedPrivateKey"))
+	case domainerrors.ErrFileSizeTooLarge:
+		return models.NewAPIError(models.CodeRequestEntityTooLarge, domainerrors.GetErrorDescription(err), models.NewFieldSource("/file"))
+	case domainerrors.ErrFileMissing:
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/file"))
+	case domainerrors.ErrEncryptedFileNameMissing:
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/encrypted_file_name"))
+	case domainerrors.ErrEncryptedFileKeyMissing:
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/encrypted_file_key"))
+	case domainerrors.ErrFileHashMissing:
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/file_hash"))
 	default:
 		return NewInternalServerError()
 	}
