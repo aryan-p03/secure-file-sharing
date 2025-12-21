@@ -1,0 +1,42 @@
+package middleware
+
+import (
+	"context"
+	"net/http"
+	"secure-file-sharing/backend/internal/domain"
+	"secure-file-sharing/backend/internal/domain/domainerrors"
+	"secure-file-sharing/backend/internal/interfaces/httpserver/apierrors"
+
+	"github.com/google/uuid"
+)
+
+type ctxKey string
+
+const ctxUserID ctxKey = "userID"
+
+// RequireAuth is a middleware that checks for a valid access token in the request cookies
+func RequireAuth(logger domain.Logger, tokenService domain.TokenService) func(next http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			accessTokenCookie, err := r.Cookie("access_token")
+			if err != nil || accessTokenCookie.Value == "" {
+				apierrors.WriteErrorResponse(w, domainerrors.ErrUnauthorized, logger)
+				return
+			}
+
+			claims, err := tokenService.ValidateToken(accessTokenCookie.Value)
+			if err != nil {
+				apierrors.WriteErrorResponse(w, domainerrors.ErrUnauthorized, logger)
+				return
+			}
+
+			ctx := context.WithValue(r.Context(), ctxUserID, claims.UserID)
+			next.ServeHTTP(w, r.WithContext(ctx))
+		})
+	}
+}
+
+// GetUserIDFromContext retrieves the user ID from the request context
+func GetUserIDFromContext(ctx context.Context) uuid.UUID {
+	return ctx.Value(ctxUserID).(uuid.UUID)
+}
