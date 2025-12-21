@@ -27,11 +27,11 @@ type DatasbaseConfig struct {
 
 // MinioConfig holds the Minio object storage configuration values
 type MinioConfig struct {
-	Endpoint        string   `envconfig:"MINIO_ENDPOINT"`
-	AccessKeyID     string   `envconfig:"MINIO_ACCESS_KEY_ID"`
-	SecretAccessKey string   `envconfig:"MINIO_SECRET_ACCESS_KEY"`
-	UseSSL          bool     `envconfig:"MINIO_USE_SSL"`
-	Buckets         []string `envconfig:"MINIO_BUCKETS"`
+	Endpoint        string            `envconfig:"MINIO_ENDPOINT"`
+	AccessKeyID     string            `envconfig:"MINIO_ACCESS_KEY_ID"`
+	SecretAccessKey string            `envconfig:"MINIO_SECRET_ACCESS_KEY"`
+	UseSSL          bool              `envconfig:"MINIO_USE_SSL"`
+	Buckets         map[string]string `envconfig:"MINIO_BUCKETS"`
 }
 
 // JWTConfig holds the JWT configuration values
@@ -69,7 +69,7 @@ func Get() (*Config, error) {
 			AccessKeyID:     "minioadmin",
 			SecretAccessKey: "minioadmin",
 			UseSSL:          false,
-			Buckets:         []string{"encrypted-files"},
+			Buckets:         map[string]string{"files": "files"},
 		},
 
 		JWTConfig: JWTConfig{

@@ -32,7 +32,7 @@ func TestGet(t *testing.T) {
 				So(cfg.MinioConfig.AccessKeyID, ShouldEqual, "minioadmin")
 				So(cfg.MinioConfig.SecretAccessKey, ShouldEqual, "minioadmin")
 				So(cfg.MinioConfig.UseSSL, ShouldBeFalse)
-				So(cfg.MinioConfig.Buckets, ShouldResemble, []string{"encrypted-files"})
+				So(cfg.MinioConfig.Buckets, ShouldResemble, map[string]string{"files": "files"})
 
 				So(cfg.JWTConfig.SecretKey, ShouldEqual, "jwt_secret_key")
 				So(cfg.JWTConfig.AccessTokenDuration, ShouldEqual, time.Minute*15)
