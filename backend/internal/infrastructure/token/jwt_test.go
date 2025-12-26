@@ -1,4 +1,4 @@
-package jwt
+package token
 
 import (
 	"secure-file-sharing/backend/internal/domain/models"

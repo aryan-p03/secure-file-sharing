@@ -9,10 +9,10 @@ import (
 	"secure-file-sharing/backend/internal/application"
 	"secure-file-sharing/backend/internal/infrastructure/config"
 	"secure-file-sharing/backend/internal/infrastructure/filestorage"
-	"secure-file-sharing/backend/internal/infrastructure/jwt"
 	"secure-file-sharing/backend/internal/infrastructure/logger"
 	"secure-file-sharing/backend/internal/infrastructure/postgres"
 	"secure-file-sharing/backend/internal/infrastructure/security"
+	"secure-file-sharing/backend/internal/infrastructure/token"
 	"secure-file-sharing/backend/internal/interfaces/httpserver"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/handlers"
 	"syscall"
@@ -111,7 +111,7 @@ func main() {
 	healthService := application.NewHealthService(db, minioClient)
 	healthHandler := handlers.NewHealthHandler(healthService, logger)
 
-	tokenGenerator := jwt.NewTokenGenerator(cfg.JWTConfig.SecretKey, cfg.JWTConfig.AccessTokenDuration, cfg.JWTConfig.RefreshTokenDuration)
+	tokenGenerator := token.NewTokenGenerator(cfg.JWTConfig.SecretKey, cfg.JWTConfig.AccessTokenDuration, cfg.JWTConfig.RefreshTokenDuration)
 	tokenService := application.NewTokenService(tokenGenerator)
 
 	userService := application.NewUserService(userRepository, hasher, logger)
