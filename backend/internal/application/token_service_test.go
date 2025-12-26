@@ -27,19 +27,19 @@ var (
 	errTokenValidationFailed = errors.New("token validation failed")
 )
 
-func TestJWTService_GenerateTokens(t *testing.T) {
-	Convey("Given a JWTService with mocked dependencies", t, func() {
+func TestTokenService_GenerateTokens(t *testing.T) {
+	Convey("Given a TokenService with mocked dependencies", t, func() {
 		ctrl := gomock.NewController(t)
 		defer ctrl.Finish()
 
-		mockTokenService := mocks.NewMockTokenService(ctrl)
-		jwtService := NewJWTService(mockTokenService)
+		mockTokenGenerator := mocks.NewMockTokenGenerator(ctrl)
+		tokenService := NewTokenService(mockTokenGenerator)
 
 		Convey("When GenerateTokens is called successfully", func() {
-			mockTokenService.EXPECT().GenerateAccessToken(testAuthClaims).Return(testAccessToken, nil)
-			mockTokenService.EXPECT().GenerateRefreshToken(testAuthClaims).Return(testRefreshToken, nil)
+			mockTokenGenerator.EXPECT().GenerateAccessToken(testAuthClaims).Return(testAccessToken, nil)
+			mockTokenGenerator.EXPECT().GenerateRefreshToken(testAuthClaims).Return(testRefreshToken, nil)
 
-			accessToken, refreshToken, err := jwtService.GenerateTokens(testAuthClaims)
+			accessToken, refreshToken, err := tokenService.GenerateTokens(testAuthClaims)
 
 			Convey("Then the tokens should be generated without error", func() {
 				So(err, ShouldBeNil)
@@ -49,9 +49,9 @@ func TestJWTService_GenerateTokens(t *testing.T) {
 		})
 
 		Convey("When GenerateTokens fails to generate access token", func() {
-			mockTokenService.EXPECT().GenerateAccessToken(testAuthClaims).Return("", errTokenGenerationFailed)
+			mockTokenGenerator.EXPECT().GenerateAccessToken(testAuthClaims).Return("", errTokenGenerationFailed)
 
-			accessToken, refreshToken, err := jwtService.GenerateTokens(testAuthClaims)
+			accessToken, refreshToken, err := tokenService.GenerateTokens(testAuthClaims)
 
 			Convey("Then an error should be returned", func() {
 				So(err, ShouldEqual, errTokenGenerationFailed)
@@ -61,10 +61,10 @@ func TestJWTService_GenerateTokens(t *testing.T) {
 		})
 
 		Convey("When GenerateTokens fails to generate refresh token", func() {
-			mockTokenService.EXPECT().GenerateAccessToken(testAuthClaims).Return(testAccessToken, nil)
-			mockTokenService.EXPECT().GenerateRefreshToken(testAuthClaims).Return("", errTokenGenerationFailed)
+			mockTokenGenerator.EXPECT().GenerateAccessToken(testAuthClaims).Return(testAccessToken, nil)
+			mockTokenGenerator.EXPECT().GenerateRefreshToken(testAuthClaims).Return("", errTokenGenerationFailed)
 
-			accessToken, refreshToken, err := jwtService.GenerateTokens(testAuthClaims)
+			accessToken, refreshToken, err := tokenService.GenerateTokens(testAuthClaims)
 
 			Convey("Then an error should be returned", func() {
 				So(err, ShouldEqual, errTokenGenerationFailed)
@@ -75,18 +75,17 @@ func TestJWTService_GenerateTokens(t *testing.T) {
 	})
 }
 
-func TestJWTService_ValidateToken(t *testing.T) {
-	Convey("Given a JWTService with mocked dependencies", t, func() {
+func TestTokenService_ValidateToken(t *testing.T) {
+	Convey("Given a TokenService with mocked dependencies", t, func() {
 		ctrl := gomock.NewController(t)
 		defer ctrl.Finish()
 
-		mockTokenService := mocks.NewMockTokenService(ctrl)
-		jwtService := NewJWTService(mockTokenService)
+		mockTokenGenerator := mocks.NewMockTokenGenerator(ctrl)
+		tokenService := NewTokenService(mockTokenGenerator)
 
 		Convey("When ValidateToken is called successfully", func() {
-			mockTokenService.EXPECT().ValidateToken(testAccessToken).Return(&testAuthClaims, nil)
-
-			claims, err := jwtService.ValidateToken(testAccessToken)
+			mockTokenGenerator.EXPECT().ValidateToken(testAccessToken).Return(&testAuthClaims, nil)
+			claims, err := tokenService.ValidateToken(testAccessToken)
 
 			Convey("Then the token should be validated without error", func() {
 				So(err, ShouldBeNil)
@@ -95,9 +94,9 @@ func TestJWTService_ValidateToken(t *testing.T) {
 		})
 
 		Convey("When ValidateToken fails", func() {
-			mockTokenService.EXPECT().ValidateToken(testAccessToken).Return(nil, errTokenValidationFailed)
+			mockTokenGenerator.EXPECT().ValidateToken(testAccessToken).Return(nil, errTokenValidationFailed)
 
-			claims, err := jwtService.ValidateToken(testAccessToken)
+			claims, err := tokenService.ValidateToken(testAccessToken)
 
 			Convey("Then an error should be returned", func() {
 				So(err, ShouldEqual, errTokenValidationFailed)
@@ -107,19 +106,19 @@ func TestJWTService_ValidateToken(t *testing.T) {
 	})
 }
 
-func TestJWTService_RefreshAccessToken(t *testing.T) {
-	Convey("Given a JWTService with mocked dependencies", t, func() {
+func TestTokenService_RefreshAccessToken(t *testing.T) {
+	Convey("Given a TokenService with mocked dependencies", t, func() {
 		ctrl := gomock.NewController(t)
 		defer ctrl.Finish()
 
-		mockTokenService := mocks.NewMockTokenService(ctrl)
-		jwtService := NewJWTService(mockTokenService)
+		mockTokenGenerator := mocks.NewMockTokenGenerator(ctrl)
+		tokenService := NewTokenService(mockTokenGenerator)
 
 		Convey("When RefreshAccessToken is called successfully", func() {
-			mockTokenService.EXPECT().ValidateToken(testRefreshToken).Return(&testAuthClaims, nil)
-			mockTokenService.EXPECT().GenerateAccessToken(testAuthClaims).Return(testAccessToken, nil)
+			mockTokenGenerator.EXPECT().ValidateToken(testRefreshToken).Return(&testAuthClaims, nil)
+			mockTokenGenerator.EXPECT().GenerateAccessToken(testAuthClaims).Return(testAccessToken, nil)
 
-			newAccessToken, err := jwtService.RefreshAccessToken(testRefreshToken)
+			newAccessToken, err := tokenService.RefreshAccessToken(testRefreshToken)
 
 			Convey("Then a new access token should be generated without error", func() {
 				So(err, ShouldBeNil)
@@ -128,9 +127,9 @@ func TestJWTService_RefreshAccessToken(t *testing.T) {
 		})
 
 		Convey("When RefreshAccessToken fails to validate refresh token", func() {
-			mockTokenService.EXPECT().ValidateToken(testRefreshToken).Return(nil, errTokenValidationFailed)
+			mockTokenGenerator.EXPECT().ValidateToken(testRefreshToken).Return(nil, errTokenValidationFailed)
 
-			newAccessToken, err := jwtService.RefreshAccessToken(testRefreshToken)
+			newAccessToken, err := tokenService.RefreshAccessToken(testRefreshToken)
 
 			Convey("Then an error should be returned", func() {
 				So(err, ShouldEqual, errTokenValidationFailed)
@@ -139,10 +138,10 @@ func TestJWTService_RefreshAccessToken(t *testing.T) {
 		})
 
 		Convey("When RefreshAccessToken fails to generate new access token", func() {
-			mockTokenService.EXPECT().ValidateToken(testRefreshToken).Return(&testAuthClaims, nil)
-			mockTokenService.EXPECT().GenerateAccessToken(testAuthClaims).Return("", errTokenGenerationFailed)
+			mockTokenGenerator.EXPECT().ValidateToken(testRefreshToken).Return(&testAuthClaims, nil)
+			mockTokenGenerator.EXPECT().GenerateAccessToken(testAuthClaims).Return("", errTokenGenerationFailed)
 
-			newAccessToken, err := jwtService.RefreshAccessToken(testRefreshToken)
+			newAccessToken, err := tokenService.RefreshAccessToken(testRefreshToken)
 
 			Convey("Then an error should be returned", func() {
 				So(err, ShouldEqual, errTokenGenerationFailed)

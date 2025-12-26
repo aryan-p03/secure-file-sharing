@@ -1,4 +1,4 @@
-package auth
+package jwt
 
 import (
 	"secure-file-sharing/backend/internal/domain/models"
@@ -7,7 +7,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-type JWT struct {
+type JWTTokenGenerator struct {
 	secret               []byte
 	accessTokenDuration  time.Duration
 	refreshTokenDuration time.Duration
@@ -18,9 +18,9 @@ type internalJWTClaims struct {
 	jwt.RegisteredClaims
 }
 
-// New creates a new JWT instance
-func New(secret string, accessTokenDuration, refreshTokenDuration time.Duration) *JWT {
-	return &JWT{
+// New creates a new JWTTokenGenerator instance
+func NewTokenGenerator(secret string, accessTokenDuration, refreshTokenDuration time.Duration) *JWTTokenGenerator {
+	return &JWTTokenGenerator{
 		secret:               []byte(secret),
 		accessTokenDuration:  accessTokenDuration,
 		refreshTokenDuration: refreshTokenDuration,
@@ -28,7 +28,7 @@ func New(secret string, accessTokenDuration, refreshTokenDuration time.Duration)
 }
 
 // generate creates a JWT token with the given claims and duration
-func (j *JWT) generate(authClaims models.AuthClaims, duration time.Duration) (string, error) {
+func (j *JWTTokenGenerator) generate(authClaims models.AuthClaims, duration time.Duration) (string, error) {
 	claims := internalJWTClaims{
 		AuthClaims: authClaims,
 		RegisteredClaims: jwt.RegisteredClaims{
@@ -40,15 +40,16 @@ func (j *JWT) generate(authClaims models.AuthClaims, duration time.Duration) (st
 	return token.SignedString(j.secret)
 }
 
-func (j *JWT) GenerateAccessToken(authClaims models.AuthClaims) (string, error) {
+func (j *JWTTokenGenerator) GenerateAccessToken(authClaims models.AuthClaims) (string, error) {
 	return j.generate(authClaims, j.accessTokenDuration)
 }
 
-func (j *JWT) GenerateRefreshToken(authClaims models.AuthClaims) (string, error) {
+func (j *JWTTokenGenerator) GenerateRefreshToken(authClaims models.AuthClaims) (string, error) {
 	return j.generate(authClaims, j.refreshTokenDuration)
 }
 
-func (j *JWT) ValidateToken(tokenString string) (*models.AuthClaims, error) {
+// ValidateToken validates the JWT token and returns the claims
+func (j *JWTTokenGenerator) ValidateToken(tokenString string) (*models.AuthClaims, error) {
 	token, err := jwt.ParseWithClaims(
 		tokenString,
 		&internalJWTClaims{},

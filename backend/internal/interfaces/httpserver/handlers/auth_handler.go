@@ -16,17 +16,17 @@ import (
 
 // AuthHandler provides HTTP handlers for login, registration, and token management
 type AuthHandler struct {
-	userService *application.UserService
-	jwtService  *application.JWTService
-	logger      domain.Logger
+	userService  *application.UserService
+	tokenService *application.TokenService
+	logger       domain.Logger
 }
 
 // NewAuthHandler creates a new instance of AuthHandler
-func NewAuthHandler(userService *application.UserService, jwtService *application.JWTService, logger domain.Logger) *AuthHandler {
+func NewAuthHandler(userService *application.UserService, tokenService *application.TokenService, logger domain.Logger) *AuthHandler {
 	return &AuthHandler{
-		userService: userService,
-		jwtService:  jwtService,
-		logger:      logger,
+		userService:  userService,
+		tokenService: tokenService,
+		logger:       logger,
 	}
 }
 
@@ -55,7 +55,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		Email:    user.Email,
 	}
 
-	accessToken, refreshToken, err := h.jwtService.GenerateTokens(claims)
+	accessToken, refreshToken, err := h.tokenService.GenerateTokens(claims)
 	if err != nil {
 		h.logger.Error("failed to generate tokens", zap.Error(err))
 		apierrors.WriteErrorResponse(w, err, h.logger)
@@ -93,7 +93,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		Email:    user.Email,
 	}
 
-	accessToken, refreshToken, err := h.jwtService.GenerateTokens(claims)
+	accessToken, refreshToken, err := h.tokenService.GenerateTokens(claims)
 	if err != nil {
 		h.logger.Error("failed to generate tokens", zap.Error(err))
 		apierrors.WriteErrorResponse(w, err, h.logger)

@@ -8,7 +8,7 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-func SetupRouter(logger domain.Logger, tokenService domain.TokenService, healthHandler *handlers.HealthHandler, authHandler *handlers.AuthHandler, fileHandler *handlers.FileHandler) *chi.Mux {
+func SetupRouter(logger domain.Logger, tokenGenerator domain.TokenGenerator, healthHandler *handlers.HealthHandler, authHandler *handlers.AuthHandler, fileHandler *handlers.FileHandler) *chi.Mux {
 	r := chi.NewRouter()
 
 	// Health
@@ -20,8 +20,9 @@ func SetupRouter(logger domain.Logger, tokenService domain.TokenService, healthH
 		r.Post("/login", authHandler.Login)
 	})
 
+	// Files
 	r.Route("/files", func(r chi.Router) {
-		r.Use(middleware.RequireAuth(logger, tokenService))
+		r.Use(middleware.RequireAuth(logger, tokenGenerator))
 		r.Post("/", fileHandler.UploadFile)
 	})
 

@@ -1,4 +1,4 @@
-package auth
+package jwt
 
 import (
 	"secure-file-sharing/backend/internal/domain/models"
@@ -26,28 +26,28 @@ var (
 	testRefreshTokenDuration = time.Duration(7 * 24 * time.Hour)
 )
 
-func TestNew(t *testing.T) {
+func TestNewTokenGenerator(t *testing.T) {
 	Convey("Given a secret, accessTokenDuration and refreshTokenDuration", t, func() {
-		Convey("When I call New", func() {
-			JWTInstance := New(testJWTSecret, testAccessTokenDuration, testRefreshTokenDuration)
+		Convey("When I call NewTokenGenerator", func() {
+			jwtTokenGenerator := NewTokenGenerator(testJWTSecret, testAccessTokenDuration, testRefreshTokenDuration)
 
-			Convey("Then the returned JWT instance should have the correct fields", func() {
-				So(string(JWTInstance.secret), ShouldEqual, testJWTSecret)
-				So(JWTInstance.accessTokenDuration, ShouldEqual, testAccessTokenDuration)
-				So(JWTInstance.refreshTokenDuration, ShouldEqual, testRefreshTokenDuration)
+			Convey("Then the returned JWTTokenGenerator instance should have the correct fields", func() {
+				So(string(jwtTokenGenerator.secret), ShouldEqual, testJWTSecret)
+				So(jwtTokenGenerator.accessTokenDuration, ShouldEqual, testAccessTokenDuration)
+				So(jwtTokenGenerator.refreshTokenDuration, ShouldEqual, testRefreshTokenDuration)
 			})
 		})
 	})
 }
 
-func TestGenerate(t *testing.T) {
-	Convey("Given a JWT instance, valid AuthClaims and a duration", t, func() {
-		jwtInstance := New(testJWTSecret, testAccessTokenDuration, testRefreshTokenDuration)
+func TestJWTTokenGenerator_Generate(t *testing.T) {
+	Convey("Given a JWTTokenGenerator instance, valid AuthClaims and a duration", t, func() {
+		jwtTokenGenerator := NewTokenGenerator(testJWTSecret, testAccessTokenDuration, testRefreshTokenDuration)
 		duration := time.Duration(30 * time.Minute)
 
 		Convey("When I call Generate", func() {
 			now := time.Now()
-			token, err := jwtInstance.generate(testAuthClaims, duration)
+			token, err := jwtTokenGenerator.generate(testAuthClaims, duration)
 
 			Convey("Then no error should be returned", func() {
 				So(err, ShouldBeNil)
@@ -61,7 +61,7 @@ func TestGenerate(t *testing.T) {
 						if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 							return nil, jwt.ErrTokenSignatureInvalid
 						}
-						return jwtInstance.secret, nil
+						return jwtTokenGenerator.secret, nil
 					},
 				)
 				So(err, ShouldBeNil)
@@ -86,13 +86,12 @@ func TestGenerate(t *testing.T) {
 	})
 }
 
-func TestGenerateAccessToken(t *testing.T) {
-	Convey("Given a JWT instance and valid AuthClaims", t, func() {
-		jwtInstance := New(testJWTSecret, testAccessTokenDuration, testRefreshTokenDuration)
+func TestJWTTokenGenerator_GenerateAccessToken(t *testing.T) {
+	Convey("Given a JWTTokenGenerator instance and valid AuthClaims", t, func() {
+		jwtTokenGenerator := NewTokenGenerator(testJWTSecret, testAccessTokenDuration, testRefreshTokenDuration)
 
 		Convey("When I call GenerateAccessToken", func() {
-			accessToken, err := jwtInstance.GenerateAccessToken(testAuthClaims)
-
+			accessToken, err := jwtTokenGenerator.GenerateAccessToken(testAuthClaims)
 			Convey("Then no error should be returned and a non-empty access token should be generated", func() {
 				So(err, ShouldBeNil)
 				So(accessToken, ShouldNotBeEmpty)
@@ -101,12 +100,12 @@ func TestGenerateAccessToken(t *testing.T) {
 	})
 }
 
-func TestGenerateRefreshToken(t *testing.T) {
-	Convey("Given a JWT instance and valid AuthClaims", t, func() {
-		jwtInstance := New(testJWTSecret, testAccessTokenDuration, testRefreshTokenDuration)
+func TestJWTTokenGenerator_GenerateRefreshToken(t *testing.T) {
+	Convey("Given a JWTTokenGenerator instance and valid AuthClaims", t, func() {
+		jwtTokenGenerator := NewTokenGenerator(testJWTSecret, testAccessTokenDuration, testRefreshTokenDuration)
 
 		Convey("When I call GenerateRefreshToken", func() {
-			refreshToken, err := jwtInstance.GenerateRefreshToken(testAuthClaims)
+			refreshToken, err := jwtTokenGenerator.GenerateRefreshToken(testAuthClaims)
 
 			Convey("Then no error should be returned and a non-empty refresh token should be generated", func() {
 				So(err, ShouldBeNil)
@@ -116,15 +115,14 @@ func TestGenerateRefreshToken(t *testing.T) {
 	})
 }
 
-func TestValidateToken(t *testing.T) {
-	Convey("Given a JWT instance and a valid token", t, func() {
-		jwtInstance := New(testJWTSecret, testAccessTokenDuration, testRefreshTokenDuration)
-		token, err := jwtInstance.generate(testAuthClaims, time.Duration(15*time.Minute))
+func TestJWTTokenGenerator_ValidateToken(t *testing.T) {
+	Convey("Given a JWTTokenGenerator instance and a valid token", t, func() {
+		jwtTokenGenerator := NewTokenGenerator(testJWTSecret, testAccessTokenDuration, testRefreshTokenDuration)
+		token, err := jwtTokenGenerator.generate(testAuthClaims, time.Duration(15*time.Minute))
 		So(err, ShouldBeNil)
 
 		Convey("When I call ValidateToken", func() {
-			claims, err := jwtInstance.ValidateToken(token)
-
+			claims, err := jwtTokenGenerator.ValidateToken(token)
 			Convey("Then no error should be returned and the claims should match the original AuthClaims", func() {
 				So(err, ShouldBeNil)
 				So(claims.UserID, ShouldEqual, testAuthClaims.UserID)
@@ -135,7 +133,7 @@ func TestValidateToken(t *testing.T) {
 
 		Convey("When I call ValidateToken with an invalid JWT", func() {
 			invalidToken := "invalidToken"
-			claims, err := jwtInstance.ValidateToken(invalidToken)
+			claims, err := jwtTokenGenerator.ValidateToken(invalidToken)
 
 			Convey("Then an error should be returned indicating invalid token", func() {
 				So(err, ShouldNotBeNil)

@@ -15,7 +15,7 @@ type ctxKey string
 const ctxUserID ctxKey = "userID"
 
 // RequireAuth is a middleware that checks for a valid access token in the request cookies
-func RequireAuth(logger domain.Logger, tokenService domain.TokenService) func(next http.Handler) http.Handler {
+func RequireAuth(logger domain.Logger, tokenGenerator domain.TokenGenerator) func(next http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			accessTokenCookie, err := r.Cookie("access_token")
@@ -24,7 +24,7 @@ func RequireAuth(logger domain.Logger, tokenService domain.TokenService) func(ne
 				return
 			}
 
-			claims, err := tokenService.ValidateToken(accessTokenCookie.Value)
+			claims, err := tokenGenerator.ValidateToken(accessTokenCookie.Value)
 			if err != nil {
 				apierrors.WriteErrorResponse(w, domainerrors.ErrUnauthorized, logger)
 				return

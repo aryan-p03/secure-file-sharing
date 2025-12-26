@@ -7,9 +7,9 @@ import (
 	"os"
 	"os/signal"
 	"secure-file-sharing/backend/internal/application"
-	"secure-file-sharing/backend/internal/infrastructure/auth"
 	"secure-file-sharing/backend/internal/infrastructure/config"
 	"secure-file-sharing/backend/internal/infrastructure/filestorage"
+	"secure-file-sharing/backend/internal/infrastructure/jwt"
 	"secure-file-sharing/backend/internal/infrastructure/logger"
 	"secure-file-sharing/backend/internal/infrastructure/postgres"
 	"secure-file-sharing/backend/internal/infrastructure/security"
@@ -111,8 +111,8 @@ func main() {
 	healthService := application.NewHealthService(db, minioClient)
 	healthHandler := handlers.NewHealthHandler(healthService, logger)
 
-	jwtManager := auth.New(cfg.JWTConfig.SecretKey, cfg.JWTConfig.AccessTokenDuration, cfg.JWTConfig.RefreshTokenDuration)
-	tokenService := application.NewJWTService(jwtManager)
+	tokenGenerator := jwt.NewTokenGenerator(cfg.JWTConfig.SecretKey, cfg.JWTConfig.AccessTokenDuration, cfg.JWTConfig.RefreshTokenDuration)
+	tokenService := application.NewTokenService(tokenGenerator)
 
 	userService := application.NewUserService(userRepository, hasher, logger)
 	authHandler := handlers.NewAuthHandler(userService, tokenService, logger)
@@ -121,7 +121,7 @@ func main() {
 	fileHandler := handlers.NewFileHandler(fileService, logger)
 
 	// Initialize HTTP server
-	r := httpserver.SetupRouter(logger, jwtManager, healthHandler, authHandler, fileHandler)
+	r := httpserver.SetupRouter(logger, tokenGenerator, healthHandler, authHandler, fileHandler)
 
 	// Create the HTTP server
 	server := &http.Server{

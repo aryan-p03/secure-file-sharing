@@ -54,13 +54,13 @@ func TestAuthHandler_Register(t *testing.T) {
 
 		mockUserRepo := mocks.NewMockUserRepository(ctrl)
 		mockHasher := mocks.NewMockHasher(ctrl)
-		mockJWTManager := mocks.NewMockTokenService(ctrl)
+		mockTokenGenerator := mocks.NewMockTokenGenerator(ctrl)
 		mockLogger := mocks.NewMockLogger(ctrl)
 
-		jwtService := application.NewJWTService(mockJWTManager)
+		tokenService := application.NewTokenService(mockTokenGenerator)
 		userService := application.NewUserService(mockUserRepo, mockHasher, mockLogger)
 
-		handler := NewAuthHandler(userService, jwtService, mockLogger)
+		handler := NewAuthHandler(userService, tokenService, mockLogger)
 
 		Convey("When a valid register request is made", func() {
 			body, err := json.Marshal(validRegisterRequest)
@@ -74,8 +74,8 @@ func TestAuthHandler_Register(t *testing.T) {
 			mockUserRepo.EXPECT().CheckEmailExists(ctx, validRegisterRequest.Email).Return(false, nil)
 			mockHasher.EXPECT().Hash(validRegisterRequest.Password).Return("hashed-password", nil)
 			mockUserRepo.EXPECT().CreateUser(ctx, gomock.AssignableToTypeOf(&models.User{})).Return(nil)
-			mockJWTManager.EXPECT().GenerateAccessToken(gomock.AssignableToTypeOf(models.AuthClaims{})).Return(exampleAccessToken, nil)
-			mockJWTManager.EXPECT().GenerateRefreshToken(gomock.AssignableToTypeOf(models.AuthClaims{})).Return(exampleRefreshToken, nil)
+			mockTokenGenerator.EXPECT().GenerateAccessToken(gomock.AssignableToTypeOf(models.AuthClaims{})).Return(exampleAccessToken, nil)
+			mockTokenGenerator.EXPECT().GenerateRefreshToken(gomock.AssignableToTypeOf(models.AuthClaims{})).Return(exampleRefreshToken, nil)
 
 			handler.Register(rec, req)
 
@@ -139,13 +139,13 @@ func TestAuthHandler_Login(t *testing.T) {
 
 		mockUserRepo := mocks.NewMockUserRepository(ctrl)
 		mockHasher := mocks.NewMockHasher(ctrl)
-		mockJWTManager := mocks.NewMockTokenService(ctrl)
+		mockTokenGenerator := mocks.NewMockTokenGenerator(ctrl)
 		mockLogger := mocks.NewMockLogger(ctrl)
 
-		jwtService := application.NewJWTService(mockJWTManager)
+		tokenService := application.NewTokenService(mockTokenGenerator)
 		userService := application.NewUserService(mockUserRepo, mockHasher, mockLogger)
 
-		handler := NewAuthHandler(userService, jwtService, mockLogger)
+		handler := NewAuthHandler(userService, tokenService, mockLogger)
 
 		Convey("When a valid login request is made", func() {
 			body, err := json.Marshal(validLoginRequest)
@@ -157,8 +157,8 @@ func TestAuthHandler_Login(t *testing.T) {
 
 			mockUserRepo.EXPECT().GetUserByUsername(ctx, validLoginRequest.Username).Return(exampleUser, nil)
 			mockHasher.EXPECT().Verify(validLoginRequest.Password, exampleUser.PasswordHash).Return(true, nil)
-			mockJWTManager.EXPECT().GenerateAccessToken(gomock.AssignableToTypeOf(models.AuthClaims{})).Return(exampleAccessToken, nil)
-			mockJWTManager.EXPECT().GenerateRefreshToken(gomock.AssignableToTypeOf(models.AuthClaims{})).Return(exampleRefreshToken, nil)
+			mockTokenGenerator.EXPECT().GenerateAccessToken(gomock.AssignableToTypeOf(models.AuthClaims{})).Return(exampleAccessToken, nil)
+			mockTokenGenerator.EXPECT().GenerateRefreshToken(gomock.AssignableToTypeOf(models.AuthClaims{})).Return(exampleRefreshToken, nil)
 
 			handler.Login(rec, req)
 
