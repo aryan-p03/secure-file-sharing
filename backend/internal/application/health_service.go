@@ -6,19 +6,26 @@ import (
 	"secure-file-sharing/backend/internal/domain/models"
 )
 
-// HealthService provides health check functionality
-type HealthService struct {
+//go:generate mockgen -source=health_service.go -destination=../mocks/application/health_service_mock.go -package=applicationmocks
+
+// HealthService defines the interface for health check operations
+type HealthService interface {
+	Check(ctx context.Context) models.HealthStatus
+}
+
+// healthService provides health check functionality
+type healthService struct {
 	db          domain.DB
 	fileStorage domain.FileStorage
 }
 
-// NewHealthService creates a new instance of HealthService
-func NewHealthService(db domain.DB, fileStorage domain.FileStorage) *HealthService {
-	return &HealthService{db: db, fileStorage: fileStorage}
+// NewHealthService creates a new instance of healthService
+func NewHealthService(db domain.DB, fileStorage domain.FileStorage) *healthService {
+	return &healthService{db: db, fileStorage: fileStorage}
 }
 
 // Check performs a health check on the database
-func (h *HealthService) Check(ctx context.Context) models.HealthStatus {
+func (h *healthService) Check(ctx context.Context) models.HealthStatus {
 	status := "healthy"
 	details := make(map[string]string)
 

@@ -10,8 +10,15 @@ import (
 	"go.uber.org/zap"
 )
 
-// FileService provides file related operations
-type FileService struct {
+//go:generate mockgen -source=file_service.go -destination=../mocks/application/file_service_mock.go -package=applicationmocks
+
+// FileService defines the interface for file-related operations
+type FileService interface {
+	UploadFile(ctx context.Context, userID uuid.UUID, encryptedFileName, encryptedFileKey, fileHash string, fileSize int64, reader io.Reader) error
+}
+
+// fileService provides file related operations
+type fileService struct {
 	fileRepo         domain.FileRepository
 	userFileRepo     domain.UserFileRepository
 	fileAuditLogRepo domain.FileAuditLogRepository
@@ -20,9 +27,9 @@ type FileService struct {
 	logger           domain.Logger
 }
 
-// NewFileService creates a new instance of FileService
-func NewFileService(fileRepo domain.FileRepository, userFileRepo domain.UserFileRepository, fileAuditLogRepo domain.FileAuditLogRepository, fileStorage domain.FileStorage, filesBucketName string, logger domain.Logger) *FileService {
-	return &FileService{
+// NewFileService creates a new instance of fileService
+func NewFileService(fileRepo domain.FileRepository, userFileRepo domain.UserFileRepository, fileAuditLogRepo domain.FileAuditLogRepository, fileStorage domain.FileStorage, filesBucketName string, logger domain.Logger) *fileService {
+	return &fileService{
 		fileRepo:         fileRepo,
 		userFileRepo:     userFileRepo,
 		fileAuditLogRepo: fileAuditLogRepo,
@@ -33,7 +40,7 @@ func NewFileService(fileRepo domain.FileRepository, userFileRepo domain.UserFile
 }
 
 // UploadFile handles the uploading of a file and storing its metadata
-func (s *FileService) UploadFile(ctx context.Context, userID uuid.UUID, encryptedFileName, encryptedFileKey, fileHash string, fileSize int64, reader io.Reader) error {
+func (s *fileService) UploadFile(ctx context.Context, userID uuid.UUID, encryptedFileName, encryptedFileKey, fileHash string, fileSize int64, reader io.Reader) error {
 	fileID := uuid.New()
 	objectName := fileID.String()
 

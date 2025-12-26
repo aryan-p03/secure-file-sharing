@@ -5,20 +5,29 @@ import (
 	"secure-file-sharing/backend/internal/domain/models"
 )
 
-// TokenService handles token-related operations
-type TokenService struct {
+//go:generate mockgen -source=token_service.go -destination=../mocks/application/token_service_mock.go -package=applicationmocks
+
+// TokenService defines the interface for token-related operations
+type TokenService interface {
+	GenerateTokens(claims models.AuthClaims) (string, string, error)
+	ValidateToken(tokenString string) (*models.AuthClaims, error)
+	RefreshAccessToken(refreshToken string) (string, error)
+}
+
+// tokenService handles token-related operations
+type tokenService struct {
 	tokenGenerator domain.TokenGenerator
 }
 
-// NewTokenService creates a new instance of TokenService
-func NewTokenService(tokenGenerator domain.TokenGenerator) *TokenService {
-	return &TokenService{
+// NewTokenService creates a new instance of tokenService
+func NewTokenService(tokenGenerator domain.TokenGenerator) *tokenService {
+	return &tokenService{
 		tokenGenerator: tokenGenerator,
 	}
 }
 
 // GenerateTokens generates access and refresh tokens
-func (s *TokenService) GenerateTokens(claims models.AuthClaims) (string, string, error) {
+func (s *tokenService) GenerateTokens(claims models.AuthClaims) (string, string, error) {
 	accessToken, err := s.tokenGenerator.GenerateAccessToken(claims)
 	if err != nil {
 		return "", "", err
@@ -33,12 +42,12 @@ func (s *TokenService) GenerateTokens(claims models.AuthClaims) (string, string,
 }
 
 // ValidateToken validates a token and returns the claims
-func (s *TokenService) ValidateToken(tokenString string) (*models.AuthClaims, error) {
+func (s *tokenService) ValidateToken(tokenString string) (*models.AuthClaims, error) {
 	return s.tokenGenerator.ValidateToken(tokenString)
 }
 
 // RefreshAccessToken generates a new access token using the provided refresh token
-func (s *TokenService) RefreshAccessToken(refreshToken string) (string, error) {
+func (s *tokenService) RefreshAccessToken(refreshToken string) (string, error) {
 	claims, err := s.tokenGenerator.ValidateToken(refreshToken)
 	if err != nil {
 		return "", err

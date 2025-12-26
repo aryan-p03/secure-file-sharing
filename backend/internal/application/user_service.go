@@ -11,16 +11,24 @@ import (
 	"go.uber.org/zap"
 )
 
-// UserService provides user related operations
-type UserService struct {
+//go:generate mockgen -source=user_service.go -destination=../mocks/application/user_service_mock.go -package=applicationmocks
+
+// UserService defines the interface for user-related operations
+type UserService interface {
+	RegisterUser(ctx context.Context, username, email, plaintextPassword, publicKey, encryptedPrivateKey string) (*models.User, error)
+	LoginUser(ctx context.Context, username, plaintextPassword string) (*models.User, error)
+}
+
+// userService provides user related operations
+type userService struct {
 	userRepo domain.UserRepository
 	hasher   domain.Hasher
 	logger   domain.Logger
 }
 
-// NewUserService creates a new instance of UserService
-func NewUserService(userRepo domain.UserRepository, hasher domain.Hasher, logger domain.Logger) *UserService {
-	return &UserService{
+// NewUserService creates a new instance of userService
+func NewUserService(userRepo domain.UserRepository, hasher domain.Hasher, logger domain.Logger) *userService {
+	return &userService{
 		userRepo: userRepo,
 		hasher:   hasher,
 		logger:   logger,
@@ -28,7 +36,7 @@ func NewUserService(userRepo domain.UserRepository, hasher domain.Hasher, logger
 }
 
 // RegisterUser registers a new user with the provided details
-func (s *UserService) RegisterUser(ctx context.Context, username, email, plaintextPassword, publicKey, encryptedPrivateKey string) (*models.User, error) {
+func (s *userService) RegisterUser(ctx context.Context, username, email, plaintextPassword, publicKey, encryptedPrivateKey string) (*models.User, error) {
 	if !validation.IsUsernameValid(username) {
 		return nil, domainerrors.ErrUsernameFormatInvalid
 	}
@@ -92,7 +100,7 @@ func (s *UserService) RegisterUser(ctx context.Context, username, email, plainte
 }
 
 // LoginUser authenticates a user with the provided username and password
-func (s *UserService) LoginUser(ctx context.Context, username, plaintextPassword string) (*models.User, error) {
+func (s *userService) LoginUser(ctx context.Context, username, plaintextPassword string) (*models.User, error) {
 	user, err := s.userRepo.GetUserByUsername(ctx, username)
 	if err != nil {
 		if err == domainerrors.ErrUsernameNotFound {

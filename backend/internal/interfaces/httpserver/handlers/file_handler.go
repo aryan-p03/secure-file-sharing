@@ -18,12 +18,12 @@ const (
 
 // FileHandler provides HTTP handlers for file operations
 type FileHandler struct {
-	fileService *application.FileService
+	fileService application.FileService
 	logger      domain.Logger
 }
 
 // NewFileHandler creates a new instance of FileHandler
-func NewFileHandler(fileService *application.FileService, logger domain.Logger) *FileHandler {
+func NewFileHandler(fileService application.FileService, logger domain.Logger) *FileHandler {
 	return &FileHandler{
 		fileService: fileService,
 		logger:      logger,

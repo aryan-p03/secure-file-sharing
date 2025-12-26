@@ -16,13 +16,13 @@ import (
 
 // AuthHandler provides HTTP handlers for login, registration, and token management
 type AuthHandler struct {
-	userService  *application.UserService
-	tokenService *application.TokenService
+	userService  application.UserService
+	tokenService application.TokenService
 	logger       domain.Logger
 }
 
 // NewAuthHandler creates a new instance of AuthHandler
-func NewAuthHandler(userService *application.UserService, tokenService *application.TokenService, logger domain.Logger) *AuthHandler {
+func NewAuthHandler(userService application.UserService, tokenService application.TokenService, logger domain.Logger) *AuthHandler {
 	return &AuthHandler{
 		userService:  userService,
 		tokenService: tokenService,

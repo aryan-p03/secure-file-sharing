@@ -11,12 +11,12 @@ import (
 
 // HealthHandler provides HTTP handlers for health checks
 type HealthHandler struct {
-	service *application.HealthService
+	service application.HealthService
 	logger  domain.Logger
 }
 
 // NewHealthHandler creates a new instance of HealthHandler
-func NewHealthHandler(service *application.HealthService, logger domain.Logger) *HealthHandler {
+func NewHealthHandler(service application.HealthService, logger domain.Logger) *HealthHandler {
 	return &HealthHandler{service: service, logger: logger}
 }
 
