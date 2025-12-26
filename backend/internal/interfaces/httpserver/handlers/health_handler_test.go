@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"secure-file-sharing/backend/internal/application"
 	"secure-file-sharing/backend/internal/domain/models"
-	"secure-file-sharing/backend/internal/mocks"
+	domainmocks "secure-file-sharing/backend/internal/mocks/domain"
 	"strconv"
 	"testing"
 
@@ -20,9 +20,9 @@ func TestHealthHandler_Check(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		defer ctrl.Finish()
 
-		mockDB := mocks.NewMockDB(ctrl)
-		mockFileStorage := mocks.NewMockFileStorage(ctrl)
-		mockLogger := mocks.NewMockLogger(ctrl)
+		mockDB := domainmocks.NewMockDB(ctrl)
+		mockFileStorage := domainmocks.NewMockFileStorage(ctrl)
+		mockLogger := domainmocks.NewMockLogger(ctrl)
 		service := application.NewHealthService(mockDB, mockFileStorage)
 		handler := NewHealthHandler(service, mockLogger)
 

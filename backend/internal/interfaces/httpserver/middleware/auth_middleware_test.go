@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"secure-file-sharing/backend/internal/domain/models"
-	"secure-file-sharing/backend/internal/mocks"
+	domainmocks "secure-file-sharing/backend/internal/mocks/domain"
 	"testing"
 
 	"github.com/golang/mock/gomock"
@@ -27,8 +27,8 @@ func TestRequireAuth(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		defer ctrl.Finish()
 
-		mockLogger := mocks.NewMockLogger(ctrl)
-		mockTokenGenerator := mocks.NewMockTokenGenerator(ctrl)
+		mockLogger := domainmocks.NewMockLogger(ctrl)
+		mockTokenGenerator := domainmocks.NewMockTokenGenerator(ctrl)
 
 		nextHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			userID := GetUserIDFromContext(r.Context())

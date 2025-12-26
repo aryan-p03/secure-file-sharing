@@ -8,7 +8,7 @@ import (
 	"secure-file-sharing/backend/internal/application"
 	"secure-file-sharing/backend/internal/domain/models"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/dto"
-	"secure-file-sharing/backend/internal/mocks"
+	domainmocks "secure-file-sharing/backend/internal/mocks/domain"
 	"testing"
 	"time"
 
@@ -52,10 +52,10 @@ func TestAuthHandler_Register(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		defer ctrl.Finish()
 
-		mockUserRepo := mocks.NewMockUserRepository(ctrl)
-		mockHasher := mocks.NewMockHasher(ctrl)
-		mockTokenGenerator := mocks.NewMockTokenGenerator(ctrl)
-		mockLogger := mocks.NewMockLogger(ctrl)
+		mockUserRepo := domainmocks.NewMockUserRepository(ctrl)
+		mockHasher := domainmocks.NewMockHasher(ctrl)
+		mockTokenGenerator := domainmocks.NewMockTokenGenerator(ctrl)
+		mockLogger := domainmocks.NewMockLogger(ctrl)
 
 		tokenService := application.NewTokenService(mockTokenGenerator)
 		userService := application.NewUserService(mockUserRepo, mockHasher, mockLogger)
@@ -137,10 +137,10 @@ func TestAuthHandler_Login(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		defer ctrl.Finish()
 
-		mockUserRepo := mocks.NewMockUserRepository(ctrl)
-		mockHasher := mocks.NewMockHasher(ctrl)
-		mockTokenGenerator := mocks.NewMockTokenGenerator(ctrl)
-		mockLogger := mocks.NewMockLogger(ctrl)
+		mockUserRepo := domainmocks.NewMockUserRepository(ctrl)
+		mockHasher := domainmocks.NewMockHasher(ctrl)
+		mockTokenGenerator := domainmocks.NewMockTokenGenerator(ctrl)
+		mockLogger := domainmocks.NewMockLogger(ctrl)
 
 		tokenService := application.NewTokenService(mockTokenGenerator)
 		userService := application.NewUserService(mockUserRepo, mockHasher, mockLogger)

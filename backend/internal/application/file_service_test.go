@@ -5,7 +5,7 @@ import (
 	"context"
 	"errors"
 	"secure-file-sharing/backend/internal/domain/models"
-	"secure-file-sharing/backend/internal/mocks"
+	domainmocks "secure-file-sharing/backend/internal/mocks/domain"
 	"testing"
 
 	"github.com/golang/mock/gomock"
@@ -32,11 +32,11 @@ func TestFileService_UploadFile(t *testing.T) {
 
 		ctx := context.Background()
 
-		mockFileRepo := mocks.NewMockFileRepository(ctrl)
-		mockUserFileRepo := mocks.NewMockUserFileRepository(ctrl)
-		mockFileAuditLogRepo := mocks.NewMockFileAuditLogRepository(ctrl)
-		mockFileStorage := mocks.NewMockFileStorage(ctrl)
-		mockLogger := mocks.NewMockLogger(ctrl)
+		mockFileRepo := domainmocks.NewMockFileRepository(ctrl)
+		mockUserFileRepo := domainmocks.NewMockUserFileRepository(ctrl)
+		mockFileAuditLogRepo := domainmocks.NewMockFileAuditLogRepository(ctrl)
+		mockFileStorage := domainmocks.NewMockFileStorage(ctrl)
+		mockLogger := domainmocks.NewMockLogger(ctrl)
 
 		fileService := NewFileService(mockFileRepo, mockUserFileRepo, mockFileAuditLogRepo, mockFileStorage, testFilesBucketName, mockLogger)
 

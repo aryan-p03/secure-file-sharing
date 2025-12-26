@@ -8,7 +8,7 @@ import (
 
 	"secure-file-sharing/backend/internal/domain/domainerrors"
 	"secure-file-sharing/backend/internal/domain/models"
-	"secure-file-sharing/backend/internal/mocks"
+	domainmocks "secure-file-sharing/backend/internal/mocks/domain"
 
 	"github.com/golang/mock/gomock"
 	"github.com/google/uuid"
@@ -43,9 +43,9 @@ func TestUserService_RegisterUser(t *testing.T) {
 
 		ctx := context.Background()
 
-		mockUserRepo := mocks.NewMockUserRepository(ctrl)
-		mockHasher := mocks.NewMockHasher(ctrl)
-		mockLogger := mocks.NewMockLogger(ctrl)
+		mockUserRepo := domainmocks.NewMockUserRepository(ctrl)
+		mockHasher := domainmocks.NewMockHasher(ctrl)
+		mockLogger := domainmocks.NewMockLogger(ctrl)
 
 		userService := NewUserService(mockUserRepo, mockHasher, mockLogger)
 
@@ -213,9 +213,9 @@ func TestUserService_LoginUser(t *testing.T) {
 
 		ctx := context.Background()
 
-		mockUserRepo := mocks.NewMockUserRepository(ctrl)
-		mockHasher := mocks.NewMockHasher(ctrl)
-		mockLogger := mocks.NewMockLogger(ctrl)
+		mockUserRepo := domainmocks.NewMockUserRepository(ctrl)
+		mockHasher := domainmocks.NewMockHasher(ctrl)
+		mockLogger := domainmocks.NewMockLogger(ctrl)
 
 		userService := NewUserService(mockUserRepo, mockHasher, mockLogger)
 

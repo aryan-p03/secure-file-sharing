@@ -4,7 +4,7 @@ import (
 	"go.uber.org/zap"
 )
 
-//go:generate mockgen -package=mocks -destination=../mocks/logger_mock.go secure-file-sharing/backend/internal/domain Logger
+//go:generate mockgen -source=logger.go -destination=../mocks/domain/logger_mock.go -package=domainmocks
 
 type Logger interface {
 	Info(msg string, fields ...zap.Field)

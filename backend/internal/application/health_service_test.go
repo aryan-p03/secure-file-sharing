@@ -3,9 +3,8 @@ package application
 import (
 	"context"
 	"errors"
+	domainmocks "secure-file-sharing/backend/internal/mocks/domain"
 	"testing"
-
-	"secure-file-sharing/backend/internal/mocks"
 
 	"github.com/golang/mock/gomock"
 	. "github.com/smartystreets/goconvey/convey"
@@ -16,8 +15,8 @@ func TestHealthService_Check(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		defer ctrl.Finish()
 
-		mockDB := mocks.NewMockDB(ctrl)
-		mockFileStorage := mocks.NewMockFileStorage(ctrl)
+		mockDB := domainmocks.NewMockDB(ctrl)
+		mockFileStorage := domainmocks.NewMockFileStorage(ctrl)
 		healthService := NewHealthService(mockDB, mockFileStorage)
 
 		ctx := context.Background()

@@ -2,7 +2,7 @@ package domain
 
 import "context"
 
-//go:generate mockgen -package=mocks -destination=../mocks/db_mock.go secure-file-sharing/backend/internal/domain DB
+//go:generate mockgen -source=db.go -destination=../mocks/domain/db_mock.go -package=domainmocks
 
 type DB interface {
 	Ping(ctx context.Context) error

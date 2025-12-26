@@ -5,7 +5,7 @@ import (
 	"io"
 )
 
-//go:generate mockgen -package=mocks -destination=../mocks/file_storage_mock.go secure-file-sharing/backend/internal/domain FileStorage
+//go:generate mockgen -source=file_storage.go -destination=../mocks/domain/file_storage_mock.go -package=domainmocks
 
 type FileStorage interface {
 	HealthCheck(ctx context.Context) error

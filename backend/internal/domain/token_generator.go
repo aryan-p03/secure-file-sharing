@@ -2,7 +2,7 @@ package domain
 
 import "secure-file-sharing/backend/internal/domain/models"
 
-//go:generate mockgen -package=mocks -destination=../mocks/token_generator_mock.go secure-file-sharing/backend/internal/domain TokenGenerator
+//go:generate mockgen -source=token_generator.go -destination=../mocks/domain/token_generator_mock.go -package=domainmocks
 
 type TokenGenerator interface {
 	GenerateAccessToken(authClaims models.AuthClaims) (string, error)

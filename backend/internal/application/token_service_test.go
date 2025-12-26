@@ -3,7 +3,7 @@ package application
 import (
 	"errors"
 	"secure-file-sharing/backend/internal/domain/models"
-	"secure-file-sharing/backend/internal/mocks"
+	domainmocks "secure-file-sharing/backend/internal/mocks/domain"
 	"testing"
 
 	"github.com/golang/mock/gomock"
@@ -32,7 +32,7 @@ func TestTokenService_GenerateTokens(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		defer ctrl.Finish()
 
-		mockTokenGenerator := mocks.NewMockTokenGenerator(ctrl)
+		mockTokenGenerator := domainmocks.NewMockTokenGenerator(ctrl)
 		tokenService := NewTokenService(mockTokenGenerator)
 
 		Convey("When GenerateTokens is called successfully", func() {
@@ -80,7 +80,7 @@ func TestTokenService_ValidateToken(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		defer ctrl.Finish()
 
-		mockTokenGenerator := mocks.NewMockTokenGenerator(ctrl)
+		mockTokenGenerator := domainmocks.NewMockTokenGenerator(ctrl)
 		tokenService := NewTokenService(mockTokenGenerator)
 
 		Convey("When ValidateToken is called successfully", func() {
@@ -111,7 +111,7 @@ func TestTokenService_RefreshAccessToken(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		defer ctrl.Finish()
 
-		mockTokenGenerator := mocks.NewMockTokenGenerator(ctrl)
+		mockTokenGenerator := domainmocks.NewMockTokenGenerator(ctrl)
 		tokenService := NewTokenService(mockTokenGenerator)
 
 		Convey("When RefreshAccessToken is called successfully", func() {

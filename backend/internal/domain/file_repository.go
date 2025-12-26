@@ -5,7 +5,7 @@ import (
 	"secure-file-sharing/backend/internal/domain/models"
 )
 
-//go:generate mockgen -package=mocks -destination=../mocks/file_repository_mock.go secure-file-sharing/backend/internal/domain FileRepository
+//go:generate mockgen -source=file_repository.go -destination=../mocks/domain/file_repository_mock.go -package=domainmocks
 
 type FileRepository interface {
 	CreateFile(ctx context.Context, file *models.File) error
