@@ -50,8 +50,8 @@ func main() {
 	}()
 
 	// Initialize database connection
-	connString := "postgres://" + cfg.DatasbaseConfig.User + ":" + cfg.DatasbaseConfig.Password + "@" +
-		cfg.DatasbaseConfig.Host + ":" + cfg.DatasbaseConfig.Port + "/" + cfg.DatasbaseConfig.DBName
+	connString := "postgres://" + cfg.DatabaseConfig.User + ":" + cfg.DatabaseConfig.Password + "@" +
+		cfg.DatabaseConfig.Host + ":" + cfg.DatabaseConfig.Port + "/" + cfg.DatabaseConfig.DBName
 
 	pool, err := pgxpool.New(ctx, connString)
 	if err != nil {

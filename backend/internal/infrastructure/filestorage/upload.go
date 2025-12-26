@@ -8,7 +8,7 @@ import (
 )
 
 // UploadFile uploads a file to the specified bucket in MinIO
-func (m *MinioClient) UploadFile(ctx context.Context, bucketName, objectName string, reader io.Reader, fileSize int64) error {
+func (m *minioClient) UploadFile(ctx context.Context, bucketName, objectName string, reader io.Reader, fileSize int64) error {
 	options := minio.PutObjectOptions{
 		ContentType: "application/octet-stream",
 	}

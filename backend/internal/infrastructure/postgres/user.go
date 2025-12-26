@@ -8,17 +8,17 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-type UserRepository struct {
-	db *PostgresDB
+type userRepository struct {
+	db *postgresDB
 }
 
-// NewUserRepository creates a new UserRepository instance
-func NewUserRepository(db *PostgresDB) *UserRepository {
-	return &UserRepository{db: db}
+// NewUserRepository creates a new userRepository instance
+func NewUserRepository(db *postgresDB) *userRepository {
+	return &userRepository{db: db}
 }
 
 // CheckUsernameExists checks if a username already exists in the database
-func (r *UserRepository) CheckUsernameExists(ctx context.Context, username string) (bool, error) {
+func (r *userRepository) CheckUsernameExists(ctx context.Context, username string) (bool, error) {
 	var exists bool
 	query := `SELECT EXISTS(SELECT 1 FROM users WHERE username=$1);`
 	err := r.db.pool.QueryRow(ctx, query, username).Scan(&exists)
@@ -26,7 +26,7 @@ func (r *UserRepository) CheckUsernameExists(ctx context.Context, username strin
 }
 
 // CheckEmailExists checks if an email already exists in the database
-func (r *UserRepository) CheckEmailExists(ctx context.Context, email string) (bool, error) {
+func (r *userRepository) CheckEmailExists(ctx context.Context, email string) (bool, error) {
 	var exists bool
 	query := `SELECT EXISTS(SELECT 1 FROM users WHERE email=$1);`
 	err := r.db.pool.QueryRow(ctx, query, email).Scan(&exists)
@@ -34,7 +34,7 @@ func (r *UserRepository) CheckEmailExists(ctx context.Context, email string) (bo
 }
 
 // CreateUser inserts a new user into the database
-func (r *UserRepository) CreateUser(ctx context.Context, user *models.User) error {
+func (r *userRepository) CreateUser(ctx context.Context, user *models.User) error {
 	query := `
 		INSERT INTO users (
 			id,
@@ -62,7 +62,7 @@ func (r *UserRepository) CreateUser(ctx context.Context, user *models.User) erro
 }
 
 // GetUserByUsername retrieves a user by their username
-func (r *UserRepository) GetUserByUsername(ctx context.Context, username string) (*models.User, error) {
+func (r *userRepository) GetUserByUsername(ctx context.Context, username string) (*models.User, error) {
 	query := `
 		SELECT
 			id,

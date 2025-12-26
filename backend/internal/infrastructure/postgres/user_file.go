@@ -5,17 +5,17 @@ import (
 	"secure-file-sharing/backend/internal/domain/models"
 )
 
-type UserFileRepository struct {
-	db *PostgresDB
+type userFileRepository struct {
+	db *postgresDB
 }
 
-// NewUserFileRepository creates a new UserFileRepository instance
-func NewUserFileRepository(db *PostgresDB) *UserFileRepository {
-	return &UserFileRepository{db: db}
+// NewUserFileRepository creates a new userFileRepository instance
+func NewUserFileRepository(db *postgresDB) *userFileRepository {
+	return &userFileRepository{db: db}
 }
 
 // CreateUserFile inserts a new user_file record into the database
-func (r *UserFileRepository) CreateUserFile(ctx context.Context, userFile *models.UserFile) error {
+func (r *userFileRepository) CreateUserFile(ctx context.Context, userFile *models.UserFile) error {
 	query := `
 		INSERT INTO user_files (
 			user_id,

@@ -19,7 +19,7 @@ type Argon2idParams struct {
 	SaltLen uint32
 }
 
-type Argon2idHasher struct {
+type argon2idHasher struct {
 	params Argon2idParams
 }
 
@@ -30,16 +30,16 @@ var (
 	ErrUnsupportedVersion   = errors.New("unsupported version")
 )
 
-// NewArgon2idHasher creates a new Argon2idHasher with the given parameters
-func NewArgon2idHasher(params Argon2idParams) (*Argon2idHasher, error) {
+// NewArgon2idHasher creates a new argon2idHasher with the given parameters
+func NewArgon2idHasher(params Argon2idParams) (*argon2idHasher, error) {
 	if params.Time == 0 || params.Memory == 0 || params.Threads == 0 || params.KeyLen == 0 || params.SaltLen == 0 {
 		return nil, ErrZeroValueParams
 	}
-	return &Argon2idHasher{params: params}, nil
+	return &argon2idHasher{params: params}, nil
 }
 
 // Hash generates an Argon2id hash for the given plaintext password
-func (h *Argon2idHasher) Hash(plaintextPassword string) (string, error) {
+func (h *argon2idHasher) Hash(plaintextPassword string) (string, error) {
 	salt := make([]byte, h.params.SaltLen)
 	_, err := rand.Read(salt)
 	if err != nil {
@@ -68,7 +68,7 @@ func (h *Argon2idHasher) Hash(plaintextPassword string) (string, error) {
 }
 
 // Verify checks if the given plaintext password matches the stored Argon2id hash
-func (h *Argon2idHasher) Verify(plaintextPassword, encodedHash string) (bool, error) {
+func (h *argon2idHasher) Verify(plaintextPassword, encodedHash string) (bool, error) {
 	parts := strings.Split(encodedHash, "$")
 	if len(parts) != 6 {
 		return false, ErrInvalidEncodedFormat

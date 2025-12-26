@@ -5,17 +5,17 @@ import (
 	"secure-file-sharing/backend/internal/domain/models"
 )
 
-type FileAuditLogRepository struct {
-	db *PostgresDB
+type fileAuditLogRepository struct {
+	db *postgresDB
 }
 
-// NewFileAuditLogRepository creates a new FileAuditLogRepository instance
-func NewFileAuditLogRepository(db *PostgresDB) *FileAuditLogRepository {
-	return &FileAuditLogRepository{db: db}
+// NewFileAuditLogRepository creates a new fileAuditLogRepository instance
+func NewFileAuditLogRepository(db *postgresDB) *fileAuditLogRepository {
+	return &fileAuditLogRepository{db: db}
 }
 
 // CreateEvent inserts a new file audit log event into the database
-func (r *FileAuditLogRepository) CreateEvent(ctx context.Context, event *models.FileAuditLog) error {
+func (r *fileAuditLogRepository) CreateEvent(ctx context.Context, event *models.FileAuditLog) error {
 	query := `
 		INSERT INTO file_audit_logs (
 			id,

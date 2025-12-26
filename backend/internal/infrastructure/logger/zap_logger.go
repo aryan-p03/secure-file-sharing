@@ -5,12 +5,12 @@ import (
 	"go.uber.org/zap/zapcore"
 )
 
-type ZapLogger struct {
+type zapLogger struct {
 	logger *zap.Logger
 }
 
 // NewZapLogger initializes and returns a new Zap logger instance based on the environment
-func NewZapLogger(isProduction bool) (*ZapLogger, error) {
+func NewZapLogger(isProduction bool) (*zapLogger, error) {
 	var cfg zap.Config
 
 	if isProduction {
@@ -29,25 +29,25 @@ func NewZapLogger(isProduction bool) (*ZapLogger, error) {
 		return nil, err
 	}
 
-	return &ZapLogger{logger: logger}, nil
+	return &zapLogger{logger: logger}, nil
 }
 
-func (l *ZapLogger) Info(msg string, fields ...zap.Field) {
+func (l *zapLogger) Info(msg string, fields ...zap.Field) {
 	l.logger.Info(msg, fields...)
 }
 
-func (l *ZapLogger) Warn(msg string, fields ...zap.Field) {
+func (l *zapLogger) Warn(msg string, fields ...zap.Field) {
 	l.logger.Warn(msg, fields...)
 }
 
-func (l *ZapLogger) Error(msg string, fields ...zap.Field) {
+func (l *zapLogger) Error(msg string, fields ...zap.Field) {
 	l.logger.Error(msg, fields...)
 }
 
-func (l *ZapLogger) Fatal(msg string, fields ...zap.Field) {
+func (l *zapLogger) Fatal(msg string, fields ...zap.Field) {
 	l.logger.Fatal(msg, fields...)
 }
 
-func (l *ZapLogger) Sync() error {
+func (l *zapLogger) Sync() error {
 	return l.logger.Sync()
 }

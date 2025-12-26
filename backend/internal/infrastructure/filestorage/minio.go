@@ -7,12 +7,12 @@ import (
 	"github.com/minio/minio-go/v7/pkg/credentials"
 )
 
-type MinioClient struct {
+type minioClient struct {
 	Client *minio.Client
 }
 
-// New creates a new MinioClient instance
-func New(endpoint, accessKeyID, secretAccessKey string, useSSL bool) (*MinioClient, error) {
+// New creates a new minioClient instance
+func New(endpoint, accessKeyID, secretAccessKey string, useSSL bool) (*minioClient, error) {
 	client, err := minio.New(endpoint, &minio.Options{
 		Creds:  credentials.NewStaticV4(accessKeyID, secretAccessKey, ""),
 		Secure: useSSL,
@@ -20,17 +20,17 @@ func New(endpoint, accessKeyID, secretAccessKey string, useSSL bool) (*MinioClie
 	if err != nil {
 		return nil, err
 	}
-	return &MinioClient{Client: client}, nil
+	return &minioClient{Client: client}, nil
 }
 
 // HealthCheck checks if the MinIO client can connect by calling ListBuckets
-func (m *MinioClient) HealthCheck(ctx context.Context) error {
+func (m *minioClient) HealthCheck(ctx context.Context) error {
 	_, err := m.Client.ListBuckets(ctx)
 	return err
 }
 
 // EnsureBucketExists checks if a bucket exists, and creates it if it does not
-func (m *MinioClient) EnsureBucketExists(ctx context.Context, bucketName string) error {
+func (m *minioClient) EnsureBucketExists(ctx context.Context, bucketName string) error {
 	exists, err := m.Client.BucketExists(ctx, bucketName)
 	if err != nil {
 		return err

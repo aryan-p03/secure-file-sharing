@@ -22,12 +22,11 @@ func TestGet(t *testing.T) {
 				So(cfg.ServerPort, ShouldEqual, ":8080")
 				So(cfg.IsProduction, ShouldBeFalse)
 
-				So(cfg.DatasbaseConfig.Host, ShouldEqual, "localhost")
-				So(cfg.DatasbaseConfig.Port, ShouldEqual, "5432")
-				So(cfg.DatasbaseConfig.User, ShouldEqual, "user")
-				So(cfg.DatasbaseConfig.Password, ShouldEqual, "pass")
-				So(cfg.DatasbaseConfig.DBName, ShouldEqual, "file_sharing")
-
+				So(cfg.DatabaseConfig.Host, ShouldEqual, "localhost")
+				So(cfg.DatabaseConfig.Port, ShouldEqual, "5432")
+				So(cfg.DatabaseConfig.User, ShouldEqual, "user")
+				So(cfg.DatabaseConfig.Password, ShouldEqual, "pass")
+				So(cfg.DatabaseConfig.DBName, ShouldEqual, "file_sharing")
 				So(cfg.MinioConfig.Endpoint, ShouldEqual, "localhost:9000")
 				So(cfg.MinioConfig.AccessKeyID, ShouldEqual, "minioadmin")
 				So(cfg.MinioConfig.SecretAccessKey, ShouldEqual, "minioadmin")
@@ -63,14 +62,14 @@ func TestGet(t *testing.T) {
 
 			Convey("And the overridden value should be used", func() {
 				So(cfg.ServerPort, ShouldEqual, ":9090")
-				So(cfg.DatasbaseConfig.Host, ShouldEqual, "environment_host")
+				So(cfg.DatabaseConfig.Host, ShouldEqual, "environment_host")
 			})
 
 			Convey("And other values should still be set to defaults", func() {
-				So(cfg.DatasbaseConfig.Port, ShouldEqual, "5432")
-				So(cfg.DatasbaseConfig.User, ShouldEqual, "user")
-				So(cfg.DatasbaseConfig.Password, ShouldEqual, "pass")
-				So(cfg.DatasbaseConfig.DBName, ShouldEqual, "file_sharing")
+				So(cfg.DatabaseConfig.Port, ShouldEqual, "5432")
+				So(cfg.DatabaseConfig.User, ShouldEqual, "user")
+				So(cfg.DatabaseConfig.Password, ShouldEqual, "pass")
+				So(cfg.DatabaseConfig.DBName, ShouldEqual, "file_sharing")
 			})
 		})
 	})
