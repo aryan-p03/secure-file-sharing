@@ -27,7 +27,7 @@ type userService struct {
 }
 
 // NewUserService creates a new instance of userService
-func NewUserService(userRepo domain.UserRepository, hasher domain.Hasher, logger domain.Logger) *userService {
+func NewUserService(userRepo domain.UserRepository, hasher domain.Hasher, logger domain.Logger) UserService {
 	return &userService{
 		userRepo: userRepo,
 		hasher:   hasher,

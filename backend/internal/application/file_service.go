@@ -28,7 +28,7 @@ type fileService struct {
 }
 
 // NewFileService creates a new instance of fileService
-func NewFileService(fileRepo domain.FileRepository, userFileRepo domain.UserFileRepository, fileAuditLogRepo domain.FileAuditLogRepository, fileStorage domain.FileStorage, filesBucketName string, logger domain.Logger) *fileService {
+func NewFileService(fileRepo domain.FileRepository, userFileRepo domain.UserFileRepository, fileAuditLogRepo domain.FileAuditLogRepository, fileStorage domain.FileStorage, filesBucketName string, logger domain.Logger) FileService {
 	return &fileService{
 		fileRepo:         fileRepo,
 		userFileRepo:     userFileRepo,

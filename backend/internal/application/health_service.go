@@ -20,7 +20,7 @@ type healthService struct {
 }
 
 // NewHealthService creates a new instance of healthService
-func NewHealthService(db domain.DB, fileStorage domain.FileStorage) *healthService {
+func NewHealthService(db domain.DB, fileStorage domain.FileStorage) HealthService {
 	return &healthService{db: db, fileStorage: fileStorage}
 }
 

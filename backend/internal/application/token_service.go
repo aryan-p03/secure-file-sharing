@@ -20,7 +20,7 @@ type tokenService struct {
 }
 
 // NewTokenService creates a new instance of tokenService
-func NewTokenService(tokenGenerator domain.TokenGenerator) *tokenService {
+func NewTokenService(tokenGenerator domain.TokenGenerator) TokenService {
 	return &tokenService{
 		tokenGenerator: tokenGenerator,
 	}
