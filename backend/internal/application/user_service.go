@@ -2,13 +2,13 @@ package application
 
 import (
 	"context"
+	"fmt"
 	"secure-file-sharing/backend/internal/application/validation"
 	"secure-file-sharing/backend/internal/domain"
 	"secure-file-sharing/backend/internal/domain/domainerrors"
 	"secure-file-sharing/backend/internal/domain/models"
 
 	"github.com/google/uuid"
-	"go.uber.org/zap"
 )
 
 //go:generate mockgen -source=user_service.go -destination=../mocks/application/user_service_mock.go -package=applicationmocks
@@ -23,15 +23,13 @@ type UserService interface {
 type userService struct {
 	userRepo domain.UserRepository
 	hasher   domain.Hasher
-	logger   domain.Logger
 }
 
 // NewUserService creates a new instance of userService
-func NewUserService(userRepo domain.UserRepository, hasher domain.Hasher, logger domain.Logger) UserService {
+func NewUserService(userRepo domain.UserRepository, hasher domain.Hasher) UserService {
 	return &userService{
 		userRepo: userRepo,
 		hasher:   hasher,
-		logger:   logger,
 	}
 }
 
@@ -59,8 +57,7 @@ func (s *userService) RegisterUser(ctx context.Context, username, email, plainte
 
 	usernameExists, err := s.userRepo.CheckUsernameExists(ctx, username)
 	if err != nil {
-		s.logger.Error("failed to check if username exists", zap.Error(err))
-		return nil, err
+		return nil, fmt.Errorf("failed to check if username exists: %w", err)
 	}
 	if usernameExists {
 		return nil, domainerrors.ErrUsernameAlreadyExists
@@ -68,8 +65,7 @@ func (s *userService) RegisterUser(ctx context.Context, username, email, plainte
 
 	emailExists, err := s.userRepo.CheckEmailExists(ctx, email)
 	if err != nil {
-		s.logger.Error("failed to check if email exists", zap.Error(err))
-		return nil, err
+		return nil, fmt.Errorf("failed to check if email exists: %w", err)
 	}
 	if emailExists {
 		return nil, domainerrors.ErrEmailAlreadyInUse
@@ -77,8 +73,7 @@ func (s *userService) RegisterUser(ctx context.Context, username, email, plainte
 
 	hashedPassword, err := s.hasher.Hash(plaintextPassword)
 	if err != nil {
-		s.logger.Error("failed to hash password", zap.Error(err))
-		return nil, err
+		return nil, fmt.Errorf("failed to hash password: %w", err)
 	}
 
 	// Created_At will be set when inserting into the database
@@ -92,8 +87,7 @@ func (s *userService) RegisterUser(ctx context.Context, username, email, plainte
 	}
 
 	if err := s.userRepo.CreateUser(ctx, user); err != nil {
-		s.logger.Error("failed to create user", zap.Error(err))
-		return nil, err
+		return nil, fmt.Errorf("failed to create user: %w", err)
 	}
 
 	return user, nil
@@ -106,14 +100,12 @@ func (s *userService) LoginUser(ctx context.Context, username, plaintextPassword
 		if err == domainerrors.ErrUsernameNotFound {
 			return nil, err
 		}
-		s.logger.Error("failed to get user by username", zap.Error(err))
-		return nil, err
+		return nil, fmt.Errorf("failed to get user by username: %w", err)
 	}
 
 	match, err := s.hasher.Verify(plaintextPassword, user.PasswordHash)
 	if err != nil {
-		s.logger.Error("failed to verify password", zap.Error(err))
-		return nil, err
+		return nil, fmt.Errorf("failed to verify password: %w", err)
 	}
 	if !match {
 		return nil, domainerrors.ErrPasswordIncorrect

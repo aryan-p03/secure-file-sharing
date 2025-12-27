@@ -45,9 +45,8 @@ func TestUserService_RegisterUser(t *testing.T) {
 
 		mockUserRepo := domainmocks.NewMockUserRepository(ctrl)
 		mockHasher := domainmocks.NewMockHasher(ctrl)
-		mockLogger := domainmocks.NewMockLogger(ctrl)
 
-		userService := NewUserService(mockUserRepo, mockHasher, mockLogger)
+		userService := NewUserService(mockUserRepo, mockHasher)
 
 		Convey("When registering a user with valid details", func() {
 			mockUserRepo.EXPECT().CheckUsernameExists(ctx, exampleUsername).Return(false, nil)
@@ -138,12 +137,12 @@ func TestUserService_RegisterUser(t *testing.T) {
 
 		Convey("When the user repository fails to check username exists", func() {
 			mockUserRepo.EXPECT().CheckUsernameExists(ctx, exampleUsername).Return(false, errors.New("database error"))
-			mockLogger.EXPECT().Error("failed to check if username exists", gomock.Any())
 
 			user, err := userService.RegisterUser(ctx, exampleUsername, exampleEmail, examplePassword, examplePublicKey, exampleEncryptedPrivateKey)
 
 			Convey("Then an error should be returned", func() {
 				So(err, ShouldNotBeNil)
+				So(err.Error(), ShouldContainSubstring, "database error")
 				So(user, ShouldBeNil)
 			})
 		})
@@ -164,12 +163,12 @@ func TestUserService_RegisterUser(t *testing.T) {
 		Convey("When the user repository fails to check email exists", func() {
 			mockUserRepo.EXPECT().CheckUsernameExists(ctx, exampleUsername).Return(false, nil)
 			mockUserRepo.EXPECT().CheckEmailExists(ctx, exampleEmail).Return(false, errors.New("database error"))
-			mockLogger.EXPECT().Error("failed to check if email exists", gomock.Any())
 
 			user, err := userService.RegisterUser(ctx, exampleUsername, exampleEmail, examplePassword, examplePublicKey, exampleEncryptedPrivateKey)
 
 			Convey("Then an error should be returned", func() {
 				So(err, ShouldNotBeNil)
+				So(err.Error(), ShouldContainSubstring, "database error")
 				So(user, ShouldBeNil)
 			})
 		})
@@ -178,12 +177,12 @@ func TestUserService_RegisterUser(t *testing.T) {
 			mockUserRepo.EXPECT().CheckUsernameExists(ctx, exampleUsername).Return(false, nil)
 			mockUserRepo.EXPECT().CheckEmailExists(ctx, exampleEmail).Return(false, nil)
 			mockHasher.EXPECT().Hash(examplePassword).Return("", errors.New("something went wrong"))
-			mockLogger.EXPECT().Error("failed to hash password", gomock.Any())
 
 			user, err := userService.RegisterUser(ctx, exampleUsername, exampleEmail, examplePassword, examplePublicKey, exampleEncryptedPrivateKey)
 
 			Convey("Then an error should be returned", func() {
 				So(err, ShouldNotBeNil)
+				So(err.Error(), ShouldContainSubstring, "something went wrong")
 				So(user, ShouldBeNil)
 			})
 		})
@@ -192,14 +191,13 @@ func TestUserService_RegisterUser(t *testing.T) {
 			mockUserRepo.EXPECT().CheckUsernameExists(ctx, exampleUsername).Return(false, nil)
 			mockUserRepo.EXPECT().CheckEmailExists(ctx, exampleEmail).Return(false, nil)
 			mockHasher.EXPECT().Hash(examplePassword).Return(exampleHashedPassword, nil)
-			mockUserRepo.EXPECT().CreateUser(ctx, gomock.AssignableToTypeOf(&models.User{})).
-				Return(errors.New("database error"))
-			mockLogger.EXPECT().Error("failed to create user", gomock.Any())
+			mockUserRepo.EXPECT().CreateUser(ctx, gomock.AssignableToTypeOf(&models.User{})).Return(errors.New("database error"))
 
 			user, err := userService.RegisterUser(ctx, exampleUsername, exampleEmail, examplePassword, examplePublicKey, exampleEncryptedPrivateKey)
 
 			Convey("Then an error should be returned", func() {
 				So(err, ShouldNotBeNil)
+				So(err.Error(), ShouldContainSubstring, "database error")
 				So(user, ShouldBeNil)
 			})
 		})
@@ -215,9 +213,8 @@ func TestUserService_LoginUser(t *testing.T) {
 
 		mockUserRepo := domainmocks.NewMockUserRepository(ctrl)
 		mockHasher := domainmocks.NewMockHasher(ctrl)
-		mockLogger := domainmocks.NewMockLogger(ctrl)
 
-		userService := NewUserService(mockUserRepo, mockHasher, mockLogger)
+		userService := NewUserService(mockUserRepo, mockHasher)
 
 		Convey("When logging in with valid credentials", func() {
 			mockUserRepo.EXPECT().GetUserByUsername(ctx, exampleUsername).Return(exampleUser, nil)
@@ -245,12 +242,12 @@ func TestUserService_LoginUser(t *testing.T) {
 
 		Convey("When the user repository fails to get the user", func() {
 			mockUserRepo.EXPECT().GetUserByUsername(ctx, exampleUsername).Return(nil, errors.New("database error"))
-			mockLogger.EXPECT().Error("failed to get user by username", gomock.Any())
 
 			user, err := userService.LoginUser(ctx, exampleUsername, examplePassword)
 
 			Convey("Then an error should be returned", func() {
 				So(err, ShouldNotBeNil)
+				So(err.Error(), ShouldContainSubstring, "database error")
 				So(user, ShouldBeNil)
 			})
 		})
@@ -271,12 +268,12 @@ func TestUserService_LoginUser(t *testing.T) {
 		Convey("When the hasher fails to verify the password", func() {
 			mockUserRepo.EXPECT().GetUserByUsername(ctx, exampleUsername).Return(exampleUser, nil)
 			mockHasher.EXPECT().Verify(examplePassword, exampleHashedPassword).Return(false, errors.New("something went wrong"))
-			mockLogger.EXPECT().Error("failed to verify password", gomock.Any())
 
 			user, err := userService.LoginUser(ctx, exampleUsername, examplePassword)
 
 			Convey("Then an error should be returned", func() {
 				So(err, ShouldNotBeNil)
+				So(err.Error(), ShouldContainSubstring, "something went wrong")
 				So(user, ShouldBeNil)
 			})
 		})

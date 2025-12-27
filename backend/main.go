@@ -114,10 +114,10 @@ func main() {
 	tokenGenerator := token.NewTokenGenerator(cfg.JWTConfig.SecretKey, cfg.JWTConfig.AccessTokenDuration, cfg.JWTConfig.RefreshTokenDuration)
 	tokenService := application.NewTokenService(tokenGenerator)
 
-	userService := application.NewUserService(userRepository, hasher, logger)
+	userService := application.NewUserService(userRepository, hasher)
 	authHandler := handlers.NewAuthHandler(userService, tokenService, logger)
 
-	fileService := application.NewFileService(fileRepository, userFileRepository, fileAuditLogRepository, minioClient, cfg.MinioConfig.Buckets["files"], logger)
+	fileService := application.NewFileService(fileRepository, userFileRepository, fileAuditLogRepository, minioClient, cfg.MinioConfig.Buckets["files"])
 	fileHandler := handlers.NewFileHandler(fileService, logger)
 
 	// Initialize HTTP server

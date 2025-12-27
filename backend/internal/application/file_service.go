@@ -2,12 +2,12 @@ package application
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"secure-file-sharing/backend/internal/domain"
 	"secure-file-sharing/backend/internal/domain/models"
 
 	"github.com/google/uuid"
-	"go.uber.org/zap"
 )
 
 //go:generate mockgen -source=file_service.go -destination=../mocks/application/file_service_mock.go -package=applicationmocks
@@ -24,18 +24,16 @@ type fileService struct {
 	fileAuditLogRepo domain.FileAuditLogRepository
 	fileStorage      domain.FileStorage
 	filesBucketName  string
-	logger           domain.Logger
 }
 
 // NewFileService creates a new instance of fileService
-func NewFileService(fileRepo domain.FileRepository, userFileRepo domain.UserFileRepository, fileAuditLogRepo domain.FileAuditLogRepository, fileStorage domain.FileStorage, filesBucketName string, logger domain.Logger) FileService {
+func NewFileService(fileRepo domain.FileRepository, userFileRepo domain.UserFileRepository, fileAuditLogRepo domain.FileAuditLogRepository, fileStorage domain.FileStorage, filesBucketName string) FileService {
 	return &fileService{
 		fileRepo:         fileRepo,
 		userFileRepo:     userFileRepo,
 		fileAuditLogRepo: fileAuditLogRepo,
 		fileStorage:      fileStorage,
 		filesBucketName:  filesBucketName,
-		logger:           logger,
 	}
 }
 
@@ -46,8 +44,7 @@ func (s *fileService) UploadFile(ctx context.Context, userID uuid.UUID, encrypte
 
 	err := s.fileStorage.UploadFile(ctx, s.filesBucketName, objectName, reader, fileSize)
 	if err != nil {
-		s.logger.Error("failed to upload file to storage", zap.Error(err))
-		return err
+		return fmt.Errorf("failed to upload file to storage: %w", err)
 	}
 
 	// Created_At and Updated_At are set when inserting into the database
@@ -61,8 +58,7 @@ func (s *fileService) UploadFile(ctx context.Context, userID uuid.UUID, encrypte
 	}
 
 	if err := s.fileRepo.CreateFile(ctx, file); err != nil {
-		s.logger.Error("failed to create file record", zap.Error(err))
-		return err
+		return fmt.Errorf("failed to create file record: %w", err)
 	}
 
 	// Shared_At is set when inserting into the database
@@ -74,8 +70,7 @@ func (s *fileService) UploadFile(ctx context.Context, userID uuid.UUID, encrypte
 
 	// File must be shared with the owner upon upload
 	if err := s.userFileRepo.CreateUserFile(ctx, userFile); err != nil {
-		s.logger.Error("failed to create user file record", zap.Error(err))
-		return err
+		return fmt.Errorf("failed to create user file record: %w", err)
 	}
 
 	// Created_At is set when inserting into the database
@@ -87,8 +82,7 @@ func (s *fileService) UploadFile(ctx context.Context, userID uuid.UUID, encrypte
 	}
 
 	if err := s.fileAuditLogRepo.CreateEvent(ctx, event); err != nil {
-		s.logger.Error("failed to create file audit log event", zap.Error(err))
-		return err
+		return fmt.Errorf("failed to create file audit log event: %w", err)
 	}
 
 	return nil
