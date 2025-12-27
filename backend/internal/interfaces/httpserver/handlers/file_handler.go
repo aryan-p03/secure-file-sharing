@@ -40,6 +40,7 @@ func (h *FileHandler) UploadFile(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseMultipartForm(MaxFileSize); err != nil {
 		var maxBytesErr *http.MaxBytesError
 		if errors.As(err, &maxBytesErr) {
+			h.logger.Error("uploaded file size exceeds the maximum limit", zap.Error(err))
 			apierrors.WriteErrorResponse(w, domainerrors.ErrFileSizeTooLarge, h.logger)
 			return
 		}

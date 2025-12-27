@@ -3,11 +3,14 @@ package handlers
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
-	"secure-file-sharing/backend/internal/application"
+	"secure-file-sharing/backend/internal/domain/domainerrors"
 	"secure-file-sharing/backend/internal/domain/models"
+	"secure-file-sharing/backend/internal/interfaces/httpserver/apierrors"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/dto"
+	applicationmocks "secure-file-sharing/backend/internal/mocks/application"
 	domainmocks "secure-file-sharing/backend/internal/mocks/domain"
 	"testing"
 	"time"
@@ -31,16 +34,23 @@ var (
 		Password: "StrongP@ssw0rd!",
 	}
 
-	now = time.Now()
+	now         = time.Now()
+	exampleUUID = uuid.New()
 
 	exampleUser = &models.User{
-		ID:                  uuid.New(),
+		ID:                  exampleUUID,
 		Username:            "testuser",
 		Email:               "testuser@example.com",
 		PasswordHash:        "hashedPassword",
 		PublicKey:           "examplePublicKey",
 		EncryptedPrivateKey: "exampleEncryptedPrivateKey",
 		CreatedAt:           now,
+	}
+
+	exampleClaims = models.AuthClaims{
+		UserID:   exampleUUID,
+		Username: "testuser",
+		Email:    "testuser@example.com",
 	}
 
 	exampleAccessToken  = "exampleAccessToken"
@@ -52,15 +62,11 @@ func TestAuthHandler_Register(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		defer ctrl.Finish()
 
-		mockUserRepo := domainmocks.NewMockUserRepository(ctrl)
-		mockHasher := domainmocks.NewMockHasher(ctrl)
-		mockTokenGenerator := domainmocks.NewMockTokenGenerator(ctrl)
+		mockUserService := applicationmocks.NewMockUserService(ctrl)
+		mockTokenService := applicationmocks.NewMockTokenService(ctrl)
 		mockLogger := domainmocks.NewMockLogger(ctrl)
 
-		tokenService := application.NewTokenService(mockTokenGenerator)
-		userService := application.NewUserService(mockUserRepo, mockHasher, mockLogger)
-
-		handler := NewAuthHandler(userService, tokenService, mockLogger)
+		handler := NewAuthHandler(mockUserService, mockTokenService, mockLogger)
 
 		Convey("When a valid register request is made", func() {
 			body, err := json.Marshal(validRegisterRequest)
@@ -70,12 +76,8 @@ func TestAuthHandler_Register(t *testing.T) {
 			rec := httptest.NewRecorder()
 			ctx := req.Context()
 
-			mockUserRepo.EXPECT().CheckUsernameExists(ctx, validRegisterRequest.Username).Return(false, nil)
-			mockUserRepo.EXPECT().CheckEmailExists(ctx, validRegisterRequest.Email).Return(false, nil)
-			mockHasher.EXPECT().Hash(validRegisterRequest.Password).Return("hashed-password", nil)
-			mockUserRepo.EXPECT().CreateUser(ctx, gomock.AssignableToTypeOf(&models.User{})).Return(nil)
-			mockTokenGenerator.EXPECT().GenerateAccessToken(gomock.AssignableToTypeOf(models.AuthClaims{})).Return(exampleAccessToken, nil)
-			mockTokenGenerator.EXPECT().GenerateRefreshToken(gomock.AssignableToTypeOf(models.AuthClaims{})).Return(exampleRefreshToken, nil)
+			mockUserService.EXPECT().RegisterUser(ctx, validRegisterRequest.Username, validRegisterRequest.Email, validRegisterRequest.Password, validRegisterRequest.PublicKey, validRegisterRequest.EncryptedPrivateKey).Return(exampleUser, nil)
+			mockTokenService.EXPECT().GenerateTokens(exampleClaims).Return(exampleAccessToken, exampleRefreshToken, nil)
 
 			handler.Register(rec, req)
 
@@ -103,7 +105,29 @@ func TestAuthHandler_Register(t *testing.T) {
 			})
 		})
 
-		Convey("When an invalid register request is made with an existing username", func() {
+		Convey("When an invalid JSON body is sent", func() {
+			req := httptest.NewRequest(http.MethodPost, "/auth/register", bytes.NewReader([]byte("invalid json")))
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("failed to decode register request", gomock.Any())
+
+			handler.Register(rec, req)
+
+			Convey("Then the response should indicate a bad request due to invalid JSON", func() {
+				res := rec.Result()
+
+				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
+
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The request body is invalid or malformed.", nil)
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When RegisterUser returns an error", func() {
 			body, err := json.Marshal(validRegisterRequest)
 			So(err, ShouldBeNil)
 
@@ -111,17 +135,45 @@ func TestAuthHandler_Register(t *testing.T) {
 			rec := httptest.NewRecorder()
 			ctx := req.Context()
 
-			mockUserRepo.EXPECT().CheckUsernameExists(ctx, validRegisterRequest.Username).Return(true, nil)
+			mockUserService.EXPECT().RegisterUser(ctx, validRegisterRequest.Username, validRegisterRequest.Email, validRegisterRequest.Password, validRegisterRequest.PublicKey, validRegisterRequest.EncryptedPrivateKey).Return(nil, domainerrors.ErrUsernameAlreadyExists)
 			mockLogger.EXPECT().Error("failed to register user", gomock.Any())
 
 			handler.Register(rec, req)
 
-			Convey("Then the response should indicate a bad request due to invalid username", func() {
+			Convey("Then the response should indicate a conflict due to existing username", func() {
 				res := rec.Result()
 
 				So(res.StatusCode, ShouldEqual, http.StatusConflict)
 
 				expectedResponse := models.NewAPIError(models.CodeConflict, "The username is already taken.", models.NewFieldSource("/username"))
+
+				var apiError models.APIError
+				err = json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When GenerateTokens returns an error", func() {
+			body, err := json.Marshal(validRegisterRequest)
+			So(err, ShouldBeNil)
+
+			req := httptest.NewRequest(http.MethodPost, "/auth/register", bytes.NewReader(body))
+			rec := httptest.NewRecorder()
+			ctx := req.Context()
+
+			mockUserService.EXPECT().RegisterUser(ctx, validRegisterRequest.Username, validRegisterRequest.Email, validRegisterRequest.Password, validRegisterRequest.PublicKey, validRegisterRequest.EncryptedPrivateKey).Return(exampleUser, nil)
+			mockTokenService.EXPECT().GenerateTokens(exampleClaims).Return("", "", errors.New("token generation failed"))
+			mockLogger.EXPECT().Error("failed to generate tokens", gomock.Any())
+
+			handler.Register(rec, req)
+
+			Convey("Then the response should indicate an internal server error due to token generation failure", func() {
+				res := rec.Result()
+
+				So(res.StatusCode, ShouldEqual, http.StatusInternalServerError)
+
+				expectedResponse := apierrors.NewInternalServerError()
 
 				var apiError models.APIError
 				err = json.NewDecoder(res.Body).Decode(&apiError)
@@ -137,15 +189,11 @@ func TestAuthHandler_Login(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		defer ctrl.Finish()
 
-		mockUserRepo := domainmocks.NewMockUserRepository(ctrl)
-		mockHasher := domainmocks.NewMockHasher(ctrl)
-		mockTokenGenerator := domainmocks.NewMockTokenGenerator(ctrl)
+		mockUserService := applicationmocks.NewMockUserService(ctrl)
+		mockTokenService := applicationmocks.NewMockTokenService(ctrl)
 		mockLogger := domainmocks.NewMockLogger(ctrl)
 
-		tokenService := application.NewTokenService(mockTokenGenerator)
-		userService := application.NewUserService(mockUserRepo, mockHasher, mockLogger)
-
-		handler := NewAuthHandler(userService, tokenService, mockLogger)
+		handler := NewAuthHandler(mockUserService, mockTokenService, mockLogger)
 
 		Convey("When a valid login request is made", func() {
 			body, err := json.Marshal(validLoginRequest)
@@ -155,10 +203,8 @@ func TestAuthHandler_Login(t *testing.T) {
 			rec := httptest.NewRecorder()
 			ctx := req.Context()
 
-			mockUserRepo.EXPECT().GetUserByUsername(ctx, validLoginRequest.Username).Return(exampleUser, nil)
-			mockHasher.EXPECT().Verify(validLoginRequest.Password, exampleUser.PasswordHash).Return(true, nil)
-			mockTokenGenerator.EXPECT().GenerateAccessToken(gomock.AssignableToTypeOf(models.AuthClaims{})).Return(exampleAccessToken, nil)
-			mockTokenGenerator.EXPECT().GenerateRefreshToken(gomock.AssignableToTypeOf(models.AuthClaims{})).Return(exampleRefreshToken, nil)
+			mockUserService.EXPECT().LoginUser(ctx, validLoginRequest.Username, validLoginRequest.Password).Return(exampleUser, nil)
+			mockTokenService.EXPECT().GenerateTokens(exampleClaims).Return(exampleAccessToken, exampleRefreshToken, nil)
 
 			handler.Login(rec, req)
 
@@ -186,7 +232,29 @@ func TestAuthHandler_Login(t *testing.T) {
 			})
 		})
 
-		Convey("When an invalid login request is made with wrong password", func() {
+		Convey("When an invalid JSON body is sent", func() {
+			req := httptest.NewRequest(http.MethodPost, "/auth/login", bytes.NewReader([]byte("invalid json")))
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("failed to decode login request", gomock.Any())
+
+			handler.Login(rec, req)
+
+			Convey("Then the response should indicate a bad request due to invalid JSON", func() {
+				res := rec.Result()
+
+				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
+
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The request body is invalid or malformed.", nil)
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When LoginUser returns an error", func() {
 			body, err := json.Marshal(validLoginRequest)
 			So(err, ShouldBeNil)
 
@@ -194,18 +262,45 @@ func TestAuthHandler_Login(t *testing.T) {
 			rec := httptest.NewRecorder()
 			ctx := req.Context()
 
-			mockUserRepo.EXPECT().GetUserByUsername(ctx, validLoginRequest.Username).Return(exampleUser, nil)
-			mockHasher.EXPECT().Verify(validLoginRequest.Password, exampleUser.PasswordHash).Return(false, nil)
+			mockUserService.EXPECT().LoginUser(ctx, validLoginRequest.Username, validLoginRequest.Password).Return(nil, domainerrors.ErrUsernameNotFound)
 			mockLogger.EXPECT().Error("failed to login user", gomock.Any())
 
 			handler.Login(rec, req)
 
-			Convey("Then the response should indicate unauthorized due to wrong credentials", func() {
+			Convey("Then the response should indicate not found due to invalid username", func() {
 				res := rec.Result()
 
-				So(res.StatusCode, ShouldEqual, http.StatusUnauthorized)
+				So(res.StatusCode, ShouldEqual, http.StatusNotFound)
 
-				expectedResponse := models.NewAPIError(models.CodeUnauthorized, "The password provided is incorrect.", models.NewFieldSource("/password"))
+				expectedResponse := models.NewAPIError(models.CodeNotFound, "The username does not exist.", models.NewFieldSource("/username"))
+
+				var apiError models.APIError
+				err = json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When GenerateTokens returns an error", func() {
+			body, err := json.Marshal(validLoginRequest)
+			So(err, ShouldBeNil)
+
+			req := httptest.NewRequest(http.MethodPost, "/auth/login", bytes.NewReader(body))
+			rec := httptest.NewRecorder()
+			ctx := req.Context()
+
+			mockUserService.EXPECT().LoginUser(ctx, validLoginRequest.Username, validLoginRequest.Password).Return(exampleUser, nil)
+			mockTokenService.EXPECT().GenerateTokens(exampleClaims).Return("", "", errors.New("token generation failed"))
+			mockLogger.EXPECT().Error("failed to generate tokens", gomock.Any())
+
+			handler.Login(rec, req)
+
+			Convey("Then the response should indicate an internal server error due to token generation failure", func() {
+				res := rec.Result()
+
+				So(res.StatusCode, ShouldEqual, http.StatusInternalServerError)
+
+				expectedResponse := apierrors.NewInternalServerError()
 
 				var apiError models.APIError
 				err = json.NewDecoder(res.Body).Decode(&apiError)

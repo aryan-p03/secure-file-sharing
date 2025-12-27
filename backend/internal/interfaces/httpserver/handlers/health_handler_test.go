@@ -2,17 +2,33 @@ package handlers
 
 import (
 	"encoding/json"
-	"errors"
 	"net/http"
 	"net/http/httptest"
-	"secure-file-sharing/backend/internal/application"
 	"secure-file-sharing/backend/internal/domain/models"
+	applicationmocks "secure-file-sharing/backend/internal/mocks/application"
 	domainmocks "secure-file-sharing/backend/internal/mocks/domain"
-	"strconv"
 	"testing"
 
 	"github.com/golang/mock/gomock"
 	. "github.com/smartystreets/goconvey/convey"
+)
+
+var (
+	testHealthStatusHealthy = &models.HealthStatus{
+		Status: "healthy",
+		Details: map[string]string{
+			"database":     "healthy",
+			"file_storage": "healthy",
+		},
+	}
+
+	testHealthStatusUnhealthy = &models.HealthStatus{
+		Status: "unhealthy",
+		Details: map[string]string{
+			"database":     "unhealthy",
+			"file_storage": "healthy",
+		},
+	}
 )
 
 func TestHealthHandler_Check(t *testing.T) {
@@ -20,75 +36,49 @@ func TestHealthHandler_Check(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		defer ctrl.Finish()
 
-		mockDB := domainmocks.NewMockDB(ctrl)
-		mockFileStorage := domainmocks.NewMockFileStorage(ctrl)
 		mockLogger := domainmocks.NewMockLogger(ctrl)
-		service := application.NewHealthService(mockDB, mockFileStorage)
-		handler := NewHealthHandler(service, mockLogger)
+		mockHealthService := applicationmocks.NewMockHealthService(ctrl)
+		handler := NewHealthHandler(mockHealthService, mockLogger)
 
-		tests := []struct {
-			name                  string
-			dbError               error
-			fileStorageError      error
-			expectedStatusCode    int
-			expectedHealthStatus  string
-			expectedHealthDetails map[string]string
-			expectedErrorLog      string
-		}{
-			{
-				name:                  "the service is healthy",
-				dbError:               nil,
-				fileStorageError:      nil,
-				expectedStatusCode:    http.StatusOK,
-				expectedHealthStatus:  "healthy",
-				expectedHealthDetails: map[string]string{"database": "healthy", "file_storage": "healthy"},
-				expectedErrorLog:      "",
-			},
-			{
-				name:                  "the service is unhealthy",
-				dbError:               errors.New("database connection failed"),
-				fileStorageError:      errors.New("file storage connection failed"),
-				expectedStatusCode:    http.StatusServiceUnavailable,
-				expectedHealthStatus:  "unhealthy",
-				expectedHealthDetails: map[string]string{"database": "database connection failed", "file_storage": "file storage connection failed"},
-				expectedErrorLog:      "health check failed",
-			},
-		}
+		Convey("When the health check returns healthy status", func() {
+			req := httptest.NewRequest(http.MethodGet, "/health", http.NoBody)
+			rec := httptest.NewRecorder()
+			ctx := req.Context()
 
-		for _, tc := range tests {
-			Convey("When "+tc.name, func() {
-				req := httptest.NewRequest(http.MethodGet, "/health", http.NoBody)
-				rec := httptest.NewRecorder()
-				ctx := req.Context()
+			mockHealthService.EXPECT().Check(ctx).Return(*testHealthStatusHealthy)
 
-				mockDB.EXPECT().Ping(ctx).Return(tc.dbError)
-				mockFileStorage.EXPECT().HealthCheck(ctx).Return(tc.fileStorageError)
+			handler.Check(rec, req)
+			resp := rec.Result()
 
-				if tc.expectedErrorLog != "" {
-					mockLogger.EXPECT().Error(
-						gomock.Eq(tc.expectedErrorLog),
-						gomock.Any(),
-					)
-				}
+			Convey("Then the response should be 200 OK with healthy status", func() {
+				So(resp.StatusCode, ShouldEqual, http.StatusOK)
 
-				handler.Check(rec, req)
-
-				Convey("Then the status code should be "+strconv.Itoa(tc.expectedStatusCode), func() {
-					So(rec.Code, ShouldEqual, tc.expectedStatusCode)
-
-					Convey("And the Content-Type should be application/json", func() {
-						So(rec.Header().Get("Content-Type"), ShouldEqual, "application/json")
-					})
-
-					Convey("And the response body should contain the correct health status", func() {
-						var resp models.HealthStatus
-						err := json.Unmarshal(rec.Body.Bytes(), &resp)
-						So(err, ShouldBeNil)
-						So(resp.Status, ShouldEqual, tc.expectedHealthStatus)
-						So(resp.Details, ShouldResemble, tc.expectedHealthDetails)
-					})
-				})
+				var healthStatus models.HealthStatus
+				err := json.NewDecoder(resp.Body).Decode(&healthStatus)
+				So(err, ShouldBeNil)
+				So(healthStatus, ShouldResemble, *testHealthStatusHealthy)
 			})
-		}
+		})
+
+		Convey("When the health check returns unhealthy status", func() {
+			req := httptest.NewRequest(http.MethodGet, "/health", http.NoBody)
+			rec := httptest.NewRecorder()
+			ctx := req.Context()
+
+			mockHealthService.EXPECT().Check(ctx).Return(*testHealthStatusUnhealthy)
+			mockLogger.EXPECT().Error("health check failed", gomock.Any())
+
+			handler.Check(rec, req)
+			resp := rec.Result()
+
+			Convey("Then the response should be 503 Service Unavailable with unhealthy status", func() {
+				So(resp.StatusCode, ShouldEqual, http.StatusServiceUnavailable)
+
+				var healthStatus models.HealthStatus
+				err := json.NewDecoder(resp.Body).Decode(&healthStatus)
+				So(err, ShouldBeNil)
+				So(healthStatus, ShouldResemble, *testHealthStatusUnhealthy)
+			})
+		})
 	})
 }

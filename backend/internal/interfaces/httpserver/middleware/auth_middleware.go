@@ -30,10 +30,15 @@ func RequireAuth(logger domain.Logger, tokenGenerator domain.TokenGenerator) fun
 				return
 			}
 
-			ctx := context.WithValue(r.Context(), ctxUserID, claims.UserID)
+			ctx := ContextWithUserID(r.Context(), claims.UserID)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
+}
+
+// ContextWithUserID sets the user ID into context
+func ContextWithUserID(ctx context.Context, userID uuid.UUID) context.Context {
+	return context.WithValue(ctx, ctxUserID, userID)
 }
 
 // GetUserIDFromContext retrieves the user ID from the request context
