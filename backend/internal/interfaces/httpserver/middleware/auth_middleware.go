@@ -6,25 +6,33 @@ import (
 	"secure-file-sharing/backend/internal/domain"
 	"secure-file-sharing/backend/internal/domain/domainerrors"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/apierrors"
+	"strings"
 
 	"github.com/google/uuid"
 )
 
 type ctxKey string
 
-const ctxUserID ctxKey = "userID"
+const (
+	ctxUserID ctxKey = "userID"
 
-// RequireAuth is a middleware that checks for a valid access token in the request cookies
+	bearerPrefix        = "Bearer "
+	authorizationHeader = "Authorization"
+)
+
+// RequireAuth is a middleware that checks for a valid Bearer token in the Authorization header
 func RequireAuth(logger domain.Logger, tokenGenerator domain.TokenGenerator) func(next http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			accessTokenCookie, err := r.Cookie("access_token")
-			if err != nil || accessTokenCookie.Value == "" {
+			authHeader := r.Header.Get(authorizationHeader)
+			if authHeader == "" || !strings.HasPrefix(authHeader, bearerPrefix) {
 				apierrors.WriteErrorResponse(w, domainerrors.ErrUnauthorized, logger)
 				return
 			}
 
-			claims, err := tokenGenerator.ValidateToken(accessTokenCookie.Value)
+			authToken := strings.TrimPrefix(authHeader, bearerPrefix)
+
+			claims, err := tokenGenerator.ValidateToken(authToken)
 			if err != nil {
 				apierrors.WriteErrorResponse(w, domainerrors.ErrUnauthorized, logger)
 				return

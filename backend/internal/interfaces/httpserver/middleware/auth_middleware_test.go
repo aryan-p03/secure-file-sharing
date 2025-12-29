@@ -14,8 +14,8 @@ import (
 )
 
 var (
-	validAccessToken = "validAccessToken"
-	validUserID      = uuid.New()
+	validtoken  = "validToken"
+	validUserID = uuid.New()
 
 	validClaims = &models.AuthClaims{
 		UserID: validUserID,
@@ -38,12 +38,12 @@ func TestRequireAuth(t *testing.T) {
 
 		middleware := RequireAuth(mockLogger, mockTokenGenerator)
 
-		Convey("When a request with a valid access token is processed", func() {
-			mockTokenGenerator.EXPECT().ValidateToken(validAccessToken).Return(validClaims, nil)
+		Convey("When a request with a valid authorization header is processed", func() {
+			mockTokenGenerator.EXPECT().ValidateToken(validtoken).Return(validClaims, nil)
 
 			req, err := http.NewRequest(http.MethodGet, "/", http.NoBody)
 			So(err, ShouldBeNil)
-			req.AddCookie(&http.Cookie{Name: "access_token", Value: validAccessToken})
+			req.Header.Set(authorizationHeader, bearerPrefix+validtoken)
 
 			rr := httptest.NewRecorder()
 			middleware(nextHandler).ServeHTTP(rr, req)
@@ -53,30 +53,42 @@ func TestRequireAuth(t *testing.T) {
 			})
 		})
 
-		Convey("When a request without an access token is processed", func() {
+		Convey("When a request with a missing authorization header is processed", func() {
 			req, err := http.NewRequest(http.MethodGet, "/", http.NoBody)
 			So(err, ShouldBeNil)
 
 			rr := httptest.NewRecorder()
 			middleware(nextHandler).ServeHTTP(rr, req)
 
-			Convey("Then an unauthorized error should be returned", func() {
+			Convey("Then the request should be rejected with Unauthorized status", func() {
 				So(rr.Code, ShouldEqual, http.StatusUnauthorized)
 			})
 		})
 
-		Convey("When a request with an invalid access token is processed", func() {
-			invalidAccessToken := "invalidAccessToken"
-			mockTokenGenerator.EXPECT().ValidateToken(invalidAccessToken).Return(nil, errors.New("failed validation"))
-
+		Convey("When a request with a missing Bearer prefix in the authorization header is processed", func() {
 			req, err := http.NewRequest(http.MethodGet, "/", http.NoBody)
 			So(err, ShouldBeNil)
-			req.AddCookie(&http.Cookie{Name: "access_token", Value: invalidAccessToken})
+			req.Header.Set(authorizationHeader, validtoken)
 
 			rr := httptest.NewRecorder()
 			middleware(nextHandler).ServeHTTP(rr, req)
 
-			Convey("Then an unauthorized error should be returned", func() {
+			Convey("Then the request should be rejected with Unauthorized status", func() {
+				So(rr.Code, ShouldEqual, http.StatusUnauthorized)
+			})
+		})
+
+		Convey("When a request with an invalid token is processed", func() {
+			mockTokenGenerator.EXPECT().ValidateToken("invalidToken").Return(nil, errors.New("invalid token"))
+
+			req, err := http.NewRequest(http.MethodGet, "/", http.NoBody)
+			So(err, ShouldBeNil)
+			req.Header.Set(authorizationHeader, bearerPrefix+"invalidToken")
+
+			rr := httptest.NewRecorder()
+			middleware(nextHandler).ServeHTTP(rr, req)
+
+			Convey("Then the request should be rejected with Unauthorized status", func() {
 				So(rr.Code, ShouldEqual, http.StatusUnauthorized)
 			})
 		})
