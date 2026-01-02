@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"secure-file-sharing/backend/internal/domain"
+	"secure-file-sharing/backend/internal/domain/domainerrors"
 	"secure-file-sharing/backend/internal/domain/models"
 
 	"github.com/google/uuid"
@@ -15,6 +16,7 @@ import (
 // FileService defines the interface for file-related operations
 type FileService interface {
 	UploadFile(ctx context.Context, userID uuid.UUID, encryptedFileName, encryptedFileKey, fileHash string, fileSize int64, reader io.Reader) error
+	DownloadFile(ctx context.Context, userID, fileID uuid.UUID) (string, int64, io.ReadCloser, error)
 }
 
 // fileService provides file related operations
@@ -86,4 +88,39 @@ func (s *fileService) UploadFile(ctx context.Context, userID uuid.UUID, encrypte
 	}
 
 	return nil
+}
+
+// DownloadFile handles the downloading of a file
+func (s *fileService) DownloadFile(ctx context.Context, userID, fileID uuid.UUID) (string, int64, io.ReadCloser, error) {
+	userAccess, err := s.userFileRepo.CheckUserFileExists(ctx, userID.String(), fileID.String())
+	if err != nil {
+		return "", 0, nil, fmt.Errorf("failed to check user file access: %w", err)
+	}
+	if !userAccess {
+		return "", 0, nil, domainerrors.ErrFileAccessDenied
+	}
+
+	encryptedFileName, sizeInBytes, err := s.fileRepo.GetEncryptedFileNameAndSizeByID(ctx, fileID.String())
+	if err != nil {
+		return "", 0, nil, fmt.Errorf("failed to get file metadata: %w", err)
+	}
+
+	fileReader, err := s.fileStorage.DownloadFile(ctx, s.filesBucketName, fileID.String())
+	if err != nil {
+		return "", 0, nil, fmt.Errorf("failed to download file from storage: %w", err)
+	}
+
+	// Created_At is set when inserting into the database
+	event := &models.FileAuditLog{
+		ID:     uuid.New(),
+		UserID: userID,
+		FileID: fileID,
+		Action: models.FileActionRead,
+	}
+
+	if err := s.fileAuditLogRepo.CreateEvent(ctx, event); err != nil {
+		return "", 0, nil, fmt.Errorf("failed to create file audit log event: %w", err)
+	}
+
+	return encryptedFileName, sizeInBytes, fileReader, nil
 }

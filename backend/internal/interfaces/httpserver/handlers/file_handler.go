@@ -2,13 +2,17 @@ package handlers
 
 import (
 	"errors"
+	"io"
 	"net/http"
 	"secure-file-sharing/backend/internal/application"
 	"secure-file-sharing/backend/internal/domain"
 	"secure-file-sharing/backend/internal/domain/domainerrors"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/apierrors"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/middleware"
+	"strconv"
 
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -89,4 +93,40 @@ func (h *FileHandler) UploadFile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusCreated)
+}
+
+// DownloadFile handles the file download HTTP request
+func (h *FileHandler) DownloadFile(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	userID := middleware.GetUserIDFromContext(ctx)
+
+	fileID, err := uuid.Parse(chi.URLParam(r, "fileId"))
+	if err != nil {
+		h.logger.Error("invalid file id", zap.Error(err))
+		apierrors.WriteErrorResponse(w, domainerrors.ErrFileIDInvalid, h.logger)
+		return
+	}
+
+	encryptedFileName, fileSizeInBytes, fileReader, err := h.fileService.DownloadFile(ctx, userID, fileID)
+	if err != nil {
+		h.logger.Error("failed to download file", zap.Error(err))
+		apierrors.WriteErrorResponse(w, err, h.logger)
+		return
+	}
+	defer func() {
+		if err := fileReader.Close(); err != nil {
+			h.logger.Error("failed to close file reader", zap.Error(err))
+		}
+	}()
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("Content-Length", strconv.FormatInt(fileSizeInBytes, 10))
+	w.Header().Set("Content-Disposition", "attachment; filename=\""+encryptedFileName+"\"")
+
+	w.WriteHeader(http.StatusOK)
+
+	if _, err := io.Copy(w, fileReader); err != nil {
+		h.logger.Error("failed to write file to response", zap.Error(err))
+		return
+	}
 }
