@@ -35,6 +35,21 @@ func (m *MockUserFileRepository) EXPECT() *MockUserFileRepositoryMockRecorder {
 	return m.recorder
 }
 
+// CheckUserFileExists mocks base method.
+func (m *MockUserFileRepository) CheckUserFileExists(ctx context.Context, userID, fileID string) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CheckUserFileExists", ctx, userID, fileID)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CheckUserFileExists indicates an expected call of CheckUserFileExists.
+func (mr *MockUserFileRepositoryMockRecorder) CheckUserFileExists(ctx, userID, fileID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CheckUserFileExists", reflect.TypeOf((*MockUserFileRepository)(nil).CheckUserFileExists), ctx, userID, fileID)
+}
+
 // CreateUserFile mocks base method.
 func (m *MockUserFileRepository) CreateUserFile(ctx context.Context, userFile *models.UserFile) error {
 	m.ctrl.T.Helper()

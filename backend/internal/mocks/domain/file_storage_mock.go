@@ -35,6 +35,21 @@ func (m *MockFileStorage) EXPECT() *MockFileStorageMockRecorder {
 	return m.recorder
 }
 
+// DownloadFile mocks base method.
+func (m *MockFileStorage) DownloadFile(ctx context.Context, bucketName, objectName string) (io.ReadCloser, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DownloadFile", ctx, bucketName, objectName)
+	ret0, _ := ret[0].(io.ReadCloser)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DownloadFile indicates an expected call of DownloadFile.
+func (mr *MockFileStorageMockRecorder) DownloadFile(ctx, bucketName, objectName interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DownloadFile", reflect.TypeOf((*MockFileStorage)(nil).DownloadFile), ctx, bucketName, objectName)
+}
+
 // EnsureBucketExists mocks base method.
 func (m *MockFileStorage) EnsureBucketExists(ctx context.Context, bucketName string) error {
 	m.ctrl.T.Helper()

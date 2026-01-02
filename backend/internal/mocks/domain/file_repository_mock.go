@@ -48,3 +48,19 @@ func (mr *MockFileRepositoryMockRecorder) CreateFile(ctx, file interface{}) *gom
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateFile", reflect.TypeOf((*MockFileRepository)(nil).CreateFile), ctx, file)
 }
+
+// GetEncryptedFileNameAndSizeByID mocks base method.
+func (m *MockFileRepository) GetEncryptedFileNameAndSizeByID(ctx context.Context, fileID string) (string, int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetEncryptedFileNameAndSizeByID", ctx, fileID)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(int64)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// GetEncryptedFileNameAndSizeByID indicates an expected call of GetEncryptedFileNameAndSizeByID.
+func (mr *MockFileRepositoryMockRecorder) GetEncryptedFileNameAndSizeByID(ctx, fileID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetEncryptedFileNameAndSizeByID", reflect.TypeOf((*MockFileRepository)(nil).GetEncryptedFileNameAndSizeByID), ctx, fileID)
+}

@@ -23,6 +23,7 @@ func TestSetupRouter(t *testing.T) {
 				{"POST", "/auth/register"},
 				{"POST", "/auth/login"},
 				{"POST", "/files"},
+				{"GET", "/files/{fileId}/content"},
 			}
 
 			for _, route := range expectedRoutes {
