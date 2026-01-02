@@ -12,4 +12,5 @@ type FileStorage interface {
 	EnsureBucketExists(ctx context.Context, bucketName string) error
 
 	UploadFile(ctx context.Context, bucketName, objectName string, reader io.Reader, fileSize int64) error
+	DownloadFile(ctx context.Context, bucketName, objectName string) (io.ReadCloser, error)
 }
