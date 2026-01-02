@@ -24,6 +24,16 @@ func TestGetStatusCodeFromAPIErrorCode(t *testing.T) {
 			expectedStatus: http.StatusBadRequest,
 		},
 		{
+			name:           "Unauthorized returns 401",
+			errorCode:      models.CodeUnauthorized,
+			expectedStatus: http.StatusUnauthorized,
+		},
+		{
+			name:           "Forbidden returns 403",
+			errorCode:      models.CodeForbidden,
+			expectedStatus: http.StatusForbidden,
+		},
+		{
 			name:           "NotFound returns 404",
 			errorCode:      models.CodeNotFound,
 			expectedStatus: http.StatusNotFound,

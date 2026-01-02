@@ -25,6 +25,8 @@ func getStatusCodeFromAPIErrorCode(code models.Code) int {
 		return http.StatusBadRequest
 	case models.CodeUnauthorized:
 		return http.StatusUnauthorized
+	case models.CodeForbidden:
+		return http.StatusForbidden
 	case models.CodeNotFound:
 		return http.StatusNotFound
 	case models.CodeConflict:
@@ -73,6 +75,10 @@ func getAPIErrorFromDomainError(err error) *models.APIError {
 		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/encrypted_file_key"))
 	case domainerrors.ErrFileHashMissing:
 		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/file_hash"))
+	case domainerrors.ErrFileAccessDenied:
+		return models.NewAPIError(models.CodeForbidden, domainerrors.GetErrorDescription(err), nil)
+	case domainerrors.ErrFileIDInvalid:
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewParamSource("fileId"))
 	default:
 		return NewInternalServerError()
 	}

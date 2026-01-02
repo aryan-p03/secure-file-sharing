@@ -25,6 +25,8 @@ var (
 	ErrEncryptedFileNameMissing = errors.New("encrypted file name is missing")
 	ErrEncryptedFileKeyMissing  = errors.New("encrypted file key is missing")
 	ErrFileHashMissing          = errors.New("file hash is missing")
+	ErrFileAccessDenied         = errors.New("user does not have access to the requested file")
+	ErrFileIDInvalid            = errors.New("invalid file Id")
 )
 
 // Map of error descriptions
@@ -50,6 +52,8 @@ var errorDescriptions = map[error]string{
 	ErrEncryptedFileNameMissing: "The encrypted file name is required.",
 	ErrEncryptedFileKeyMissing:  "The encrypted file key is required.",
 	ErrFileHashMissing:          "The file hash is required.",
+	ErrFileAccessDenied:         "You do not have permission to access this file.",
+	ErrFileIDInvalid:            "The provided file Id is not valid.",
 }
 
 // GetErrorDescription returns a human-readable description for a given error

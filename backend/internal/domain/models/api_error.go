@@ -13,6 +13,7 @@ type Code string
 const (
 	CodeBadRequest            Code = "bad_request"
 	CodeUnauthorized          Code = "unauthorized"
+	CodeForbidden             Code = "forbidden"
 	CodeNotFound              Code = "not_found"
 	CodeConflict              Code = "conflict"
 	CodeRequestEntityTooLarge Code = "request_entity_too_large"
