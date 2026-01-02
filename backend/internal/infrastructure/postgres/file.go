@@ -43,3 +43,22 @@ func (r *fileRepository) CreateFile(ctx context.Context, file *models.File) erro
 
 	return err
 }
+
+// GetEncryptedFileNameAndSizeByID retrieves the encrypted file name and size for a given file ID
+func (r *fileRepository) GetEncryptedFileNameAndSizeByID(ctx context.Context, fileID string) (string, int64, error) {
+	query := `
+		SELECT encrypted_file_name, size_in_bytes
+		FROM files
+		WHERE id = $1;
+	`
+
+	var encryptedFileName string
+	var sizeInBytes int64
+
+	err := r.db.pool.QueryRow(ctx, query, fileID).Scan(&encryptedFileName, &sizeInBytes)
+	if err != nil {
+		return "", 0, err
+	}
+
+	return encryptedFileName, sizeInBytes, nil
+}

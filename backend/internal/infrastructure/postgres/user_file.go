@@ -34,3 +34,20 @@ func (r *userFileRepository) CreateUserFile(ctx context.Context, userFile *model
 
 	return err
 }
+
+// CheckUserFileExists checks if a user_file record exists for the given userID and fileID
+func (r *userFileRepository) CheckUserFileExists(ctx context.Context, userID, fileID string) (bool, error) {
+	query := `
+		SELECT EXISTS (
+			SELECT 1
+			FROM user_files
+			WHERE user_id = $1 AND file_id = $2
+		);
+	`
+	var exists bool
+	err := r.db.pool.QueryRow(ctx, query, userID, fileID).Scan(&exists)
+	if err != nil {
+		return false, err
+	}
+	return exists, nil
+}

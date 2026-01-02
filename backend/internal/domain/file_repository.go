@@ -9,4 +9,5 @@ import (
 
 type FileRepository interface {
 	CreateFile(ctx context.Context, file *models.File) error
+	GetEncryptedFileNameAndSizeByID(ctx context.Context, fileID string) (string, int64, error)
 }
