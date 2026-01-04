@@ -3,6 +3,8 @@ package postgres
 import (
 	"context"
 	"secure-file-sharing/backend/internal/domain/models"
+
+	"github.com/jackc/pgx/v5"
 )
 
 type userFileRepository struct {
@@ -50,4 +52,29 @@ func (r *userFileRepository) CheckUserFileExists(ctx context.Context, userID, fi
 		return false, err
 	}
 	return exists, nil
+}
+
+// GetUserFileByUserIDAndFileID retrieves a user_file record by userID and fileID
+func (r *userFileRepository) GetUserFileByUserIDAndFileID(ctx context.Context, userID, fileID string) (*models.UserFile, error) {
+	query := `
+		SELECT user_id, file_id, encrypted_file_key, shared_at
+		FROM user_files
+		WHERE user_id = $1 AND file_id = $2;
+	`
+
+	var userFile models.UserFile
+	err := r.db.pool.QueryRow(ctx, query, userID, fileID).Scan(
+		&userFile.UserID,
+		&userFile.FileID,
+		&userFile.EncryptedFileKey,
+		&userFile.SharedAt,
+	)
+	if err != nil {
+		if err == pgx.ErrNoRows {
+			return nil, nil
+		}
+		return nil, err
+	}
+
+	return &userFile, nil
 }

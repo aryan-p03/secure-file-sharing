@@ -64,3 +64,18 @@ func (mr *MockFileRepositoryMockRecorder) GetEncryptedFileNameAndSizeByID(ctx, f
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetEncryptedFileNameAndSizeByID", reflect.TypeOf((*MockFileRepository)(nil).GetEncryptedFileNameAndSizeByID), ctx, fileID)
 }
+
+// GetFileByID mocks base method.
+func (m *MockFileRepository) GetFileByID(ctx context.Context, fileID string) (*models.File, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetFileByID", ctx, fileID)
+	ret0, _ := ret[0].(*models.File)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetFileByID indicates an expected call of GetFileByID.
+func (mr *MockFileRepositoryMockRecorder) GetFileByID(ctx, fileID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFileByID", reflect.TypeOf((*MockFileRepository)(nil).GetFileByID), ctx, fileID)
+}

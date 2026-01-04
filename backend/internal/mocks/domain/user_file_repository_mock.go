@@ -63,3 +63,18 @@ func (mr *MockUserFileRepositoryMockRecorder) CreateUserFile(ctx, userFile inter
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateUserFile", reflect.TypeOf((*MockUserFileRepository)(nil).CreateUserFile), ctx, userFile)
 }
+
+// GetUserFileByUserIDAndFileID mocks base method.
+func (m *MockUserFileRepository) GetUserFileByUserIDAndFileID(ctx context.Context, userID, fileID string) (*models.UserFile, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetUserFileByUserIDAndFileID", ctx, userID, fileID)
+	ret0, _ := ret[0].(*models.UserFile)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetUserFileByUserIDAndFileID indicates an expected call of GetUserFileByUserIDAndFileID.
+func (mr *MockUserFileRepositoryMockRecorder) GetUserFileByUserIDAndFileID(ctx, userID, fileID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserFileByUserIDAndFileID", reflect.TypeOf((*MockUserFileRepository)(nil).GetUserFileByUserIDAndFileID), ctx, userID, fileID)
+}

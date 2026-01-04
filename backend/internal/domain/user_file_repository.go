@@ -10,4 +10,5 @@ import (
 type UserFileRepository interface {
 	CreateUserFile(ctx context.Context, userFile *models.UserFile) error
 	CheckUserFileExists(ctx context.Context, userID, fileID string) (bool, error)
+	GetUserFileByUserIDAndFileID(ctx context.Context, userID, fileID string) (*models.UserFile, error)
 }
