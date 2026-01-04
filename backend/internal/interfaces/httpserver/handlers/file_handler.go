@@ -7,8 +7,9 @@ import (
 	"secure-file-sharing/backend/internal/application"
 	"secure-file-sharing/backend/internal/domain"
 	"secure-file-sharing/backend/internal/domain/domainerrors"
-	"secure-file-sharing/backend/internal/interfaces/httpserver/apierrors"
+	"secure-file-sharing/backend/internal/interfaces/httpserver/dto"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/middleware"
+	"secure-file-sharing/backend/internal/interfaces/httpserver/response"
 	"strconv"
 
 	"github.com/go-chi/chi/v5"
@@ -45,19 +46,19 @@ func (h *FileHandler) UploadFile(w http.ResponseWriter, r *http.Request) {
 		var maxBytesErr *http.MaxBytesError
 		if errors.As(err, &maxBytesErr) {
 			h.logger.Error("uploaded file size exceeds the maximum limit", zap.Error(err))
-			apierrors.WriteErrorResponse(w, domainerrors.ErrFileSizeTooLarge, h.logger)
+			response.WriteErrorResponse(w, domainerrors.ErrFileSizeTooLarge, h.logger)
 			return
 		}
 
 		h.logger.Error("failed to parse multipart form", zap.Error(err))
-		apierrors.WriteErrorResponse(w, domainerrors.ErrInvalidRequestBody, h.logger)
+		response.WriteErrorResponse(w, domainerrors.ErrInvalidRequestBody, h.logger)
 		return
 	}
 
 	file, header, err := r.FormFile("file")
 	if err != nil || file == nil || header == nil || header.Size <= 0 {
 		h.logger.Error("file is missing from form", zap.Error(err))
-		apierrors.WriteErrorResponse(w, domainerrors.ErrFileMissing, h.logger)
+		response.WriteErrorResponse(w, domainerrors.ErrFileMissing, h.logger)
 		return
 	}
 	defer func() {
@@ -72,23 +73,23 @@ func (h *FileHandler) UploadFile(w http.ResponseWriter, r *http.Request) {
 
 	if encryptedFileName == "" {
 		h.logger.Error("encrypted file name not provided")
-		apierrors.WriteErrorResponse(w, domainerrors.ErrEncryptedFileNameMissing, h.logger)
+		response.WriteErrorResponse(w, domainerrors.ErrEncryptedFileNameMissing, h.logger)
 		return
 	}
 	if encryptedFileKey == "" {
 		h.logger.Error("encrypted file key not provided")
-		apierrors.WriteErrorResponse(w, domainerrors.ErrEncryptedFileKeyMissing, h.logger)
+		response.WriteErrorResponse(w, domainerrors.ErrEncryptedFileKeyMissing, h.logger)
 		return
 	}
 	if fileHash == "" {
 		h.logger.Error("file hash not provided")
-		apierrors.WriteErrorResponse(w, domainerrors.ErrFileHashMissing, h.logger)
+		response.WriteErrorResponse(w, domainerrors.ErrFileHashMissing, h.logger)
 		return
 	}
 
 	if err := h.fileService.UploadFile(ctx, userID, encryptedFileName, encryptedFileKey, fileHash, header.Size, file); err != nil {
 		h.logger.Error("failed to upload file", zap.Error(err))
-		apierrors.WriteErrorResponse(w, err, h.logger)
+		response.WriteErrorResponse(w, err, h.logger)
 		return
 	}
 
@@ -103,14 +104,14 @@ func (h *FileHandler) DownloadFile(w http.ResponseWriter, r *http.Request) {
 	fileID, err := uuid.Parse(chi.URLParam(r, "fileId"))
 	if err != nil {
 		h.logger.Error("invalid file id", zap.Error(err))
-		apierrors.WriteErrorResponse(w, domainerrors.ErrFileIDInvalid, h.logger)
+		response.WriteErrorResponse(w, domainerrors.ErrFileIDInvalid, h.logger)
 		return
 	}
 
 	encryptedFileName, fileSizeInBytes, fileReader, err := h.fileService.DownloadFile(ctx, userID, fileID)
 	if err != nil {
 		h.logger.Error("failed to download file", zap.Error(err))
-		apierrors.WriteErrorResponse(w, err, h.logger)
+		response.WriteErrorResponse(w, err, h.logger)
 		return
 	}
 	defer func() {
@@ -129,4 +130,35 @@ func (h *FileHandler) DownloadFile(w http.ResponseWriter, r *http.Request) {
 		h.logger.Error("failed to write file to response", zap.Error(err))
 		return
 	}
+}
+
+func (h *FileHandler) GetFile(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	userID := middleware.GetUserIDFromContext(ctx)
+
+	fileID, err := uuid.Parse(chi.URLParam(r, "fileId"))
+	if err != nil {
+		h.logger.Error("invalid file id", zap.Error(err))
+		response.WriteErrorResponse(w, domainerrors.ErrFileIDInvalid, h.logger)
+		return
+	}
+
+	fileWithKey, err := h.fileService.GetFile(ctx, userID, fileID)
+	if err != nil {
+		h.logger.Error("failed to get file", zap.Error(err))
+		response.WriteErrorResponse(w, err, h.logger)
+		return
+	}
+
+	fileMetadataResponse := &dto.FileMetadataResponse{
+		FileID:            fileWithKey.File.ID,
+		EncryptedFileName: fileWithKey.File.EncryptedFileName,
+		EncryptedFileKey:  fileWithKey.EncryptedFileKey,
+		FileHash:          fileWithKey.File.FileHash,
+		SizeInBytes:       fileWithKey.File.SizeInBytes,
+		CreatedAt:         fileWithKey.File.CreatedAt,
+		SharedAt:          fileWithKey.SharedAt,
+	}
+
+	response.WriteJSONResponse(w, http.StatusOK, fileMetadataResponse, h.logger)
 }

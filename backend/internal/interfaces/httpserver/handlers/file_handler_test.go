@@ -9,13 +9,16 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	applicationdto "secure-file-sharing/backend/internal/application/dto"
 	"secure-file-sharing/backend/internal/domain/models"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/apierrors"
+	"secure-file-sharing/backend/internal/interfaces/httpserver/dto"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/middleware"
 	applicationmocks "secure-file-sharing/backend/internal/mocks/application"
 	domainmocks "secure-file-sharing/backend/internal/mocks/domain"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/golang/mock/gomock"
@@ -26,6 +29,7 @@ import (
 var (
 	testUserID = uuid.New()
 	testFileID = uuid.New()
+	testTime   = time.Now().UTC().Round(0)
 
 	testEncryptedFileName = "encrypted-file.txt"
 	testEncryptedFileKey  = "encrypted-file-key"
@@ -40,6 +44,30 @@ var (
 	testFileContent    = []byte("This is a test file content")
 	testFileReadCloser = io.NopCloser(bytes.NewReader(testFileContent))
 	testFileSize       = int64(len(testFileContent))
+
+	testFile = &models.File{
+		ID:                testFileID,
+		OwnerID:           testUserID,
+		EncryptedFileName: testEncryptedFileName,
+		ObjectName:        testFileID.String(),
+		FileHash:          testFileHash,
+		SizeInBytes:       testFileSize,
+		CreatedAt:         testTime,
+		UpdatedAt:         testTime,
+	}
+
+	testUserFile = &models.UserFile{
+		UserID:           testUserID,
+		FileID:           testFileID,
+		EncryptedFileKey: testEncryptedFileKey,
+		SharedAt:         testTime,
+	}
+
+	testFileWithKey = &applicationdto.FileWithKey{
+		File:             testFile,
+		EncryptedFileKey: testEncryptedFileKey,
+		SharedAt:         testUserFile.SharedAt,
+	}
 )
 
 func createMultipartRequest(ctx context.Context, fields map[string]string, fileFieldName string, fileName string, fileContent []byte) (*http.Request, *bytes.Buffer) {
@@ -320,6 +348,110 @@ func TestFileHandler_DownloadFile(t *testing.T) {
 			mockLogger.EXPECT().Error("failed to download file", gomock.Any())
 
 			handler.DownloadFile(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 500 Internal Server Error", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusInternalServerError)
+
+				expectedResponse := apierrors.NewInternalServerError()
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+	})
+}
+
+func TestFileHandler_GetFile(t *testing.T) {
+	Convey("Given a FileHandler with mocked dependencies", t, func() {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		mockFileService := applicationmocks.NewMockFileService(ctrl)
+		mockLogger := domainmocks.NewMockLogger(ctrl)
+
+		ctx := middleware.ContextWithUserID(context.Background(), testUserID)
+		handler := NewFileHandler(mockFileService, mockLogger)
+
+		Convey("When a valid get file request is made", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("fileId", testFileID.String())
+			ctx = context.WithValue(ctx, chi.RouteCtxKey, routeCtx)
+
+			req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/files/"+testFileID.String(), nil)
+			rec := httptest.NewRecorder()
+
+			mockFileService.EXPECT().GetFile(req.Context(), testUserID, testFileID).
+				Return(testFileWithKey, nil)
+
+			handler.GetFile(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 200 OK with correct file metadata", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusOK)
+
+				var fileMetadataResponse dto.FileMetadataResponse
+				err := json.NewDecoder(res.Body).Decode(&fileMetadataResponse)
+				So(err, ShouldBeNil)
+
+				expectedResponse := dto.FileMetadataResponse{
+					FileID:            testFile.ID,
+					EncryptedFileName: testFile.EncryptedFileName,
+					EncryptedFileKey:  testFileWithKey.EncryptedFileKey,
+					FileHash:          testFile.FileHash,
+					SizeInBytes:       testFile.SizeInBytes,
+					CreatedAt:         testFile.CreatedAt,
+					SharedAt:          testFileWithKey.SharedAt,
+				}
+
+				So(fileMetadataResponse, ShouldResemble, expectedResponse)
+			})
+		})
+
+		Convey("When an invalid file ID is provided", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("fileId", "invalid-uuid")
+			ctx = context.WithValue(ctx, chi.RouteCtxKey, routeCtx)
+
+			req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/files/invalid-uuid", nil)
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("invalid file id", gomock.Any())
+
+			handler.GetFile(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
+
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The provided file Id is not valid.", models.NewParamSource("fileId"))
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When GetFile fails", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("fileId", testFileID.String())
+			ctx = context.WithValue(ctx, chi.RouteCtxKey, routeCtx)
+
+			req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/files/"+testFileID.String(), nil)
+			rec := httptest.NewRecorder()
+
+			mockFileService.EXPECT().GetFile(req.Context(), testUserID, testFileID).
+				Return(nil, errors.New("get file error"))
+
+			mockLogger.EXPECT().Error("failed to get file", gomock.Any())
+
+			handler.GetFile(rec, req)
 
 			res := rec.Result()
 
