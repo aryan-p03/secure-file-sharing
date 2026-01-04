@@ -8,6 +8,7 @@ import (
 	context "context"
 	io "io"
 	reflect "reflect"
+	dto "secure-file-sharing/backend/internal/application/dto"
 
 	gomock "github.com/golang/mock/gomock"
 	uuid "github.com/google/uuid"
@@ -51,6 +52,21 @@ func (m *MockFileService) DownloadFile(ctx context.Context, userID, fileID uuid.
 func (mr *MockFileServiceMockRecorder) DownloadFile(ctx, userID, fileID interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DownloadFile", reflect.TypeOf((*MockFileService)(nil).DownloadFile), ctx, userID, fileID)
+}
+
+// GetFile mocks base method.
+func (m *MockFileService) GetFile(ctx context.Context, userID, fileID uuid.UUID) (*dto.FileWithKey, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetFile", ctx, userID, fileID)
+	ret0, _ := ret[0].(*dto.FileWithKey)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetFile indicates an expected call of GetFile.
+func (mr *MockFileServiceMockRecorder) GetFile(ctx, userID, fileID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFile", reflect.TypeOf((*MockFileService)(nil).GetFile), ctx, userID, fileID)
 }
 
 // UploadFile mocks base method.

@@ -9,6 +9,7 @@ import (
 	"secure-file-sharing/backend/internal/domain/models"
 	domainmocks "secure-file-sharing/backend/internal/mocks/domain"
 	"testing"
+	"time"
 
 	"github.com/golang/mock/gomock"
 	"github.com/google/uuid"
@@ -25,6 +26,24 @@ var (
 	testFileSize          = int64(1024) // 1 KB
 	testFileReader        = bytes.NewReader(make([]byte, int(testFileSize)))
 	testFileReadCloser    = io.NopCloser(testFileReader)
+
+	testFile = &models.File{
+		ID:                testFileID,
+		OwnerID:           testUserID,
+		EncryptedFileName: testEncryptedFileName,
+		ObjectName:        testFileID.String(),
+		FileHash:          testFileHash,
+		SizeInBytes:       testFileSize,
+		CreatedAt:         time.Now(),
+		UpdatedAt:         time.Now(),
+	}
+
+	testUserFile = &models.UserFile{
+		UserID:           testUserID,
+		FileID:           testFileID,
+		EncryptedFileKey: testEncryptedFileKey,
+		SharedAt:         time.Now(),
+	}
 
 	errExample = errors.New("example error")
 )
@@ -252,6 +271,102 @@ func TestFileService_DownloadFile(t *testing.T) {
 
 			Convey("Then an error is returned", func() {
 				_, _, _, err := fileService.DownloadFile(ctx, testUserID, testFileID)
+				So(err.Error(), ShouldContainSubstring, errExample.Error())
+			})
+		})
+	})
+}
+
+func TestFileService_GetFile(t *testing.T) {
+	Convey("Given a FileService with mocked dependencies", t, func() {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		ctx := context.Background()
+
+		mockFileRepo := domainmocks.NewMockFileRepository(ctrl)
+		mockUserFileRepo := domainmocks.NewMockUserFileRepository(ctrl)
+		mockFileAuditLogRepo := domainmocks.NewMockFileAuditLogRepository(ctrl)
+		mockFileStorage := domainmocks.NewMockFileStorage(ctrl)
+
+		fileService := NewFileService(mockFileRepo, mockUserFileRepo, mockFileAuditLogRepo, mockFileStorage, testFilesBucketName)
+
+		Convey("When GetFile is called with valid parameters", func() {
+			mockUserFileRepo.EXPECT().
+				GetUserFileByUserIDAndFileID(ctx, testUserID.String(), testFileID.String()).
+				Return(testUserFile, nil)
+
+			mockFileRepo.EXPECT().
+				GetFileByID(ctx, testFileID.String()).
+				Return(testFile, nil)
+
+			mockFileAuditLogRepo.EXPECT().
+				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.FileAuditLog{})).
+				Return(nil)
+
+			Convey("Then the file metadata and encrypted file key are retrieved successfully", func() {
+				fileWithKey, err := fileService.GetFile(ctx, testUserID, testFileID)
+				So(err, ShouldBeNil)
+				So(fileWithKey, ShouldNotBeNil)
+				So(fileWithKey.File, ShouldResemble, testFile)
+				So(fileWithKey.EncryptedFileKey, ShouldEqual, testUserFile.EncryptedFileKey)
+				So(fileWithKey.SharedAt, ShouldResemble, testUserFile.SharedAt)
+			})
+		})
+
+		Convey("When GetFile fails to get the user file record", func() {
+			mockUserFileRepo.EXPECT().
+				GetUserFileByUserIDAndFileID(ctx, testUserID.String(), testFileID.String()).
+				Return(nil, errExample)
+
+			Convey("Then an error is returned", func() {
+				_, err := fileService.GetFile(ctx, testUserID, testFileID)
+				So(err.Error(), ShouldContainSubstring, errExample.Error())
+			})
+		})
+
+		Convey("When GetFile is called for a file the user does not have access to", func() {
+			mockUserFileRepo.EXPECT().
+				GetUserFileByUserIDAndFileID(ctx, testUserID.String(), testFileID.String()).
+				Return(nil, nil)
+
+			Convey("Then a file access denied error is returned", func() {
+				_, err := fileService.GetFile(ctx, testUserID, testFileID)
+				So(err, ShouldNotBeNil)
+				So(err, ShouldEqual, domainerrors.ErrFileAccessDenied)
+			})
+		})
+
+		Convey("When GetFile fails to get the file record", func() {
+			mockUserFileRepo.EXPECT().
+				GetUserFileByUserIDAndFileID(ctx, testUserID.String(), testFileID.String()).
+				Return(testUserFile, nil)
+
+			mockFileRepo.EXPECT().
+				GetFileByID(ctx, testFileID.String()).
+				Return(nil, errExample)
+
+			Convey("Then an error is returned", func() {
+				_, err := fileService.GetFile(ctx, testUserID, testFileID)
+				So(err.Error(), ShouldContainSubstring, errExample.Error())
+			})
+		})
+
+		Convey("When GetFile fails to create the file audit log event", func() {
+			mockUserFileRepo.EXPECT().
+				GetUserFileByUserIDAndFileID(ctx, testUserID.String(), testFileID.String()).
+				Return(testUserFile, nil)
+
+			mockFileRepo.EXPECT().
+				GetFileByID(ctx, testFileID.String()).
+				Return(testFile, nil)
+
+			mockFileAuditLogRepo.EXPECT().
+				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.FileAuditLog{})).
+				Return(errExample)
+
+			Convey("Then an error is returned", func() {
+				_, err := fileService.GetFile(ctx, testUserID, testFileID)
 				So(err.Error(), ShouldContainSubstring, errExample.Error())
 			})
 		})

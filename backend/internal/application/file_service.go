@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"secure-file-sharing/backend/internal/application/dto"
 	"secure-file-sharing/backend/internal/domain"
 	"secure-file-sharing/backend/internal/domain/domainerrors"
 	"secure-file-sharing/backend/internal/domain/models"
@@ -17,6 +18,7 @@ import (
 type FileService interface {
 	UploadFile(ctx context.Context, userID uuid.UUID, encryptedFileName, encryptedFileKey, fileHash string, fileSize int64, reader io.Reader) error
 	DownloadFile(ctx context.Context, userID, fileID uuid.UUID) (string, int64, io.ReadCloser, error)
+	GetFile(ctx context.Context, userID, fileID uuid.UUID) (*dto.FileWithKey, error)
 }
 
 // fileService provides file related operations
@@ -123,4 +125,38 @@ func (s *fileService) DownloadFile(ctx context.Context, userID, fileID uuid.UUID
 	}
 
 	return encryptedFileName, sizeInBytes, fileReader, nil
+}
+
+// GetFile retrieves a file's metadata and the encrypted file key for a user
+func (s *fileService) GetFile(ctx context.Context, userID, fileID uuid.UUID) (*dto.FileWithKey, error) {
+	userFile, err := s.userFileRepo.GetUserFileByUserIDAndFileID(ctx, userID.String(), fileID.String())
+	if err != nil {
+		return nil, fmt.Errorf("failed to get user file record: %w", err)
+	}
+	if userFile == nil {
+		return nil, domainerrors.ErrFileAccessDenied
+	}
+
+	file, err := s.fileRepo.GetFileByID(ctx, fileID.String())
+	if err != nil {
+		return nil, fmt.Errorf("failed to get file record: %w", err)
+	}
+
+	// Created_At is set when inserting into the database
+	event := &models.FileAuditLog{
+		ID:     uuid.New(),
+		UserID: userID,
+		FileID: fileID,
+		Action: models.FileActionRead,
+	}
+
+	if err := s.fileAuditLogRepo.CreateEvent(ctx, event); err != nil {
+		return nil, fmt.Errorf("failed to create file audit log event: %w", err)
+	}
+
+	return &dto.FileWithKey{
+		File:             file,
+		EncryptedFileKey: userFile.EncryptedFileKey,
+		SharedAt:         userFile.SharedAt,
+	}, nil
 }
