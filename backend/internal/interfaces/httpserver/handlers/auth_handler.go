@@ -7,9 +7,9 @@ import (
 	"secure-file-sharing/backend/internal/domain"
 	"secure-file-sharing/backend/internal/domain/domainerrors"
 	"secure-file-sharing/backend/internal/domain/models"
-	"secure-file-sharing/backend/internal/interfaces/httpserver/apierrors"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/cookies"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/dto"
+	"secure-file-sharing/backend/internal/interfaces/httpserver/response"
 
 	"go.uber.org/zap"
 )
@@ -38,14 +38,14 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 
 	if err := json.NewDecoder(r.Body).Decode(&registerRequest); err != nil {
 		h.logger.Error("failed to decode register request", zap.Error(err))
-		apierrors.WriteErrorResponse(w, domainerrors.ErrInvalidRequestBody, h.logger)
+		response.WriteErrorResponse(w, domainerrors.ErrInvalidRequestBody, h.logger)
 		return
 	}
 
 	user, err := h.userService.RegisterUser(ctx, registerRequest.Username, registerRequest.Email, registerRequest.Password, registerRequest.PublicKey, registerRequest.EncryptedPrivateKey)
 	if err != nil {
 		h.logger.Error("failed to register user", zap.Error(err))
-		apierrors.WriteErrorResponse(w, err, h.logger)
+		response.WriteErrorResponse(w, err, h.logger)
 		return
 	}
 
@@ -58,7 +58,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	accessToken, refreshToken, err := h.tokenService.GenerateTokens(claims)
 	if err != nil {
 		h.logger.Error("failed to generate tokens", zap.Error(err))
-		apierrors.WriteErrorResponse(w, err, h.logger)
+		response.WriteErrorResponse(w, err, h.logger)
 		return
 	}
 
@@ -76,14 +76,14 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 
 	if err := json.NewDecoder(r.Body).Decode(&loginRequest); err != nil {
 		h.logger.Error("failed to decode login request", zap.Error(err))
-		apierrors.WriteErrorResponse(w, domainerrors.ErrInvalidRequestBody, h.logger)
+		response.WriteErrorResponse(w, domainerrors.ErrInvalidRequestBody, h.logger)
 		return
 	}
 
 	user, err := h.userService.LoginUser(ctx, loginRequest.Username, loginRequest.Password)
 	if err != nil {
 		h.logger.Error("failed to login user", zap.Error(err))
-		apierrors.WriteErrorResponse(w, err, h.logger)
+		response.WriteErrorResponse(w, err, h.logger)
 		return
 	}
 
@@ -96,7 +96,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	accessToken, refreshToken, err := h.tokenService.GenerateTokens(claims)
 	if err != nil {
 		h.logger.Error("failed to generate tokens", zap.Error(err))
-		apierrors.WriteErrorResponse(w, err, h.logger)
+		response.WriteErrorResponse(w, err, h.logger)
 		return
 	}
 

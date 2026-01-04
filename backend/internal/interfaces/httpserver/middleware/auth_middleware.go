@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"secure-file-sharing/backend/internal/domain"
 	"secure-file-sharing/backend/internal/domain/domainerrors"
-	"secure-file-sharing/backend/internal/interfaces/httpserver/apierrors"
+	"secure-file-sharing/backend/internal/interfaces/httpserver/response"
 	"strings"
 
 	"github.com/google/uuid"
@@ -26,7 +26,7 @@ func RequireAuth(logger domain.Logger, tokenGenerator domain.TokenGenerator) fun
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			authHeader := r.Header.Get(authorizationHeader)
 			if authHeader == "" || !strings.HasPrefix(authHeader, bearerPrefix) {
-				apierrors.WriteErrorResponse(w, domainerrors.ErrUnauthorized, logger)
+				response.WriteErrorResponse(w, domainerrors.ErrUnauthorized, logger)
 				return
 			}
 
@@ -34,7 +34,7 @@ func RequireAuth(logger domain.Logger, tokenGenerator domain.TokenGenerator) fun
 
 			claims, err := tokenGenerator.ValidateToken(authToken)
 			if err != nil {
-				apierrors.WriteErrorResponse(w, domainerrors.ErrUnauthorized, logger)
+				response.WriteErrorResponse(w, domainerrors.ErrUnauthorized, logger)
 				return
 			}
 

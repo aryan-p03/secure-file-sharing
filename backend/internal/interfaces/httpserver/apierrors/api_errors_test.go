@@ -1,10 +1,8 @@
 package apierrors
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
-	"net/http/httptest"
 	"secure-file-sharing/backend/internal/domain/domainerrors"
 	"secure-file-sharing/backend/internal/domain/models"
 	"testing"
@@ -44,6 +42,11 @@ func TestGetStatusCodeFromAPIErrorCode(t *testing.T) {
 			expectedStatus: http.StatusConflict,
 		},
 		{
+			name:           "RequestEntityTooLarge returns 413",
+			errorCode:      models.CodeRequestEntityTooLarge,
+			expectedStatus: http.StatusRequestEntityTooLarge,
+		},
+		{
 			name:           "InternalError returns 500",
 			errorCode:      models.CodeInternalError,
 			expectedStatus: http.StatusInternalServerError,
@@ -55,10 +58,10 @@ func TestGetStatusCodeFromAPIErrorCode(t *testing.T) {
 		},
 	}
 
-	Convey("getStatusCodeFromAPIErrorCode maps codes correctly", t, func() {
+	Convey("GetStatusCodeFromAPIErrorCode maps codes correctly", t, func() {
 		for _, tc := range testCases {
 			Convey(tc.name, func() {
-				So(getStatusCodeFromAPIErrorCode(tc.errorCode), ShouldEqual, tc.expectedStatus)
+				So(GetStatusCodeFromAPIErrorCode(tc.errorCode), ShouldEqual, tc.expectedStatus)
 			})
 		}
 	})
@@ -103,7 +106,7 @@ func TestGetAPIErrorFromDomainError(t *testing.T) {
 	Convey("getAPIErrorFromDomainError maps domain errors correctly", t, func() {
 		for _, tc := range testCases {
 			Convey(tc.name, func() {
-				apiErr := getAPIErrorFromDomainError(tc.domainError)
+				apiErr := GetAPIErrorFromDomainError(tc.domainError)
 				So(apiErr.Code, ShouldEqual, tc.expectedCode)
 				So(apiErr.Description, ShouldEqual, tc.expectedDescription)
 				if tc.expectedSourceName != "" {
@@ -114,28 +117,5 @@ func TestGetAPIErrorFromDomainError(t *testing.T) {
 				}
 			})
 		}
-	})
-}
-
-func TestWriteErrorResponse(t *testing.T) {
-	Convey("Given a domain error", t, func() {
-		domainErr := domainerrors.ErrUsernameAlreadyExists
-
-		Convey("When WriteErrorResponse is called", func() {
-			r := httptest.NewRecorder()
-			WriteErrorResponse(r, domainErr, nil)
-
-			Convey("Then the response should have the correct status code, headers and body", func() {
-				So(r.Code, ShouldEqual, http.StatusConflict)
-
-				So(r.Header().Get("Content-Type"), ShouldEqual, "application/json")
-
-				expectedResult := models.NewAPIError(models.CodeConflict, domainerrors.GetErrorDescription(domainErr), models.NewFieldSource("/username"))
-				actualResult := &models.APIError{}
-				err := json.Unmarshal(r.Body.Bytes(), actualResult)
-				So(err, ShouldBeNil)
-				So(actualResult, ShouldResemble, expectedResult)
-			})
-		})
 	})
 }

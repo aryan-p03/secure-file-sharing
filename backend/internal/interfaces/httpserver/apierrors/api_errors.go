@@ -1,13 +1,9 @@
 package apierrors
 
 import (
-	"encoding/json"
 	"net/http"
-	"secure-file-sharing/backend/internal/domain"
 	"secure-file-sharing/backend/internal/domain/domainerrors"
 	"secure-file-sharing/backend/internal/domain/models"
-
-	"go.uber.org/zap"
 )
 
 func NewInternalServerError() *models.APIError {
@@ -18,8 +14,8 @@ func NewInternalServerError() *models.APIError {
 	)
 }
 
-// getStatusCodeFromAPIErrorCode maps an APIError.Code to an HTTP status code
-func getStatusCodeFromAPIErrorCode(code models.Code) int {
+// GetStatusCodeFromAPIErrorCode maps an APIError.Code to an HTTP status code
+func GetStatusCodeFromAPIErrorCode(code models.Code) int {
 	switch code {
 	case models.CodeBadRequest:
 		return http.StatusBadRequest
@@ -40,8 +36,8 @@ func getStatusCodeFromAPIErrorCode(code models.Code) int {
 	}
 }
 
-// getAPIErrorFromDomainError maps a domain error to an APIError
-func getAPIErrorFromDomainError(err error) *models.APIError {
+// GetAPIErrorFromDomainError maps a domain error to an APIError
+func GetAPIErrorFromDomainError(err error) *models.APIError {
 	switch err {
 	case domainerrors.ErrInvalidRequestBody:
 		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), nil)
@@ -81,18 +77,5 @@ func getAPIErrorFromDomainError(err error) *models.APIError {
 		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewParamSource("fileId"))
 	default:
 		return NewInternalServerError()
-	}
-}
-
-// WriteErrorResponse converts a domain error to an API error and writes it to the HTTP response
-func WriteErrorResponse(w http.ResponseWriter, err error, logger domain.Logger) {
-	apiErr := getAPIErrorFromDomainError(err)
-	statusCode := getStatusCodeFromAPIErrorCode(apiErr.Code)
-
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(statusCode)
-
-	if encodeErr := json.NewEncoder(w).Encode(apiErr); encodeErr != nil {
-		logger.Error("failed to encode API error response", zap.Error(encodeErr), zap.Any("api_error", apiErr))
 	}
 }
