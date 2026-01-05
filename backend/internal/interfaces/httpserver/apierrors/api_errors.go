@@ -70,11 +70,11 @@ func GetAPIErrorFromDomainError(err error) *models.APIError {
 	case domainerrors.ErrFileMissing:
 		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/file"))
 	case domainerrors.ErrEncryptedFileNameMissing:
-		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/encrypted_file_name"))
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/encryptedFileName"))
 	case domainerrors.ErrEncryptedFileKeyMissing:
-		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/encrypted_file_key"))
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/encryptedFileKey"))
 	case domainerrors.ErrFileHashMissing:
-		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/file_hash"))
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/fileHash"))
 	case domainerrors.ErrFileAccessDenied:
 		return models.NewAPIError(models.CodeForbidden, domainerrors.GetErrorDescription(err), nil)
 	case domainerrors.ErrFileIDInvalid:

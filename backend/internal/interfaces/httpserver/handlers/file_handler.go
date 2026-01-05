@@ -67,9 +67,9 @@ func (h *FileHandler) UploadFile(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 
-	encryptedFileName := r.FormValue("encrypted_file_name")
-	encryptedFileKey := r.FormValue("encrypted_file_key")
-	fileHash := r.FormValue("file_hash")
+	encryptedFileName := r.FormValue("encryptedFileName")
+	encryptedFileKey := r.FormValue("encryptedFileKey")
+	fileHash := r.FormValue("fileHash")
 
 	if encryptedFileName == "" {
 		h.logger.Error("encrypted file name not provided")

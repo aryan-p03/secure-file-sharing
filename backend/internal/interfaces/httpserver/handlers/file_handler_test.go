@@ -36,9 +36,9 @@ var (
 	testFileHash          = "file-hash"
 
 	testRequestFields = map[string]string{
-		"encrypted_file_name": testEncryptedFileName,
-		"encrypted_file_key":  testEncryptedFileKey,
-		"file_hash":           testFileHash,
+		"encryptedFileName": testEncryptedFileName,
+		"encryptedFileKey":  testEncryptedFileKey,
+		"fileHash":          testFileHash,
 	}
 
 	testFileContent    = []byte("This is a test file content")
@@ -168,8 +168,8 @@ func TestFileHandler_UploadFile(t *testing.T) {
 
 		Convey("When the encrypted file name is missing", func() {
 			fields := map[string]string{
-				"encrypted_file_key": testEncryptedFileKey,
-				"file_hash":          testFileHash,
+				"encryptedFileKey": testEncryptedFileKey,
+				"fileHash":         testFileHash,
 			}
 			req, _ := createMultipartRequest(ctx, fields, "file", testEncryptedFileName, testFileContent)
 			rec := httptest.NewRecorder()
@@ -183,7 +183,7 @@ func TestFileHandler_UploadFile(t *testing.T) {
 			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
 				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
 
-				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The encrypted file name is required.", models.NewFieldSource("/encrypted_file_name"))
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The encrypted file name is required.", models.NewFieldSource("/encryptedFileName"))
 
 				var apiError models.APIError
 				err := json.NewDecoder(res.Body).Decode(&apiError)
@@ -194,8 +194,8 @@ func TestFileHandler_UploadFile(t *testing.T) {
 
 		Convey("When the encrypted file key is missing", func() {
 			fields := map[string]string{
-				"encrypted_file_name": testEncryptedFileName,
-				"file_hash":           testFileHash,
+				"encryptedFileName": testEncryptedFileName,
+				"fileHash":          testFileHash,
 			}
 			req, _ := createMultipartRequest(ctx, fields, "file", testEncryptedFileName, testFileContent)
 			rec := httptest.NewRecorder()
@@ -209,7 +209,7 @@ func TestFileHandler_UploadFile(t *testing.T) {
 			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
 				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
 
-				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The encrypted file key is required.", models.NewFieldSource("/encrypted_file_key"))
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The encrypted file key is required.", models.NewFieldSource("/encryptedFileKey"))
 
 				var apiError models.APIError
 				err := json.NewDecoder(res.Body).Decode(&apiError)
@@ -220,8 +220,8 @@ func TestFileHandler_UploadFile(t *testing.T) {
 
 		Convey("When the file hash is missing", func() {
 			fields := map[string]string{
-				"encrypted_file_name": testEncryptedFileName,
-				"encrypted_file_key":  testEncryptedFileKey,
+				"encryptedFileName": testEncryptedFileName,
+				"encryptedFileKey":  testEncryptedFileKey,
 			}
 			req, _ := createMultipartRequest(ctx, fields, "file", testEncryptedFileName, testFileContent)
 			rec := httptest.NewRecorder()
@@ -235,7 +235,7 @@ func TestFileHandler_UploadFile(t *testing.T) {
 			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
 				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
 
-				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The file hash is required.", models.NewFieldSource("/file_hash"))
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The file hash is required.", models.NewFieldSource("/fileHash"))
 
 				var apiError models.APIError
 				err := json.NewDecoder(res.Body).Decode(&apiError)
