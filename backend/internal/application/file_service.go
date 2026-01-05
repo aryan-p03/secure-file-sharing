@@ -129,17 +129,12 @@ func (s *fileService) DownloadFile(ctx context.Context, userID, fileID uuid.UUID
 
 // GetFile retrieves a file's metadata and the encrypted file key for a user
 func (s *fileService) GetFile(ctx context.Context, userID, fileID uuid.UUID) (*dto.FileWithKey, error) {
-	userFile, err := s.userFileRepo.GetUserFileByUserIDAndFileID(ctx, userID.String(), fileID.String())
+	file, encryptedFileKey, sharedAt, err := s.userFileRepo.GetFileWithKeyForUser(ctx, userID.String(), fileID.String())
 	if err != nil {
-		return nil, fmt.Errorf("failed to get user file record: %w", err)
-	}
-	if userFile == nil {
-		return nil, domainerrors.ErrFileAccessDenied
-	}
-
-	file, err := s.fileRepo.GetFileByID(ctx, fileID.String())
-	if err != nil {
-		return nil, fmt.Errorf("failed to get file record: %w", err)
+		if err == domainerrors.ErrUserFileNotFound {
+			return nil, domainerrors.ErrFileAccessDenied
+		}
+		return nil, fmt.Errorf("failed to get user file with key: %w", err)
 	}
 
 	// Created_At is set when inserting into the database
@@ -156,7 +151,7 @@ func (s *fileService) GetFile(ctx context.Context, userID, fileID uuid.UUID) (*d
 
 	return &dto.FileWithKey{
 		File:             file,
-		EncryptedFileKey: userFile.EncryptedFileKey,
-		SharedAt:         userFile.SharedAt,
+		EncryptedFileKey: encryptedFileKey,
+		SharedAt:         sharedAt,
 	}, nil
 }

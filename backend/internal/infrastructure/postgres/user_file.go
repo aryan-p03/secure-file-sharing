@@ -2,7 +2,9 @@ package postgres
 
 import (
 	"context"
+	"secure-file-sharing/backend/internal/domain/domainerrors"
 	"secure-file-sharing/backend/internal/domain/models"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -54,27 +56,43 @@ func (r *userFileRepository) CheckUserFileExists(ctx context.Context, userID, fi
 	return exists, nil
 }
 
-// GetUserFileByUserIDAndFileID retrieves a user_file record by userID and fileID
-func (r *userFileRepository) GetUserFileByUserIDAndFileID(ctx context.Context, userID, fileID string) (*models.UserFile, error) {
+// GetFileWithKeyForUser retrieves the file metadata along with the encrypted file key for a given user and file
+func (r *userFileRepository) GetFileWithKeyForUser(ctx context.Context, userID, fileID string) (*models.File, string, time.Time, error) {
 	query := `
-		SELECT user_id, file_id, encrypted_file_key, shared_at
-		FROM user_files
-		WHERE user_id = $1 AND file_id = $2;
+		SELECT f.id, f.owner_id, f.encrypted_file_name, f.object_name, f.file_hash, f.size_in_bytes, f.created_at, f.updated_at, f.deleted, f.deleted_at,
+			uf.encrypted_file_key, uf.shared_at
+		FROM user_files uf
+		JOIN files f ON f.id = uf.file_id
+		WHERE uf.user_id = $1
+			AND uf.file_id = $2
+			AND f.deleted = FALSE;
 	`
 
-	var userFile models.UserFile
+	var file models.File
+	var encryptedFileKey string
+	var sharedAt time.Time
+
 	err := r.db.pool.QueryRow(ctx, query, userID, fileID).Scan(
-		&userFile.UserID,
-		&userFile.FileID,
-		&userFile.EncryptedFileKey,
-		&userFile.SharedAt,
+		&file.ID,
+		&file.OwnerID,
+		&file.EncryptedFileName,
+		&file.ObjectName,
+		&file.FileHash,
+		&file.SizeInBytes,
+		&file.CreatedAt,
+		&file.UpdatedAt,
+		&file.Deleted,
+		&file.DeletedAt,
+		&encryptedFileKey,
+		&sharedAt,
 	)
+
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return nil, nil
+			return nil, "", time.Time{}, domainerrors.ErrUserFileNotFound
 		}
-		return nil, err
+		return nil, "", time.Time{}, err
 	}
 
-	return &userFile, nil
+	return &file, encryptedFileKey, sharedAt, nil
 }

@@ -62,31 +62,3 @@ func (r *fileRepository) GetEncryptedFileNameAndSizeByID(ctx context.Context, fi
 
 	return encryptedFileName, sizeInBytes, nil
 }
-
-// GetFileByID retrieves a file record by its ID
-func (r *fileRepository) GetFileByID(ctx context.Context, fileID string) (*models.File, error) {
-	query := `
-		SELECT id, owner_id, encrypted_file_name, object_name, file_hash, size_in_bytes, created_at, updated_at, deleted, deleted_at
-		FROM files
-		WHERE id = $1;
-	`
-
-	file := &models.File{}
-	err := r.db.pool.QueryRow(ctx, query, fileID).Scan(
-		&file.ID,
-		&file.OwnerID,
-		&file.EncryptedFileName,
-		&file.ObjectName,
-		&file.FileHash,
-		&file.SizeInBytes,
-		&file.CreatedAt,
-		&file.UpdatedAt,
-		&file.Deleted,
-		&file.DeletedAt,
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	return file, nil
-}

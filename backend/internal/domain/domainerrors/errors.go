@@ -30,6 +30,9 @@ var (
 	ErrFileHashMissing          = errors.New("file hash is missing")
 	ErrFileAccessDenied         = errors.New("user does not have access to the requested file")
 	ErrFileIDInvalid            = errors.New("invalid file Id")
+
+	// Errors for internal use (no descriptions or API exposure)
+	ErrUserFileNotFound = errors.New("user file record not found")
 )
 
 // Map of error descriptions

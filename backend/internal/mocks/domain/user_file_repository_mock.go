@@ -8,6 +8,7 @@ import (
 	context "context"
 	reflect "reflect"
 	models "secure-file-sharing/backend/internal/domain/models"
+	time "time"
 
 	gomock "github.com/golang/mock/gomock"
 )
@@ -64,17 +65,19 @@ func (mr *MockUserFileRepositoryMockRecorder) CreateUserFile(ctx, userFile inter
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateUserFile", reflect.TypeOf((*MockUserFileRepository)(nil).CreateUserFile), ctx, userFile)
 }
 
-// GetUserFileByUserIDAndFileID mocks base method.
-func (m *MockUserFileRepository) GetUserFileByUserIDAndFileID(ctx context.Context, userID, fileID string) (*models.UserFile, error) {
+// GetFileWithKeyForUser mocks base method.
+func (m *MockUserFileRepository) GetFileWithKeyForUser(ctx context.Context, userID, fileID string) (*models.File, string, time.Time, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetUserFileByUserIDAndFileID", ctx, userID, fileID)
-	ret0, _ := ret[0].(*models.UserFile)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
+	ret := m.ctrl.Call(m, "GetFileWithKeyForUser", ctx, userID, fileID)
+	ret0, _ := ret[0].(*models.File)
+	ret1, _ := ret[1].(string)
+	ret2, _ := ret[2].(time.Time)
+	ret3, _ := ret[3].(error)
+	return ret0, ret1, ret2, ret3
 }
 
-// GetUserFileByUserIDAndFileID indicates an expected call of GetUserFileByUserIDAndFileID.
-func (mr *MockUserFileRepositoryMockRecorder) GetUserFileByUserIDAndFileID(ctx, userID, fileID interface{}) *gomock.Call {
+// GetFileWithKeyForUser indicates an expected call of GetFileWithKeyForUser.
+func (mr *MockUserFileRepositoryMockRecorder) GetFileWithKeyForUser(ctx, userID, fileID interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserFileByUserIDAndFileID", reflect.TypeOf((*MockUserFileRepository)(nil).GetUserFileByUserIDAndFileID), ctx, userID, fileID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFileWithKeyForUser", reflect.TypeOf((*MockUserFileRepository)(nil).GetFileWithKeyForUser), ctx, userID, fileID)
 }

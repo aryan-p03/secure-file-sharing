@@ -293,12 +293,8 @@ func TestFileService_GetFile(t *testing.T) {
 
 		Convey("When GetFile is called with valid parameters", func() {
 			mockUserFileRepo.EXPECT().
-				GetUserFileByUserIDAndFileID(ctx, testUserID.String(), testFileID.String()).
-				Return(testUserFile, nil)
-
-			mockFileRepo.EXPECT().
-				GetFileByID(ctx, testFileID.String()).
-				Return(testFile, nil)
+				GetFileWithKeyForUser(ctx, testUserID.String(), testFileID.String()).
+				Return(testFile, testEncryptedFileKey, testUserFile.SharedAt, nil)
 
 			mockFileAuditLogRepo.EXPECT().
 				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.FileAuditLog{})).
@@ -316,8 +312,8 @@ func TestFileService_GetFile(t *testing.T) {
 
 		Convey("When GetFile fails to get the user file record", func() {
 			mockUserFileRepo.EXPECT().
-				GetUserFileByUserIDAndFileID(ctx, testUserID.String(), testFileID.String()).
-				Return(nil, errExample)
+				GetFileWithKeyForUser(ctx, testUserID.String(), testFileID.String()).
+				Return(nil, "", time.Time{}, errExample)
 
 			Convey("Then an error is returned", func() {
 				_, err := fileService.GetFile(ctx, testUserID, testFileID)
@@ -327,8 +323,8 @@ func TestFileService_GetFile(t *testing.T) {
 
 		Convey("When GetFile is called for a file the user does not have access to", func() {
 			mockUserFileRepo.EXPECT().
-				GetUserFileByUserIDAndFileID(ctx, testUserID.String(), testFileID.String()).
-				Return(nil, nil)
+				GetFileWithKeyForUser(ctx, testUserID.String(), testFileID.String()).
+				Return(nil, "", time.Time{}, domainerrors.ErrUserFileNotFound)
 
 			Convey("Then a file access denied error is returned", func() {
 				_, err := fileService.GetFile(ctx, testUserID, testFileID)
@@ -337,29 +333,10 @@ func TestFileService_GetFile(t *testing.T) {
 			})
 		})
 
-		Convey("When GetFile fails to get the file record", func() {
-			mockUserFileRepo.EXPECT().
-				GetUserFileByUserIDAndFileID(ctx, testUserID.String(), testFileID.String()).
-				Return(testUserFile, nil)
-
-			mockFileRepo.EXPECT().
-				GetFileByID(ctx, testFileID.String()).
-				Return(nil, errExample)
-
-			Convey("Then an error is returned", func() {
-				_, err := fileService.GetFile(ctx, testUserID, testFileID)
-				So(err.Error(), ShouldContainSubstring, errExample.Error())
-			})
-		})
-
 		Convey("When GetFile fails to create the file audit log event", func() {
 			mockUserFileRepo.EXPECT().
-				GetUserFileByUserIDAndFileID(ctx, testUserID.String(), testFileID.String()).
-				Return(testUserFile, nil)
-
-			mockFileRepo.EXPECT().
-				GetFileByID(ctx, testFileID.String()).
-				Return(testFile, nil)
+				GetFileWithKeyForUser(ctx, testUserID.String(), testFileID.String()).
+				Return(testFile, testEncryptedFileKey, testUserFile.SharedAt, nil)
 
 			mockFileAuditLogRepo.EXPECT().
 				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.FileAuditLog{})).
