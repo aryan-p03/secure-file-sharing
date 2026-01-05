@@ -7,6 +7,9 @@ var (
 	ErrInvalidRequestBody = errors.New("invalid request body")
 	ErrUnauthorized       = errors.New("unauthorized access")
 
+	ErrInvalidPageParam     = errors.New("invalid page parameter")
+	ErrInvalidPageSizeParam = errors.New("invalid page size parameter")
+
 	ErrUsernameAlreadyExists = errors.New("username already exists")
 	ErrUsernameNotFound      = errors.New("username not found")
 	ErrUsernameFormatInvalid = errors.New("username format is invalid")
@@ -33,6 +36,9 @@ var (
 var errorDescriptions = map[error]string{
 	ErrInvalidRequestBody: "The request body is invalid or malformed.",
 	ErrUnauthorized:       "Authentication is required to access this resource.",
+
+	ErrInvalidPageParam:     "The 'page' parameter must be a positive integer.",
+	ErrInvalidPageSizeParam: "The 'pageSize' parameter must be a positive integer within the allowed range.",
 
 	ErrUsernameAlreadyExists: "The username is already taken.",
 	ErrUsernameNotFound:      "The username does not exist.",
