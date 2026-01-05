@@ -6,7 +6,7 @@ const (
 	DefaultPage     = 1
 	MaxPageSize     = 100
 
-	// URL parameter names
+	// URL query parameter names
 	pageParamName     = "page"
 	pageSizeParamName = "pageSize"
 )

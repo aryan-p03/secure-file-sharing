@@ -1,12 +1,11 @@
 package pagination
 
 import (
-	"context"
 	"net/http"
+	"net/url"
 	"secure-file-sharing/backend/internal/domain/domainerrors"
 	"testing"
 
-	"github.com/go-chi/chi/v5"
 	. "github.com/smartystreets/goconvey/convey"
 )
 
@@ -82,17 +81,19 @@ func TestGetParamsFromRequest(t *testing.T) {
 	})
 }
 
-// Helper function to create an HTTP request with specified URL parameters
+// test helper to create HTTP requests with query parameters
 func createRequestWithParams(pageParam, pageSizeParam string) *http.Request {
 	req, _ := http.NewRequest("GET", "/files", nil)
-	routerCtx := chi.NewRouteContext()
+	queryParams := url.Values{}
 
 	if pageParam != "" {
-		routerCtx.URLParams.Add(pageParamName, pageParam)
+		queryParams.Add(pageParamName, pageParam)
 	}
 	if pageSizeParam != "" {
-		routerCtx.URLParams.Add(pageSizeParamName, pageSizeParam)
+		queryParams.Add(pageSizeParamName, pageSizeParam)
 	}
 
-	return req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, routerCtx))
+	req.URL.RawQuery = queryParams.Encode()
+
+	return req
 }

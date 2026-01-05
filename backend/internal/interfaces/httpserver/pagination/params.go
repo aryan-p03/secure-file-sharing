@@ -4,8 +4,6 @@ import (
 	"net/http"
 	"secure-file-sharing/backend/internal/domain/domainerrors"
 	"strconv"
-
-	"github.com/go-chi/chi/v5"
 )
 
 // Params represents pagination parameters
@@ -16,8 +14,8 @@ type Params struct {
 
 // GetParamsFromRequest extracts and validates pagination parameters from the HTTP request
 func GetParamsFromRequest(r *http.Request) (*Params, error) {
-	pageParam := chi.URLParam(r, pageParamName)
-	pageSizeParam := chi.URLParam(r, pageSizeParamName)
+	pageParam := r.URL.Query().Get(pageParamName)
+	pageSizeParam := r.URL.Query().Get(pageSizeParamName)
 
 	page := DefaultPage
 	pageSize := DefaultPageSize
