@@ -19,6 +19,7 @@ type FileService interface {
 	UploadFile(ctx context.Context, userID uuid.UUID, encryptedFileName, encryptedFileKey, fileHash string, fileSize int64, reader io.Reader) error
 	DownloadFile(ctx context.Context, userID, fileID uuid.UUID) (string, int64, io.ReadCloser, error)
 	GetFile(ctx context.Context, userID, fileID uuid.UUID) (*dto.FileWithKey, error)
+	GetFiles(ctx context.Context, userID uuid.UUID, limit, offset int) ([]*dto.FileWithKey, int, error)
 }
 
 // fileService provides file related operations
@@ -154,4 +155,23 @@ func (s *fileService) GetFile(ctx context.Context, userID, fileID uuid.UUID) (*d
 		EncryptedFileKey: encryptedFileKey,
 		SharedAt:         sharedAt,
 	}, nil
+}
+
+// GetFiles retrieves a list of files' metadata and their encrypted file keys for a user
+func (s *fileService) GetFiles(ctx context.Context, userID uuid.UUID, limit, offset int) ([]*dto.FileWithKey, int, error) {
+	files, encryptedFileKeys, sharedAts, totalCount, err := s.userFileRepo.GetFilesWithKeysForUser(ctx, userID.String(), limit, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to get user files with keys: %w", err)
+	}
+
+	var filesWithKeys []*dto.FileWithKey
+	for i, file := range files {
+		filesWithKeys = append(filesWithKeys, &dto.FileWithKey{
+			File:             file,
+			EncryptedFileKey: encryptedFileKeys[i],
+			SharedAt:         sharedAts[i],
+		})
+	}
+
+	return filesWithKeys, totalCount, nil
 }

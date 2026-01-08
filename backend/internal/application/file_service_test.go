@@ -349,3 +349,46 @@ func TestFileService_GetFile(t *testing.T) {
 		})
 	})
 }
+
+func TestFileService_GetFiles(t *testing.T) {
+	Convey("Given a FileService with mocked dependencies", t, func() {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		ctx := context.Background()
+
+		mockFileRepo := domainmocks.NewMockFileRepository(ctrl)
+		mockUserFileRepo := domainmocks.NewMockUserFileRepository(ctrl)
+		mockFileAuditLogRepo := domainmocks.NewMockFileAuditLogRepository(ctrl)
+		mockFileStorage := domainmocks.NewMockFileStorage(ctrl)
+
+		fileService := NewFileService(mockFileRepo, mockUserFileRepo, mockFileAuditLogRepo, mockFileStorage, testFilesBucketName)
+
+		Convey("When GetFiles is called with valid parameters", func() {
+			mockUserFileRepo.EXPECT().
+				GetFilesWithKeysForUser(ctx, testUserID.String(), 10, 0).
+				Return([]*models.File{testFile}, []string{testEncryptedFileKey}, []time.Time{testUserFile.SharedAt}, 1, nil)
+
+			Convey("Then the list of file metadata and encrypted file keys are retrieved successfully", func() {
+				filesWithKeys, totalCount, err := fileService.GetFiles(ctx, testUserID, 10, 0)
+				So(err, ShouldBeNil)
+				So(totalCount, ShouldEqual, 1)
+				So(filesWithKeys, ShouldHaveLength, 1)
+				So(filesWithKeys[0].File, ShouldResemble, testFile)
+				So(filesWithKeys[0].EncryptedFileKey, ShouldEqual, testEncryptedFileKey)
+				So(filesWithKeys[0].SharedAt, ShouldResemble, testUserFile.SharedAt)
+			})
+		})
+
+		Convey("When GetFiles fails to get the user files", func() {
+			mockUserFileRepo.EXPECT().
+				GetFilesWithKeysForUser(ctx, testUserID.String(), 10, 0).
+				Return(nil, nil, nil, 0, errExample)
+
+			Convey("Then an error is returned", func() {
+				_, _, err := fileService.GetFiles(ctx, testUserID, 10, 0)
+				So(err.Error(), ShouldContainSubstring, errExample.Error())
+			})
+		})
+	})
+}

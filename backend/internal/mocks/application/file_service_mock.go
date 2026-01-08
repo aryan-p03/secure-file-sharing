@@ -69,6 +69,22 @@ func (mr *MockFileServiceMockRecorder) GetFile(ctx, userID, fileID interface{}) 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFile", reflect.TypeOf((*MockFileService)(nil).GetFile), ctx, userID, fileID)
 }
 
+// GetFiles mocks base method.
+func (m *MockFileService) GetFiles(ctx context.Context, userID uuid.UUID, limit, offset int) ([]*dto.FileWithKey, int, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetFiles", ctx, userID, limit, offset)
+	ret0, _ := ret[0].([]*dto.FileWithKey)
+	ret1, _ := ret[1].(int)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// GetFiles indicates an expected call of GetFiles.
+func (mr *MockFileServiceMockRecorder) GetFiles(ctx, userID, limit, offset interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFiles", reflect.TypeOf((*MockFileService)(nil).GetFiles), ctx, userID, limit, offset)
+}
+
 // UploadFile mocks base method.
 func (m *MockFileService) UploadFile(ctx context.Context, userID uuid.UUID, encryptedFileName, encryptedFileKey, fileHash string, fileSize int64, reader io.Reader) error {
 	m.ctrl.T.Helper()
