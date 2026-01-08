@@ -96,3 +96,66 @@ func (r *userFileRepository) GetFileWithKeyForUser(ctx context.Context, userID, 
 
 	return &file, encryptedFileKey, sharedAt, nil
 }
+
+// GetFilesWithKeysForUser retrieves a paginated list of files along with their encrypted file keys for a given user
+func (r *userFileRepository) GetFilesWithKeysForUser(ctx context.Context, userID string, limit, offset int) ([]*models.File, []string, []time.Time, int, error) {
+	query := `
+		SELECT f.id, f.owner_id, f.encrypted_file_name, f.object_name, f.file_hash, f.size_in_bytes, f.created_at, f.updated_at, f.deleted, f.deleted_at,
+			uf.encrypted_file_key, uf.shared_at,
+			COUNT(*) OVER() AS total_count
+		FROM user_files uf
+		JOIN files f ON f.id = uf.file_id
+		WHERE uf.user_id = $1
+			AND f.deleted = FALSE
+		ORDER BY uf.shared_at DESC
+		LIMIT $2 OFFSET $3;
+	`
+
+	rows, err := r.db.pool.Query(ctx, query, userID, limit, offset)
+	if err != nil {
+		return nil, nil, nil, 0, err
+	}
+	defer rows.Close()
+
+	var files []*models.File
+	var encryptedFileKeys []string
+	var sharedAts []time.Time
+	var totalCount int
+
+	for rows.Next() {
+		var file models.File
+		var encryptedFileKey string
+		var sharedAt time.Time
+		var count int
+
+		err := rows.Scan(
+			&file.ID,
+			&file.OwnerID,
+			&file.EncryptedFileName,
+			&file.ObjectName,
+			&file.FileHash,
+			&file.SizeInBytes,
+			&file.CreatedAt,
+			&file.UpdatedAt,
+			&file.Deleted,
+			&file.DeletedAt,
+			&encryptedFileKey,
+			&sharedAt,
+			&count,
+		)
+		if err != nil {
+			return nil, nil, nil, 0, err
+		}
+
+		files = append(files, &file)
+		encryptedFileKeys = append(encryptedFileKeys, encryptedFileKey)
+		sharedAts = append(sharedAts, sharedAt)
+		totalCount = count
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, nil, nil, 0, err
+	}
+
+	return files, encryptedFileKeys, sharedAts, totalCount, nil
+}
