@@ -9,6 +9,7 @@ import (
 	"secure-file-sharing/backend/internal/domain/domainerrors"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/dto"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/middleware"
+	"secure-file-sharing/backend/internal/interfaces/httpserver/pagination"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/response"
 	"strconv"
 
@@ -161,4 +162,43 @@ func (h *FileHandler) GetFile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response.WriteJSONResponse(w, http.StatusOK, fileMetadataResponse, h.logger)
+}
+
+func (h *FileHandler) GetFiles(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	userID := middleware.GetUserIDFromContext(ctx)
+
+	paginationParams, err := pagination.GetParamsFromRequest(r)
+	if err != nil {
+		h.logger.Error("invalid pagination parameters", zap.Error(err))
+		response.WriteErrorResponse(w, err, h.logger)
+		return
+	}
+
+	filesWithKeys, totalCount, err := h.fileService.GetFiles(ctx, userID, paginationParams.PageSize, paginationParams.Offset())
+	if err != nil {
+		h.logger.Error("failed to get files", zap.Error(err))
+		response.WriteErrorResponse(w, err, h.logger)
+		return
+	}
+
+	fileMetadataList := make([]*dto.FileMetadataResponse, 0, len(filesWithKeys))
+	for _, fileWithKey := range filesWithKeys {
+		fileMetadataList = append(fileMetadataList, &dto.FileMetadataResponse{
+			FileID:            fileWithKey.File.ID,
+			EncryptedFileName: fileWithKey.File.EncryptedFileName,
+			EncryptedFileKey:  fileWithKey.EncryptedFileKey,
+			FileHash:          fileWithKey.File.FileHash,
+			SizeInBytes:       fileWithKey.File.SizeInBytes,
+			CreatedAt:         fileWithKey.File.CreatedAt,
+			SharedAt:          fileWithKey.SharedAt,
+		})
+	}
+
+	fileMetadataListResponse := &dto.FileMetadataListResponse{
+		Items:      fileMetadataList,
+		Pagination: pagination.GetPaginationResponse(paginationParams, totalCount),
+	}
+
+	response.WriteJSONResponse(w, http.StatusOK, fileMetadataListResponse, h.logger)
 }

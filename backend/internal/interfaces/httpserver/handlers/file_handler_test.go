@@ -468,3 +468,107 @@ func TestFileHandler_GetFile(t *testing.T) {
 		})
 	})
 }
+
+func TestFileHandler_GetFiles(t *testing.T) {
+	Convey("Given a FileHandler with mocked dependencies", t, func() {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		mockFileService := applicationmocks.NewMockFileService(ctrl)
+		mockLogger := domainmocks.NewMockLogger(ctrl)
+
+		ctx := middleware.ContextWithUserID(context.Background(), testUserID)
+		handler := NewFileHandler(mockFileService, mockLogger)
+
+		Convey("When a valid get files request is made", func() {
+			req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/files?pageSize=10&page=1", nil)
+			rec := httptest.NewRecorder()
+
+			mockFileService.EXPECT().GetFiles(req.Context(), testUserID, 10, 0).
+				Return([]*applicationdto.FileWithKey{testFileWithKey}, 1, nil)
+
+			handler.GetFiles(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 200 OK with correct file metadata list", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusOK)
+
+				var fileMetadataList dto.FileMetadataListResponse
+				err := json.NewDecoder(res.Body).Decode(&fileMetadataList)
+				So(err, ShouldBeNil)
+
+				expectedResponse := dto.FileMetadataListResponse{
+					Items: []*dto.FileMetadataResponse{
+						{
+							FileID:            testFile.ID,
+							EncryptedFileName: testFile.EncryptedFileName,
+							EncryptedFileKey:  testFileWithKey.EncryptedFileKey,
+							FileHash:          testFile.FileHash,
+							SizeInBytes:       testFile.SizeInBytes,
+							CreatedAt:         testFile.CreatedAt,
+							SharedAt:          testFileWithKey.SharedAt,
+						},
+					},
+					Pagination: &dto.PaginationResponse{
+						Page:            1,
+						PageSize:        10,
+						TotalItems:      1,
+						TotalPages:      1,
+						HasNextPage:     false,
+						HasPreviousPage: false,
+					},
+				}
+
+				So(fileMetadataList, ShouldResemble, expectedResponse)
+			})
+		})
+
+		Convey("When an invalid page pagination parameter is provided", func() {
+			req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/files?page=0", nil)
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("invalid pagination parameters", gomock.Any())
+
+			handler.GetFiles(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
+
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The 'page' parameter must be a positive integer.", models.NewParamSource("page"))
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When GetFiles fails", func() {
+			req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/files?pageSize=10&page=1", nil)
+			rec := httptest.NewRecorder()
+
+			mockFileService.EXPECT().GetFiles(req.Context(), testUserID, 10, 0).
+				Return(nil, 0, errors.New("get files error"))
+
+			mockLogger.EXPECT().Error("failed to get files", gomock.Any())
+
+			handler.GetFiles(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 500 Internal Server Error", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusInternalServerError)
+
+				expectedResponse := apierrors.NewInternalServerError()
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+	})
+}

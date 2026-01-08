@@ -15,3 +15,8 @@ type FileMetadataResponse struct {
 	CreatedAt         time.Time `json:"createdAt"`
 	SharedAt          time.Time `json:"sharedAt"`
 }
+
+type FileMetadataListResponse struct {
+	Items      []*FileMetadataResponse `json:"items"`
+	Pagination *PaginationResponse     `json:"pagination"`
+}
