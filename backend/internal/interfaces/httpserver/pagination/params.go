@@ -3,6 +3,7 @@ package pagination
 import (
 	"net/http"
 	"secure-file-sharing/backend/internal/domain/domainerrors"
+	"secure-file-sharing/backend/internal/interfaces/httpserver/dto"
 	"strconv"
 )
 
@@ -40,4 +41,22 @@ func GetParamsFromRequest(r *http.Request) (*Params, error) {
 		Page:     page,
 		PageSize: pageSize,
 	}, nil
+}
+
+// GetPaginationResponse constructs a PaginationResponse based on the given Params and total item count
+func GetPaginationResponse(params *Params, totalCount int) *dto.PaginationResponse {
+	totalPages := TotalPages(totalCount, params.PageSize)
+
+	return &dto.PaginationResponse{
+		Page:            params.Page,
+		PageSize:        params.PageSize,
+		TotalItems:      totalCount,
+		TotalPages:      totalPages,
+		HasNextPage:     HasNextPage(params.Page, totalPages),
+		HasPreviousPage: HasPreviousPage(params.Page),
+	}
+}
+
+func (p *Params) Offset() int {
+	return (p.Page - 1) * p.PageSize
 }

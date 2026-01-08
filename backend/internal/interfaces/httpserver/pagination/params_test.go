@@ -97,3 +97,61 @@ func createRequestWithParams(pageParam, pageSizeParam string) *http.Request {
 
 	return req
 }
+
+func TestGetPaginationResponse(t *testing.T) {
+	Convey("Given pagination params and a total count", t, func() {
+		params := &Params{Page: 2, PageSize: 25}
+		totalCount := 60
+
+		Convey("When GetPaginationResponse is called", func() {
+			paginationResponse := GetPaginationResponse(params, totalCount)
+
+			Convey("Then the pagination response should be correct", func() {
+				So(paginationResponse.Page, ShouldEqual, 2)
+				So(paginationResponse.PageSize, ShouldEqual, 25)
+				So(paginationResponse.TotalItems, ShouldEqual, 60)
+				So(paginationResponse.TotalPages, ShouldEqual, 3)
+				So(paginationResponse.HasNextPage, ShouldBeTrue)
+				So(paginationResponse.HasPreviousPage, ShouldBeTrue)
+			})
+		})
+	})
+}
+
+func TestParams_Offset(t *testing.T) {
+	testCases := []struct {
+		name     string
+		params   *Params
+		expected int
+	}{
+		{
+			name:     "Page 1, PageSize 10",
+			params:   &Params{Page: 1, PageSize: 10},
+			expected: 0,
+		},
+		{
+			name:     "Page 2, PageSize 10",
+			params:   &Params{Page: 2, PageSize: 10},
+			expected: 10,
+		},
+		{
+			name:     "Page 3, PageSize 25",
+			params:   &Params{Page: 3, PageSize: 25},
+			expected: 50,
+		},
+		{
+			name:     "Page 5, PageSize 50",
+			params:   &Params{Page: 5, PageSize: 50},
+			expected: 200,
+		},
+	}
+
+	Convey("Testing Params.Offset", t, func() {
+		for _, tc := range testCases {
+			Convey(tc.name, func() {
+				offset := tc.params.Offset()
+				So(offset, ShouldEqual, tc.expected)
+			})
+		}
+	})
+}
