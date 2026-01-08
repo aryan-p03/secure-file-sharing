@@ -23,6 +23,7 @@ func SetupRouter(logger domain.Logger, tokenGenerator domain.TokenGenerator, hea
 	// Files
 	r.Route("/files", func(r chi.Router) {
 		r.Use(middleware.RequireAuth(logger, tokenGenerator))
+		r.Get("/", fileHandler.GetFiles)
 		r.Post("/", fileHandler.UploadFile)
 
 		r.Route("/{fileId}", func(r chi.Router) {
