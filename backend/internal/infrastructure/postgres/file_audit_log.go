@@ -21,7 +21,7 @@ func (r *fileAuditLogRepository) CreateEvent(ctx context.Context, event *models.
 			id,
 			user_id,
 			file_id,
-			action,
+			event,
 			created_at
 		)
 		VALUES ($1, $2, $3, $4, NOW())
@@ -32,7 +32,7 @@ func (r *fileAuditLogRepository) CreateEvent(ctx context.Context, event *models.
 		event.ID,
 		event.UserID,
 		event.FileID,
-		event.Action,
+		event.Event,
 	).Scan(&event.CreatedAt)
 
 	return err

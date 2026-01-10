@@ -10,15 +10,15 @@ type FileAuditLog struct {
 	ID        uuid.UUID
 	UserID    uuid.UUID // foreign key to User.ID
 	FileID    uuid.UUID // foreign key to File.ID
-	Action    FileAction
+	Event     FileAuditEvent
 	CreatedAt time.Time
 }
 
-type FileAction string
+type FileAuditEvent string
 
 const (
-	FileActionCreate FileAction = "CREATE"
-	FileActionRead   FileAction = "READ"
-	FileActionUpdate FileAction = "UPDATE"
-	FileActionDelete FileAction = "DELETE"
+	FileAuditEventUploaded   FileAuditEvent = "UPLOADED"
+	FileAuditEventDownloaded FileAuditEvent = "DOWNLOADED"
+	FileAuditEventDeleted    FileAuditEvent = "DELETED"
+	FileAuditEventShared     FileAuditEvent = "SHARED"
 )
