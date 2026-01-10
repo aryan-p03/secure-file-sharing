@@ -296,10 +296,6 @@ func TestFileService_GetFile(t *testing.T) {
 				GetFileWithKeyForUser(ctx, testUserID.String(), testFileID.String()).
 				Return(testFile, testEncryptedFileKey, testUserFile.SharedAt, nil)
 
-			mockFileAuditLogRepo.EXPECT().
-				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.FileAuditLog{})).
-				Return(nil)
-
 			Convey("Then the file metadata and encrypted file key are retrieved successfully", func() {
 				fileWithKey, err := fileService.GetFile(ctx, testUserID, testFileID)
 				So(err, ShouldBeNil)
@@ -330,21 +326,6 @@ func TestFileService_GetFile(t *testing.T) {
 				_, err := fileService.GetFile(ctx, testUserID, testFileID)
 				So(err, ShouldNotBeNil)
 				So(err, ShouldEqual, domainerrors.ErrFileAccessDenied)
-			})
-		})
-
-		Convey("When GetFile fails to create the file audit log event", func() {
-			mockUserFileRepo.EXPECT().
-				GetFileWithKeyForUser(ctx, testUserID.String(), testFileID.String()).
-				Return(testFile, testEncryptedFileKey, testUserFile.SharedAt, nil)
-
-			mockFileAuditLogRepo.EXPECT().
-				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.FileAuditLog{})).
-				Return(errExample)
-
-			Convey("Then an error is returned", func() {
-				_, err := fileService.GetFile(ctx, testUserID, testFileID)
-				So(err.Error(), ShouldContainSubstring, errExample.Error())
 			})
 		})
 	})

@@ -83,7 +83,7 @@ func (s *fileService) UploadFile(ctx context.Context, userID uuid.UUID, encrypte
 		ID:     uuid.New(),
 		UserID: userID,
 		FileID: fileID,
-		Action: models.FileActionCreate,
+		Event:  models.FileAuditEventUploaded,
 	}
 
 	if err := s.fileAuditLogRepo.CreateEvent(ctx, event); err != nil {
@@ -118,7 +118,7 @@ func (s *fileService) DownloadFile(ctx context.Context, userID, fileID uuid.UUID
 		ID:     uuid.New(),
 		UserID: userID,
 		FileID: fileID,
-		Action: models.FileActionRead,
+		Event:  models.FileAuditEventDownloaded,
 	}
 
 	if err := s.fileAuditLogRepo.CreateEvent(ctx, event); err != nil {
@@ -136,18 +136,6 @@ func (s *fileService) GetFile(ctx context.Context, userID, fileID uuid.UUID) (*d
 			return nil, domainerrors.ErrFileAccessDenied
 		}
 		return nil, fmt.Errorf("failed to get user file with key: %w", err)
-	}
-
-	// Created_At is set when inserting into the database
-	event := &models.FileAuditLog{
-		ID:     uuid.New(),
-		UserID: userID,
-		FileID: fileID,
-		Action: models.FileActionRead,
-	}
-
-	if err := s.fileAuditLogRepo.CreateEvent(ctx, event); err != nil {
-		return nil, fmt.Errorf("failed to create file audit log event: %w", err)
 	}
 
 	return &dto.FileWithKey{
