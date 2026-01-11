@@ -7,5 +7,6 @@ import "secure-file-sharing/backend/internal/domain/models"
 type TokenGenerator interface {
 	GenerateAccessToken(authClaims models.AuthClaims) (string, error)
 	GenerateRefreshToken(authClaims models.AuthClaims) (string, error)
-	ValidateToken(tokenString string) (*models.AuthClaims, error)
+	ValidateAccessToken(tokenString string) (*models.AuthClaims, error)
+	ValidateRefreshToken(tokenString string) (*models.AuthClaims, error)
 }

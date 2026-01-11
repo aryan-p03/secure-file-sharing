@@ -64,17 +64,32 @@ func (mr *MockTokenGeneratorMockRecorder) GenerateRefreshToken(authClaims interf
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GenerateRefreshToken", reflect.TypeOf((*MockTokenGenerator)(nil).GenerateRefreshToken), authClaims)
 }
 
-// ValidateToken mocks base method.
-func (m *MockTokenGenerator) ValidateToken(tokenString string) (*models.AuthClaims, error) {
+// ValidateAccessToken mocks base method.
+func (m *MockTokenGenerator) ValidateAccessToken(tokenString string) (*models.AuthClaims, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ValidateToken", tokenString)
+	ret := m.ctrl.Call(m, "ValidateAccessToken", tokenString)
 	ret0, _ := ret[0].(*models.AuthClaims)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// ValidateToken indicates an expected call of ValidateToken.
-func (mr *MockTokenGeneratorMockRecorder) ValidateToken(tokenString interface{}) *gomock.Call {
+// ValidateAccessToken indicates an expected call of ValidateAccessToken.
+func (mr *MockTokenGeneratorMockRecorder) ValidateAccessToken(tokenString interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ValidateToken", reflect.TypeOf((*MockTokenGenerator)(nil).ValidateToken), tokenString)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ValidateAccessToken", reflect.TypeOf((*MockTokenGenerator)(nil).ValidateAccessToken), tokenString)
+}
+
+// ValidateRefreshToken mocks base method.
+func (m *MockTokenGenerator) ValidateRefreshToken(tokenString string) (*models.AuthClaims, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ValidateRefreshToken", tokenString)
+	ret0, _ := ret[0].(*models.AuthClaims)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ValidateRefreshToken indicates an expected call of ValidateRefreshToken.
+func (mr *MockTokenGeneratorMockRecorder) ValidateRefreshToken(tokenString interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ValidateRefreshToken", reflect.TypeOf((*MockTokenGenerator)(nil).ValidateRefreshToken), tokenString)
 }

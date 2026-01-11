@@ -17,9 +17,10 @@ const (
 
 var (
 	testAuthClaims = models.AuthClaims{
-		UserID:   uuid.New(),
-		Username: "TestUsername",
-		Email:    "TestUser@example.com",
+		UserID:    uuid.New(),
+		Username:  "TestUsername",
+		Email:     "TestUser@example.com",
+		TokenType: models.AccessToken,
 	}
 
 	testAccessTokenDuration  = time.Duration(15 * time.Minute)
@@ -115,6 +116,76 @@ func TestJWTTokenGenerator_GenerateRefreshToken(t *testing.T) {
 	})
 }
 
+func TestJWTTokenGenerator_ValidateAccessToken(t *testing.T) {
+	Convey("Given a JWTTokenGenerator instance and a valid access token", t, func() {
+		jwtTokenGenerator := NewTokenGenerator(testJWTSecret, testAccessTokenDuration, testRefreshTokenDuration)
+		testAuthClaims.TokenType = models.AccessToken
+		token, err := jwtTokenGenerator.generate(testAuthClaims, testAccessTokenDuration)
+		So(err, ShouldBeNil)
+
+		Convey("When I call ValidateAccessToken", func() {
+			claims, err := jwtTokenGenerator.ValidateAccessToken(token)
+
+			Convey("Then no error should be returned and the claims should match the original AuthClaims", func() {
+				So(err, ShouldBeNil)
+				So(claims.UserID, ShouldEqual, testAuthClaims.UserID)
+				So(claims.Username, ShouldEqual, testAuthClaims.Username)
+				So(claims.Email, ShouldEqual, testAuthClaims.Email)
+				So(claims.TokenType, ShouldEqual, models.AccessToken)
+			})
+		})
+
+		Convey("When I call ValidateAccessToken with a refresh token", func() {
+			testAuthClaims.TokenType = models.RefreshToken
+			refreshToken, err := jwtTokenGenerator.generate(testAuthClaims, testRefreshTokenDuration)
+			So(err, ShouldBeNil)
+
+			claims, err := jwtTokenGenerator.ValidateAccessToken(refreshToken)
+
+			Convey("Then an error should be returned indicating invalid claims", func() {
+				So(err, ShouldNotBeNil)
+				So(err, ShouldEqual, jwt.ErrTokenInvalidClaims)
+				So(claims, ShouldBeNil)
+			})
+		})
+	})
+}
+
+func TestJWTTokenGenerator_ValidateRefreshToken(t *testing.T) {
+	Convey("Given a JWTTokenGenerator instance and a valid refresh token", t, func() {
+		jwtTokenGenerator := NewTokenGenerator(testJWTSecret, testAccessTokenDuration, testRefreshTokenDuration)
+		testAuthClaims.TokenType = models.RefreshToken
+		token, err := jwtTokenGenerator.generate(testAuthClaims, testRefreshTokenDuration)
+		So(err, ShouldBeNil)
+
+		Convey("When I call ValidateRefreshToken", func() {
+			claims, err := jwtTokenGenerator.ValidateRefreshToken(token)
+
+			Convey("Then no error should be returned and the claims should match the original AuthClaims", func() {
+				So(err, ShouldBeNil)
+				So(claims.UserID, ShouldEqual, testAuthClaims.UserID)
+				So(claims.Username, ShouldEqual, testAuthClaims.Username)
+				So(claims.Email, ShouldEqual, testAuthClaims.Email)
+				So(claims.TokenType, ShouldEqual, models.RefreshToken)
+			})
+		})
+
+		Convey("When I call ValidateRefreshToken with an access token", func() {
+			testAuthClaims.TokenType = models.AccessToken
+			accessToken, err := jwtTokenGenerator.generate(testAuthClaims, testAccessTokenDuration)
+			So(err, ShouldBeNil)
+
+			claims, err := jwtTokenGenerator.ValidateRefreshToken(accessToken)
+
+			Convey("Then an error should be returned indicating invalid claims", func() {
+				So(err, ShouldNotBeNil)
+				So(err, ShouldEqual, jwt.ErrTokenInvalidClaims)
+				So(claims, ShouldBeNil)
+			})
+		})
+	})
+}
+
 func TestJWTTokenGenerator_ValidateToken(t *testing.T) {
 	Convey("Given a JWTTokenGenerator instance and a valid token", t, func() {
 		jwtTokenGenerator := NewTokenGenerator(testJWTSecret, testAccessTokenDuration, testRefreshTokenDuration)
@@ -122,7 +193,7 @@ func TestJWTTokenGenerator_ValidateToken(t *testing.T) {
 		So(err, ShouldBeNil)
 
 		Convey("When I call ValidateToken", func() {
-			claims, err := jwtTokenGenerator.ValidateToken(token)
+			claims, err := jwtTokenGenerator.validateToken(token)
 			Convey("Then no error should be returned and the claims should match the original AuthClaims", func() {
 				So(err, ShouldBeNil)
 				So(claims.UserID, ShouldEqual, testAuthClaims.UserID)
@@ -133,7 +204,7 @@ func TestJWTTokenGenerator_ValidateToken(t *testing.T) {
 
 		Convey("When I call ValidateToken with an invalid JWT", func() {
 			invalidToken := "invalidToken"
-			claims, err := jwtTokenGenerator.ValidateToken(invalidToken)
+			claims, err := jwtTokenGenerator.validateToken(invalidToken)
 
 			Convey("Then an error should be returned indicating invalid token", func() {
 				So(err, ShouldNotBeNil)

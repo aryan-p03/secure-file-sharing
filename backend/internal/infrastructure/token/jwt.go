@@ -41,15 +41,39 @@ func (j *jwtTokenGenerator) generate(authClaims models.AuthClaims, duration time
 }
 
 func (j *jwtTokenGenerator) GenerateAccessToken(authClaims models.AuthClaims) (string, error) {
+	authClaims.TokenType = models.AccessToken
 	return j.generate(authClaims, j.accessTokenDuration)
 }
 
 func (j *jwtTokenGenerator) GenerateRefreshToken(authClaims models.AuthClaims) (string, error) {
+	authClaims.TokenType = models.RefreshToken
 	return j.generate(authClaims, j.refreshTokenDuration)
 }
 
-// ValidateToken validates the JWT token and returns the claims
-func (j *jwtTokenGenerator) ValidateToken(tokenString string) (*models.AuthClaims, error) {
+func (j *jwtTokenGenerator) ValidateAccessToken(tokenString string) (*models.AuthClaims, error) {
+	claims, err := j.validateToken(tokenString)
+	if err != nil {
+		return nil, err
+	}
+	if claims.TokenType != models.AccessToken {
+		return nil, jwt.ErrTokenInvalidClaims
+	}
+	return claims, nil
+}
+
+func (j *jwtTokenGenerator) ValidateRefreshToken(tokenString string) (*models.AuthClaims, error) {
+	claims, err := j.validateToken(tokenString)
+	if err != nil {
+		return nil, err
+	}
+	if claims.TokenType != models.RefreshToken {
+		return nil, jwt.ErrTokenInvalidClaims
+	}
+	return claims, nil
+}
+
+// validateToken validates a JWT token and returns the claims
+func (j *jwtTokenGenerator) validateToken(tokenString string) (*models.AuthClaims, error) {
 	token, err := jwt.ParseWithClaims(
 		tokenString,
 		&internalJWTClaims{},
