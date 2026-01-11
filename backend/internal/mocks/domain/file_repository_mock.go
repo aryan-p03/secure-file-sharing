@@ -35,6 +35,21 @@ func (m *MockFileRepository) EXPECT() *MockFileRepositoryMockRecorder {
 	return m.recorder
 }
 
+// CheckUserOwnsFile mocks base method.
+func (m *MockFileRepository) CheckUserOwnsFile(ctx context.Context, userID, fileID string) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CheckUserOwnsFile", ctx, userID, fileID)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CheckUserOwnsFile indicates an expected call of CheckUserOwnsFile.
+func (mr *MockFileRepositoryMockRecorder) CheckUserOwnsFile(ctx, userID, fileID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CheckUserOwnsFile", reflect.TypeOf((*MockFileRepository)(nil).CheckUserOwnsFile), ctx, userID, fileID)
+}
+
 // CreateFile mocks base method.
 func (m *MockFileRepository) CreateFile(ctx context.Context, file *models.File) error {
 	m.ctrl.T.Helper()

@@ -62,3 +62,22 @@ func (r *fileRepository) GetEncryptedFileNameAndSizeByID(ctx context.Context, fi
 
 	return encryptedFileName, sizeInBytes, nil
 }
+
+// CheckUserOwnsFile checks if a user is the owner of a specific file
+func (r *fileRepository) CheckUserOwnsFile(ctx context.Context, userID, fileID string) (bool, error) {
+	query := `
+		SELECT EXISTS (
+			SELECT 1
+			FROM files
+			WHERE id = $1 AND owner_id = $2
+		);
+	`
+
+	var exists bool
+	err := r.db.pool.QueryRow(ctx, query, fileID, userID).Scan(&exists)
+	if err != nil {
+		return false, err
+	}
+
+	return exists, nil
+}
