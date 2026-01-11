@@ -49,33 +49,3 @@ func (mr *MockTokenServiceMockRecorder) GenerateTokens(claims interface{}) *gomo
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GenerateTokens", reflect.TypeOf((*MockTokenService)(nil).GenerateTokens), claims)
 }
-
-// RefreshAccessToken mocks base method.
-func (m *MockTokenService) RefreshAccessToken(refreshToken string) (string, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "RefreshAccessToken", refreshToken)
-	ret0, _ := ret[0].(string)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// RefreshAccessToken indicates an expected call of RefreshAccessToken.
-func (mr *MockTokenServiceMockRecorder) RefreshAccessToken(refreshToken interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RefreshAccessToken", reflect.TypeOf((*MockTokenService)(nil).RefreshAccessToken), refreshToken)
-}
-
-// ValidateToken mocks base method.
-func (m *MockTokenService) ValidateToken(tokenString string) (*models.AuthClaims, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ValidateToken", tokenString)
-	ret0, _ := ret[0].(*models.AuthClaims)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// ValidateToken indicates an expected call of ValidateToken.
-func (mr *MockTokenServiceMockRecorder) ValidateToken(tokenString interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ValidateToken", reflect.TypeOf((*MockTokenService)(nil).ValidateToken), tokenString)
-}

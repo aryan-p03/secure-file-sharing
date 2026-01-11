@@ -32,7 +32,7 @@ func RequireAuth(logger domain.Logger, tokenGenerator domain.TokenGenerator) fun
 
 			authToken := strings.TrimPrefix(authHeader, bearerPrefix)
 
-			claims, err := tokenGenerator.ValidateToken(authToken)
+			claims, err := tokenGenerator.ValidateAccessToken(authToken)
 			if err != nil {
 				response.WriteErrorResponse(w, domainerrors.ErrUnauthorized, logger)
 				return

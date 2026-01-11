@@ -39,7 +39,7 @@ func TestRequireAuth(t *testing.T) {
 		middleware := RequireAuth(mockLogger, mockTokenGenerator)
 
 		Convey("When a request with a valid authorization header is processed", func() {
-			mockTokenGenerator.EXPECT().ValidateToken(validtoken).Return(validClaims, nil)
+			mockTokenGenerator.EXPECT().ValidateAccessToken(validtoken).Return(validClaims, nil)
 
 			req, err := http.NewRequest(http.MethodGet, "/", http.NoBody)
 			So(err, ShouldBeNil)
@@ -79,7 +79,7 @@ func TestRequireAuth(t *testing.T) {
 		})
 
 		Convey("When a request with an invalid token is processed", func() {
-			mockTokenGenerator.EXPECT().ValidateToken("invalidToken").Return(nil, errors.New("invalid token"))
+			mockTokenGenerator.EXPECT().ValidateAccessToken("invalidToken").Return(nil, errors.New("invalid token"))
 
 			req, err := http.NewRequest(http.MethodGet, "/", http.NoBody)
 			So(err, ShouldBeNil)

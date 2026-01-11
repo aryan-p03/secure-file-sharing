@@ -10,8 +10,6 @@ import (
 // TokenService defines the interface for token-related operations
 type TokenService interface {
 	GenerateTokens(claims models.AuthClaims) (string, string, error)
-	ValidateToken(tokenString string) (*models.AuthClaims, error)
-	RefreshAccessToken(refreshToken string) (string, error)
 }
 
 // tokenService handles token-related operations
@@ -39,24 +37,4 @@ func (s *tokenService) GenerateTokens(claims models.AuthClaims) (string, string,
 	}
 
 	return accessToken, refreshToken, nil
-}
-
-// ValidateToken validates a token and returns the claims
-func (s *tokenService) ValidateToken(tokenString string) (*models.AuthClaims, error) {
-	return s.tokenGenerator.ValidateToken(tokenString)
-}
-
-// RefreshAccessToken generates a new access token using the provided refresh token
-func (s *tokenService) RefreshAccessToken(refreshToken string) (string, error) {
-	claims, err := s.tokenGenerator.ValidateToken(refreshToken)
-	if err != nil {
-		return "", err
-	}
-
-	newAccessToken, err := s.tokenGenerator.GenerateAccessToken(*claims)
-	if err != nil {
-		return "", err
-	}
-
-	return newAccessToken, nil
 }
