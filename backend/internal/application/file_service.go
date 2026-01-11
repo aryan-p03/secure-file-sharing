@@ -20,11 +20,13 @@ type FileService interface {
 	DownloadFile(ctx context.Context, userID, fileID uuid.UUID) (string, int64, io.ReadCloser, error)
 	GetFile(ctx context.Context, userID, fileID uuid.UUID) (*dto.FileWithKey, error)
 	GetFiles(ctx context.Context, userID uuid.UUID, limit, offset int) ([]*dto.FileWithKey, int, error)
+	ShareFile(ctx context.Context, userID, fileID, recipientUserID uuid.UUID, encryptedFileKey string) error
 }
 
 // fileService provides file related operations
 type fileService struct {
 	fileRepo         domain.FileRepository
+	userRepo         domain.UserRepository
 	userFileRepo     domain.UserFileRepository
 	fileAuditLogRepo domain.FileAuditLogRepository
 	fileStorage      domain.FileStorage
@@ -32,9 +34,10 @@ type fileService struct {
 }
 
 // NewFileService creates a new instance of fileService
-func NewFileService(fileRepo domain.FileRepository, userFileRepo domain.UserFileRepository, fileAuditLogRepo domain.FileAuditLogRepository, fileStorage domain.FileStorage, filesBucketName string) FileService {
+func NewFileService(fileRepo domain.FileRepository, userRepo domain.UserRepository, userFileRepo domain.UserFileRepository, fileAuditLogRepo domain.FileAuditLogRepository, fileStorage domain.FileStorage, filesBucketName string) FileService {
 	return &fileService{
 		fileRepo:         fileRepo,
+		userRepo:         userRepo,
 		userFileRepo:     userFileRepo,
 		fileAuditLogRepo: fileAuditLogRepo,
 		fileStorage:      fileStorage,
@@ -162,4 +165,60 @@ func (s *fileService) GetFiles(ctx context.Context, userID uuid.UUID, limit, off
 	}
 
 	return filesWithKeys, totalCount, nil
+}
+
+// ShareFile shares a file with another user
+func (s *fileService) ShareFile(ctx context.Context, userID, fileID, recipientUserID uuid.UUID, encryptedFileKey string) error {
+	if userID == recipientUserID {
+		return domainerrors.ErrCannotShareFileWithSelf
+	}
+
+	isFileOwner, err := s.fileRepo.CheckUserOwnsFile(ctx, userID.String(), fileID.String())
+	if err != nil {
+		return fmt.Errorf("failed to check file ownership: %w", err)
+	}
+	if !isFileOwner {
+		return domainerrors.ErrFileAccessDenied
+	}
+
+	recipientExists, err := s.userRepo.CheckUserIDExists(ctx, recipientUserID.String())
+	if err != nil {
+		return fmt.Errorf("failed to check recipient user existence: %w", err)
+	}
+	if !recipientExists {
+		return domainerrors.ErrRecipientNotFound
+	}
+
+	alreadyShared, err := s.userFileRepo.CheckUserFileExists(ctx, recipientUserID.String(), fileID.String())
+	if err != nil {
+		return fmt.Errorf("failed to check if file already shared: %w", err)
+	}
+	if alreadyShared {
+		return domainerrors.ErrFileAlreadySharedWithUser
+	}
+
+	// Shared_At is set when inserting into the database
+	userFile := &models.UserFile{
+		UserID:           recipientUserID,
+		FileID:           fileID,
+		EncryptedFileKey: encryptedFileKey,
+	}
+
+	if err := s.userFileRepo.CreateUserFile(ctx, userFile); err != nil {
+		return fmt.Errorf("failed to create user file record: %w", err)
+	}
+
+	// Created_At is set when inserting into the database
+	event := &models.FileAuditLog{
+		ID:     uuid.New(),
+		UserID: userID,
+		FileID: fileID,
+		Event:  models.FileAuditEventShared,
+	}
+
+	if err := s.fileAuditLogRepo.CreateEvent(ctx, event); err != nil {
+		return fmt.Errorf("failed to create file audit log event: %w", err)
+	}
+
+	return nil
 }
