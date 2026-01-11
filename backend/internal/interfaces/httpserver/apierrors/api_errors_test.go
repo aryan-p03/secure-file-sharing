@@ -47,6 +47,11 @@ func TestGetStatusCodeFromAPIErrorCode(t *testing.T) {
 			expectedStatus: http.StatusRequestEntityTooLarge,
 		},
 		{
+			name:           "UnprocessableEntity returns 422",
+			errorCode:      models.CodeUnprocessableEntity,
+			expectedStatus: http.StatusUnprocessableEntity,
+		},
+		{
 			name:           "InternalError returns 500",
 			errorCode:      models.CodeInternalError,
 			expectedStatus: http.StatusInternalServerError,

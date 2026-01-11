@@ -17,6 +17,7 @@ const (
 	CodeNotFound              Code = "not_found"
 	CodeConflict              Code = "conflict"
 	CodeRequestEntityTooLarge Code = "request_entity_too_large"
+	CodeUnprocessableEntity   Code = "unprocessable_entity"
 	CodeInternalError         Code = "internal_error"
 )
 

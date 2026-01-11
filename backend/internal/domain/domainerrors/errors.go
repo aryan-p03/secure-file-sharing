@@ -14,6 +14,9 @@ var (
 	ErrUsernameNotFound      = errors.New("username not found")
 	ErrUsernameFormatInvalid = errors.New("username format is invalid")
 
+	ErrRecipientNotFound = errors.New("recipient not found")
+	ErrRecipientMissing  = errors.New("recipient user ID is missing")
+
 	ErrEmailAlreadyInUse  = errors.New("email already in use")
 	ErrEmailFormatInvalid = errors.New("email format is invalid")
 
@@ -23,13 +26,15 @@ var (
 	ErrPublicKeyFormatInvalid           = errors.New("public key format is invalid")
 	ErrEncryptedPrivateKeyFormatInvalid = errors.New("encrypted private key format is invalid")
 
-	ErrFileSizeTooLarge         = errors.New("file size exceeds the maximum allowed limit")
-	ErrFileMissing              = errors.New("file is missing")
-	ErrEncryptedFileNameMissing = errors.New("encrypted file name is missing")
-	ErrEncryptedFileKeyMissing  = errors.New("encrypted file key is missing")
-	ErrFileHashMissing          = errors.New("file hash is missing")
-	ErrFileAccessDenied         = errors.New("user does not have access to the requested file")
-	ErrFileIDInvalid            = errors.New("invalid file Id")
+	ErrFileSizeTooLarge          = errors.New("file size exceeds the maximum allowed limit")
+	ErrFileMissing               = errors.New("file is missing")
+	ErrEncryptedFileNameMissing  = errors.New("encrypted file name is missing")
+	ErrEncryptedFileKeyMissing   = errors.New("encrypted file key is missing")
+	ErrFileHashMissing           = errors.New("file hash is missing")
+	ErrFileAccessDenied          = errors.New("user does not have access to the requested file")
+	ErrFileIDInvalid             = errors.New("invalid file Id")
+	ErrCannotShareFileWithSelf   = errors.New("cannot share file with yourself")
+	ErrFileAlreadySharedWithUser = errors.New("file already shared with user")
 
 	// Errors for internal use (no descriptions or API exposure)
 	ErrUserFileNotFound = errors.New("user file record not found")
@@ -47,6 +52,9 @@ var errorDescriptions = map[error]string{
 	ErrUsernameNotFound:      "The username does not exist.",
 	ErrUsernameFormatInvalid: "The username format is invalid. It must be 3-32 characters long and can only contain alphanumeric characters and underscores.",
 
+	ErrRecipientNotFound: "The specified recipient user was not found.",
+	ErrRecipientMissing:  "The recipient user ID is required.",
+
 	ErrEmailAlreadyInUse:  "The email address is already registered.",
 	ErrEmailFormatInvalid: "The email format is invalid. Please provide a valid email address.",
 
@@ -56,13 +64,15 @@ var errorDescriptions = map[error]string{
 	ErrPublicKeyFormatInvalid:           "The public key format is invalid.",
 	ErrEncryptedPrivateKeyFormatInvalid: "The encrypted private key format is invalid.",
 
-	ErrFileSizeTooLarge:         "The maximum allowed file size is 100 MB.",
-	ErrFileMissing:              "No file was provided in the request.",
-	ErrEncryptedFileNameMissing: "The encrypted file name is required.",
-	ErrEncryptedFileKeyMissing:  "The encrypted file key is required.",
-	ErrFileHashMissing:          "The file hash is required.",
-	ErrFileAccessDenied:         "You do not have permission to access this file.",
-	ErrFileIDInvalid:            "The provided file Id is not valid.",
+	ErrFileSizeTooLarge:          "The maximum allowed file size is 100 MB.",
+	ErrFileMissing:               "No file was provided in the request.",
+	ErrEncryptedFileNameMissing:  "The encrypted file name is required.",
+	ErrEncryptedFileKeyMissing:   "The encrypted file key is required.",
+	ErrFileHashMissing:           "The file hash is required.",
+	ErrFileAccessDenied:          "You do not have permission to access this file.",
+	ErrFileIDInvalid:             "The provided file Id is not valid.",
+	ErrCannotShareFileWithSelf:   "You cannot share a file with yourself.",
+	ErrFileAlreadySharedWithUser: "This file has already been shared with the specified user.",
 }
 
 // GetErrorDescription returns a human-readable description for a given error

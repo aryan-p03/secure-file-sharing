@@ -29,6 +29,8 @@ func GetStatusCodeFromAPIErrorCode(code models.Code) int {
 		return http.StatusConflict
 	case models.CodeRequestEntityTooLarge:
 		return http.StatusRequestEntityTooLarge
+	case models.CodeUnprocessableEntity:
+		return http.StatusUnprocessableEntity
 	case models.CodeInternalError:
 		return http.StatusInternalServerError
 	default:
@@ -53,6 +55,10 @@ func GetAPIErrorFromDomainError(err error) *models.APIError {
 		return models.NewAPIError(models.CodeNotFound, domainerrors.GetErrorDescription(err), models.NewFieldSource("/username"))
 	case domainerrors.ErrUsernameFormatInvalid:
 		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/username"))
+	case domainerrors.ErrRecipientNotFound:
+		return models.NewAPIError(models.CodeNotFound, domainerrors.GetErrorDescription(err), models.NewFieldSource("/recipientUserId"))
+	case domainerrors.ErrRecipientMissing:
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/recipientUserId"))
 	case domainerrors.ErrEmailAlreadyInUse:
 		return models.NewAPIError(models.CodeConflict, domainerrors.GetErrorDescription(err), models.NewFieldSource("/email"))
 	case domainerrors.ErrEmailFormatInvalid:
@@ -79,6 +85,10 @@ func GetAPIErrorFromDomainError(err error) *models.APIError {
 		return models.NewAPIError(models.CodeForbidden, domainerrors.GetErrorDescription(err), nil)
 	case domainerrors.ErrFileIDInvalid:
 		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewParamSource("fileId"))
+	case domainerrors.ErrCannotShareFileWithSelf:
+		return models.NewAPIError(models.CodeUnprocessableEntity, domainerrors.GetErrorDescription(err), models.NewFieldSource("/recipientUserId"))
+	case domainerrors.ErrFileAlreadySharedWithUser:
+		return models.NewAPIError(models.CodeConflict, domainerrors.GetErrorDescription(err), models.NewFieldSource("/recipientUserId"))
 	default:
 		return NewInternalServerError()
 	}
