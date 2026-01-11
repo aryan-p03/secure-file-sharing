@@ -50,6 +50,21 @@ func (mr *MockUserRepositoryMockRecorder) CheckEmailExists(ctx, email interface{
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CheckEmailExists", reflect.TypeOf((*MockUserRepository)(nil).CheckEmailExists), ctx, email)
 }
 
+// CheckUserIDExists mocks base method.
+func (m *MockUserRepository) CheckUserIDExists(ctx context.Context, userID string) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CheckUserIDExists", ctx, userID)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CheckUserIDExists indicates an expected call of CheckUserIDExists.
+func (mr *MockUserRepositoryMockRecorder) CheckUserIDExists(ctx, userID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CheckUserIDExists", reflect.TypeOf((*MockUserRepository)(nil).CheckUserIDExists), ctx, userID)
+}
+
 // CheckUsernameExists mocks base method.
 func (m *MockUserRepository) CheckUsernameExists(ctx context.Context, username string) (bool, error) {
 	m.ctrl.T.Helper()

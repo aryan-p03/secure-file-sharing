@@ -17,6 +17,14 @@ func NewUserRepository(db *postgresDB) *userRepository {
 	return &userRepository{db: db}
 }
 
+// CheckUserIDExists checks if a user ID exists in the database
+func (r *userRepository) CheckUserIDExists(ctx context.Context, userID string) (bool, error) {
+	var exists bool
+	query := `SELECT EXISTS(SELECT 1 FROM users WHERE id=$1);`
+	err := r.db.pool.QueryRow(ctx, query, userID).Scan(&exists)
+	return exists, err
+}
+
 // CheckUsernameExists checks if a username already exists in the database
 func (r *userRepository) CheckUsernameExists(ctx context.Context, username string) (bool, error) {
 	var exists bool
