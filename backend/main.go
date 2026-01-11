@@ -117,7 +117,7 @@ func main() {
 	userService := application.NewUserService(userRepository, hasher)
 	authHandler := handlers.NewAuthHandler(userService, tokenService, logger)
 
-	fileService := application.NewFileService(fileRepository, userFileRepository, fileAuditLogRepository, minioClient, cfg.MinioConfig.Buckets["files"])
+	fileService := application.NewFileService(fileRepository, userRepository, userFileRepository, fileAuditLogRepository, minioClient, cfg.MinioConfig.Buckets["files"])
 	fileHandler := handlers.NewFileHandler(fileService, logger)
 
 	// Initialize HTTP server
