@@ -20,3 +20,8 @@ type FileMetadataListResponse struct {
 	Items      []*FileMetadataResponse `json:"items"`
 	Pagination *PaginationResponse     `json:"pagination"`
 }
+
+type ShareFileRequest struct {
+	RecipientUserID  uuid.UUID `json:"recipientUserId"`
+	EncryptedFileKey string    `json:"encryptedFileKey"`
+}

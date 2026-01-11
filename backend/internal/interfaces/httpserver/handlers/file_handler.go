@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -201,4 +202,43 @@ func (h *FileHandler) GetFiles(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response.WriteJSONResponse(w, http.StatusOK, fileMetadataListResponse, h.logger)
+}
+
+func (h *FileHandler) ShareFile(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	userID := middleware.GetUserIDFromContext(ctx)
+
+	fileID, err := uuid.Parse(chi.URLParam(r, "fileId"))
+	if err != nil {
+		h.logger.Error("invalid file id", zap.Error(err))
+		response.WriteErrorResponse(w, domainerrors.ErrFileIDInvalid, h.logger)
+		return
+	}
+
+	var shareFileRequest dto.ShareFileRequest
+	if err := json.NewDecoder(r.Body).Decode(&shareFileRequest); err != nil {
+		h.logger.Error("failed to decode share file request body", zap.Error(err))
+		response.WriteErrorResponse(w, domainerrors.ErrInvalidRequestBody, h.logger)
+		return
+	}
+
+	if shareFileRequest.RecipientUserID == uuid.Nil {
+		h.logger.Error("recipient user id is missing")
+		response.WriteErrorResponse(w, domainerrors.ErrRecipientMissing, h.logger)
+		return
+	}
+
+	if shareFileRequest.EncryptedFileKey == "" {
+		h.logger.Error("encrypted file key is missing")
+		response.WriteErrorResponse(w, domainerrors.ErrEncryptedFileKeyMissing, h.logger)
+		return
+	}
+
+	if err := h.fileService.ShareFile(ctx, userID, fileID, shareFileRequest.RecipientUserID, shareFileRequest.EncryptedFileKey); err != nil {
+		h.logger.Error("failed to share file", zap.Error(err))
+		response.WriteErrorResponse(w, err, h.logger)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
 }

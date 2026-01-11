@@ -27,9 +27,10 @@ import (
 )
 
 var (
-	testUserID = uuid.New()
-	testFileID = uuid.New()
-	testTime   = time.Now().UTC().Round(0)
+	testUserID          = uuid.New()
+	testRecipientUserID = uuid.New()
+	testFileID          = uuid.New()
+	testTime            = time.Now().UTC().Round(0)
 
 	testEncryptedFileName = "encrypted-file.txt"
 	testEncryptedFileKey  = "encrypted-file-key"
@@ -67,6 +68,11 @@ var (
 		File:             testFile,
 		EncryptedFileKey: testEncryptedFileKey,
 		SharedAt:         testUserFile.SharedAt,
+	}
+
+	validShareFileRequest = dto.ShareFileRequest{
+		RecipientUserID:  testRecipientUserID,
+		EncryptedFileKey: testEncryptedFileKey,
 	}
 )
 
@@ -556,6 +562,194 @@ func TestFileHandler_GetFiles(t *testing.T) {
 			mockLogger.EXPECT().Error("failed to get files", gomock.Any())
 
 			handler.GetFiles(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 500 Internal Server Error", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusInternalServerError)
+
+				expectedResponse := apierrors.NewInternalServerError()
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+	})
+}
+
+func TestFileHandler_ShareFile(t *testing.T) {
+	Convey("Given a FileHandler with mocked dependencies", t, func() {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		mockFileService := applicationmocks.NewMockFileService(ctrl)
+		mockLogger := domainmocks.NewMockLogger(ctrl)
+
+		ctx := middleware.ContextWithUserID(context.Background(), testUserID)
+		handler := NewFileHandler(mockFileService, mockLogger)
+
+		Convey("When a valid share file request is made", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("fileId", testFileID.String())
+			ctx = context.WithValue(ctx, chi.RouteCtxKey, routeCtx)
+
+			requestBody, err := json.Marshal(validShareFileRequest)
+			So(err, ShouldBeNil)
+
+			req := httptest.NewRequestWithContext(ctx, http.MethodPost, "/files/"+testFileID.String()+"/share", bytes.NewReader(requestBody))
+			rec := httptest.NewRecorder()
+
+			mockFileService.EXPECT().ShareFile(req.Context(), testUserID, testFileID, testRecipientUserID, testEncryptedFileKey).
+				Return(nil)
+
+			handler.ShareFile(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 204 No Content", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusNoContent)
+			})
+		})
+
+		Convey("When an invalid file ID is provided", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("fileId", "invalid-uuid")
+			ctx = context.WithValue(ctx, chi.RouteCtxKey, routeCtx)
+
+			requestBody, err := json.Marshal(validShareFileRequest)
+			So(err, ShouldBeNil)
+
+			req := httptest.NewRequestWithContext(ctx, http.MethodPost, "/files/invalid-uuid/share", bytes.NewReader(requestBody))
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("invalid file id", gomock.Any())
+
+			handler.ShareFile(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
+
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The provided file Id is not valid.", models.NewParamSource("fileId"))
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When a request with an invalid JSON body is made", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("fileId", testFileID.String())
+			ctx = context.WithValue(ctx, chi.RouteCtxKey, routeCtx)
+
+			invalidJSON := []byte(`{`)
+			req := httptest.NewRequestWithContext(ctx, http.MethodPost, "/files/"+testFileID.String()+"/share", bytes.NewReader(invalidJSON))
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("failed to decode share file request body", gomock.Any())
+
+			handler.ShareFile(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
+
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The request body is invalid or malformed.", nil)
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When a request with a missing recipient user ID is made", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("fileId", testFileID.String())
+			ctx = context.WithValue(ctx, chi.RouteCtxKey, routeCtx)
+
+			invalidRequest := dto.ShareFileRequest{
+				EncryptedFileKey: testEncryptedFileKey,
+			}
+			requestBody, err := json.Marshal(invalidRequest)
+			So(err, ShouldBeNil)
+
+			req := httptest.NewRequestWithContext(ctx, http.MethodPost, "/files/"+testFileID.String()+"/share", bytes.NewReader(requestBody))
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("recipient user id is missing")
+
+			handler.ShareFile(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
+
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The recipient user ID is required.", models.NewFieldSource("/recipientUserId"))
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When a request with a missing encrypted file key is made", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("fileId", testFileID.String())
+			ctx = context.WithValue(ctx, chi.RouteCtxKey, routeCtx)
+
+			invalidRequest := dto.ShareFileRequest{
+				RecipientUserID: testRecipientUserID,
+			}
+			requestBody, err := json.Marshal(invalidRequest)
+			So(err, ShouldBeNil)
+
+			req := httptest.NewRequestWithContext(ctx, http.MethodPost, "/files/"+testFileID.String()+"/share", bytes.NewReader(requestBody))
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("encrypted file key is missing")
+
+			handler.ShareFile(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
+
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The encrypted file key is required.", models.NewFieldSource("/encryptedFileKey"))
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When ShareFile fails", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("fileId", testFileID.String())
+			ctx = context.WithValue(ctx, chi.RouteCtxKey, routeCtx)
+
+			requestBody, err := json.Marshal(validShareFileRequest)
+			So(err, ShouldBeNil)
+
+			req := httptest.NewRequestWithContext(ctx, http.MethodPost, "/files/"+testFileID.String()+"/share", bytes.NewReader(requestBody))
+			rec := httptest.NewRecorder()
+
+			mockFileService.EXPECT().ShareFile(req.Context(), testUserID, testFileID, testRecipientUserID, testEncryptedFileKey).
+				Return(errors.New("share file error"))
+
+			mockLogger.EXPECT().Error("failed to share file", gomock.Any())
+
+			handler.ShareFile(rec, req)
 
 			res := rec.Result()
 
