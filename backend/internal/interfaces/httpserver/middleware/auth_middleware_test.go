@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"secure-file-sharing/backend/internal/domain/models"
+	"secure-file-sharing/backend/internal/interfaces/httpserver/cookies"
 	domainmocks "secure-file-sharing/backend/internal/mocks/domain"
 	"testing"
 
@@ -22,6 +23,7 @@ var (
 	}
 )
 
+// These tests also indirectly test the extractAccessToken function
 func TestRequireAuth(t *testing.T) {
 	Convey("Given a mocked logger, tokenGenerator and NextHandler", t, func() {
 		ctrl := gomock.NewController(t)
@@ -38,7 +40,7 @@ func TestRequireAuth(t *testing.T) {
 
 		middleware := RequireAuth(mockLogger, mockTokenGenerator)
 
-		Convey("When a request with a valid authorization header is processed", func() {
+		Convey("When a request with only a valid authorization header is processed", func() {
 			mockTokenGenerator.EXPECT().ValidateAccessToken(validtoken).Return(validClaims, nil)
 
 			req, err := http.NewRequest(http.MethodGet, "/", http.NoBody)
@@ -53,7 +55,25 @@ func TestRequireAuth(t *testing.T) {
 			})
 		})
 
-		Convey("When a request with a missing authorization header is processed", func() {
+		Convey("When a request with only a valid access_token cookie is processed", func() {
+			mockTokenGenerator.EXPECT().ValidateAccessToken(validtoken).Return(validClaims, nil)
+
+			req, err := http.NewRequest(http.MethodGet, "/", http.NoBody)
+			So(err, ShouldBeNil)
+			req.AddCookie(&http.Cookie{
+				Name:  cookies.AccessTokenCookieName,
+				Value: validtoken,
+			})
+
+			rr := httptest.NewRecorder()
+			middleware(nextHandler).ServeHTTP(rr, req)
+
+			Convey("Then the request should proceed to the next handler", func() {
+				So(rr.Code, ShouldEqual, http.StatusOK)
+			})
+		})
+
+		Convey("When a request with a missing authorization header and cookie is processed", func() {
 			req, err := http.NewRequest(http.MethodGet, "/", http.NoBody)
 			So(err, ShouldBeNil)
 
