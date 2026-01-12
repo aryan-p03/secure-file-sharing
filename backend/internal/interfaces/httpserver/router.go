@@ -18,6 +18,7 @@ func SetupRouter(logger domain.Logger, tokenGenerator domain.TokenGenerator, hea
 	r.Route("/auth", func(r chi.Router) {
 		r.Post("/register", authHandler.Register)
 		r.Post("/login", authHandler.Login)
+		r.Post("/refresh", authHandler.RefreshAccessToken)
 	})
 
 	// Files

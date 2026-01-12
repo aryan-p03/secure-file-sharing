@@ -22,6 +22,7 @@ func TestSetupRouter(t *testing.T) {
 				{"GET", "/health"},
 				{"POST", "/auth/register"},
 				{"POST", "/auth/login"},
+				{"POST", "/auth/refresh"},
 				{"GET", "/files"},
 				{"POST", "/files"},
 				{"GET", "/files/{fileId}"},
