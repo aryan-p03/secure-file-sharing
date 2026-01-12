@@ -34,6 +34,10 @@ var (
 		Password: "StrongP@ssw0rd!",
 	}
 
+	validRefreshTokenRequest = dto.RefreshTokenRequest{
+		RefreshToken: exampleRefreshToken,
+	}
+
 	now         = time.Now()
 	exampleUUID = uuid.New()
 
@@ -301,6 +305,96 @@ func TestAuthHandler_Login(t *testing.T) {
 				So(res.StatusCode, ShouldEqual, http.StatusInternalServerError)
 
 				expectedResponse := apierrors.NewInternalServerError()
+
+				var apiError models.APIError
+				err = json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+	})
+}
+
+func TestAuthHandler_RefreshAccessToken(t *testing.T) {
+	Convey("Given an AuthHandler with mocked dependencies", t, func() {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		mockUserService := applicationmocks.NewMockUserService(ctrl)
+		mockTokenService := applicationmocks.NewMockTokenService(ctrl)
+		mockLogger := domainmocks.NewMockLogger(ctrl)
+
+		handler := NewAuthHandler(mockUserService, mockTokenService, mockLogger)
+
+		Convey("When a valid refresh token request is made", func() {
+			body, err := json.Marshal(validRefreshTokenRequest)
+			So(err, ShouldBeNil)
+
+			req := httptest.NewRequest(http.MethodPost, "/auth/refresh", bytes.NewReader(body))
+			rec := httptest.NewRecorder()
+
+			mockTokenService.EXPECT().RefreshAccessToken(validRefreshTokenRequest.RefreshToken).Return(exampleAccessToken, nil)
+
+			handler.RefreshAccessToken(rec, req)
+
+			Convey("Then the response should be successful with new access token in cookie", func() {
+				res := rec.Result()
+
+				So(res.StatusCode, ShouldEqual, http.StatusNoContent)
+
+				cookies := res.Cookies()
+				var accessTokenCookie *http.Cookie
+				for _, cookie := range cookies {
+					if cookie.Name == "access_token" {
+						accessTokenCookie = cookie
+					}
+				}
+
+				So(accessTokenCookie, ShouldNotBeNil)
+				So(accessTokenCookie.Value, ShouldEqual, exampleAccessToken)
+			})
+		})
+
+		Convey("When an invalid JSON body is sent", func() {
+			req := httptest.NewRequest(http.MethodPost, "/auth/refresh", bytes.NewReader([]byte("invalid json")))
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("failed to decode refresh token request", gomock.Any())
+
+			handler.RefreshAccessToken(rec, req)
+
+			Convey("Then the response should indicate a bad request due to invalid JSON", func() {
+				res := rec.Result()
+
+				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
+
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The request body is invalid or malformed.", nil)
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When RefreshAccessToken returns an error", func() {
+			body, err := json.Marshal(validRefreshTokenRequest)
+			So(err, ShouldBeNil)
+
+			req := httptest.NewRequest(http.MethodPost, "/auth/refresh", bytes.NewReader(body))
+			rec := httptest.NewRecorder()
+
+			mockTokenService.EXPECT().RefreshAccessToken(validRefreshTokenRequest.RefreshToken).Return("", errors.New("invalid refresh token"))
+			mockLogger.EXPECT().Error("failed to refresh access token", gomock.Any())
+
+			handler.RefreshAccessToken(rec, req)
+
+			Convey("Then the response should indicate unauthorized due to invalid refresh token", func() {
+				res := rec.Result()
+
+				So(res.StatusCode, ShouldEqual, http.StatusUnauthorized)
+
+				expectedResponse := models.NewAPIError(models.CodeUnauthorized, "Authentication is required to access this resource.", nil)
 
 				var apiError models.APIError
 				err = json.NewDecoder(res.Body).Decode(&apiError)
