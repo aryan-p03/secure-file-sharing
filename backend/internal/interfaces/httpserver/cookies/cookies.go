@@ -2,9 +2,14 @@ package cookies
 
 import "net/http"
 
+const (
+	AccessTokenCookieName  = "access_token"
+	RefreshTokenCookieName = "refresh_token"
+)
+
 func SetAccessTokenCookie(w http.ResponseWriter, accessToken string) {
 	http.SetCookie(w, &http.Cookie{
-		Name:     "access_token",
+		Name:     AccessTokenCookieName,
 		Value:    accessToken,
 		Path:     "/",
 		HttpOnly: true,
@@ -13,7 +18,7 @@ func SetAccessTokenCookie(w http.ResponseWriter, accessToken string) {
 
 func SetRefreshTokenCookie(w http.ResponseWriter, refreshToken string) {
 	http.SetCookie(w, &http.Cookie{
-		Name:     "refresh_token",
+		Name:     RefreshTokenCookieName,
 		Value:    refreshToken,
 		Path:     "/",
 		HttpOnly: true,
