@@ -9,6 +9,7 @@ import (
 	"secure-file-sharing/backend/internal/domain/domainerrors"
 	"secure-file-sharing/backend/internal/domain/models"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/apierrors"
+	"secure-file-sharing/backend/internal/interfaces/httpserver/cookies"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/dto"
 	applicationmocks "secure-file-sharing/backend/internal/mocks/application"
 	domainmocks "secure-file-sharing/backend/internal/mocks/domain"
@@ -32,10 +33,6 @@ var (
 	validLoginRequest = dto.LoginRequest{
 		Username: "testuser",
 		Password: "StrongP@ssw0rd!",
-	}
-
-	validRefreshTokenRequest = dto.RefreshTokenRequest{
-		RefreshToken: exampleRefreshToken,
 	}
 
 	now         = time.Now()
@@ -327,13 +324,14 @@ func TestAuthHandler_RefreshAccessToken(t *testing.T) {
 		handler := NewAuthHandler(mockUserService, mockTokenService, mockLogger)
 
 		Convey("When a valid refresh token request is made", func() {
-			body, err := json.Marshal(validRefreshTokenRequest)
-			So(err, ShouldBeNil)
-
-			req := httptest.NewRequest(http.MethodPost, "/auth/refresh", bytes.NewReader(body))
+			req := httptest.NewRequest(http.MethodPost, "/auth/refresh", nil)
+			req.AddCookie(&http.Cookie{
+				Name:  cookies.RefreshTokenCookieName,
+				Value: exampleRefreshToken,
+			})
 			rec := httptest.NewRecorder()
 
-			mockTokenService.EXPECT().RefreshAccessToken(validRefreshTokenRequest.RefreshToken).Return(exampleAccessToken, nil)
+			mockTokenService.EXPECT().RefreshAccessToken(exampleRefreshToken).Return(exampleAccessToken, nil)
 
 			handler.RefreshAccessToken(rec, req)
 
@@ -355,20 +353,20 @@ func TestAuthHandler_RefreshAccessToken(t *testing.T) {
 			})
 		})
 
-		Convey("When an invalid JSON body is sent", func() {
-			req := httptest.NewRequest(http.MethodPost, "/auth/refresh", bytes.NewReader([]byte("invalid json")))
+		Convey("When the refresh token cookie is missing", func() {
+			req := httptest.NewRequest(http.MethodPost, "/auth/refresh", nil)
 			rec := httptest.NewRecorder()
 
-			mockLogger.EXPECT().Error("failed to decode refresh token request", gomock.Any())
+			mockLogger.EXPECT().Error("failed to get refresh token cookie", gomock.Any())
 
 			handler.RefreshAccessToken(rec, req)
 
-			Convey("Then the response should indicate a bad request due to invalid JSON", func() {
+			Convey("Then the response should indicate unauthorized due to missing refresh token", func() {
 				res := rec.Result()
 
-				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
+				So(res.StatusCode, ShouldEqual, http.StatusUnauthorized)
 
-				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The request body is invalid or malformed.", nil)
+				expectedResponse := models.NewAPIError(models.CodeUnauthorized, "Authentication is required to access this resource.", nil)
 
 				var apiError models.APIError
 				err := json.NewDecoder(res.Body).Decode(&apiError)
@@ -378,13 +376,14 @@ func TestAuthHandler_RefreshAccessToken(t *testing.T) {
 		})
 
 		Convey("When RefreshAccessToken returns an error", func() {
-			body, err := json.Marshal(validRefreshTokenRequest)
-			So(err, ShouldBeNil)
-
-			req := httptest.NewRequest(http.MethodPost, "/auth/refresh", bytes.NewReader(body))
+			req := httptest.NewRequest(http.MethodPost, "/auth/refresh", nil)
+			req.AddCookie(&http.Cookie{
+				Name:  cookies.RefreshTokenCookieName,
+				Value: exampleRefreshToken,
+			})
 			rec := httptest.NewRecorder()
 
-			mockTokenService.EXPECT().RefreshAccessToken(validRefreshTokenRequest.RefreshToken).Return("", errors.New("invalid refresh token"))
+			mockTokenService.EXPECT().RefreshAccessToken(exampleRefreshToken).Return("", errors.New("invalid refresh token"))
 			mockLogger.EXPECT().Error("failed to refresh access token", gomock.Any())
 
 			handler.RefreshAccessToken(rec, req)
@@ -397,7 +396,7 @@ func TestAuthHandler_RefreshAccessToken(t *testing.T) {
 				expectedResponse := models.NewAPIError(models.CodeUnauthorized, "Authentication is required to access this resource.", nil)
 
 				var apiError models.APIError
-				err = json.NewDecoder(res.Body).Decode(&apiError)
+				err := json.NewDecoder(res.Body).Decode(&apiError)
 				So(err, ShouldBeNil)
 				So(apiError, ShouldResemble, *expectedResponse)
 			})

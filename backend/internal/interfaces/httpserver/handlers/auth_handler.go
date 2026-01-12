@@ -108,15 +108,14 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 
 // RefreshAccessToken handles requests to refresh the access token
 func (h *AuthHandler) RefreshAccessToken(w http.ResponseWriter, r *http.Request) {
-	var refreshTokenRequest dto.RefreshTokenRequest
-
-	if err := json.NewDecoder(r.Body).Decode(&refreshTokenRequest); err != nil {
-		h.logger.Error("failed to decode refresh token request", zap.Error(err))
-		response.WriteErrorResponse(w, domainerrors.ErrInvalidRequestBody, h.logger)
+	cookie, err := r.Cookie(cookies.RefreshTokenCookieName)
+	if err != nil {
+		h.logger.Error("failed to get refresh token cookie", zap.Error(err))
+		response.WriteErrorResponse(w, domainerrors.ErrUnauthorized, h.logger)
 		return
 	}
 
-	newAccessToken, err := h.tokenService.RefreshAccessToken(refreshTokenRequest.RefreshToken)
+	newAccessToken, err := h.tokenService.RefreshAccessToken(cookie.Value)
 	if err != nil {
 		h.logger.Error("failed to refresh access token", zap.Error(err))
 		response.WriteErrorResponse(w, domainerrors.ErrUnauthorized, h.logger)
@@ -124,6 +123,5 @@ func (h *AuthHandler) RefreshAccessToken(w http.ResponseWriter, r *http.Request)
 	}
 
 	cookies.SetAccessTokenCookie(w, newAccessToken)
-
 	w.WriteHeader(http.StatusNoContent)
 }
