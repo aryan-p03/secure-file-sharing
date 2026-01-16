@@ -1,4 +1,4 @@
-FROM golang:1.25-alpine3.23 AS build
+FROM golang:1.25-alpine AS build
 
 WORKDIR /app
 
@@ -13,7 +13,7 @@ COPY . .
 RUN go build -o server .
 
 # Final stage: create a minimal image with the binary
-FROM alpine:3.23
+FROM alpine:latest
 
 WORKDIR /app
 
