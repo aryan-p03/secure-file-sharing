@@ -1,8 +1,8 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
 
-import Login from "./pages/Login"
-import Register from "./pages/Register"
-import Dashboard from "./pages/Dashboard"
+import Login from "@/features/auth/pages/Login"
+import Register from "@/features/auth/pages/Register"
+import Dashboard from "@/features/files/pages/Dashboard"
 
 function App() {
   return (
