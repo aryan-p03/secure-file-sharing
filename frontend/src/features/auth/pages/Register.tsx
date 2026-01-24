@@ -1,15 +1,16 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { RegisterForm } from "@/features/auth/components/RegisterForm"
 
 export default function Register() {
   return (
-    <div className="p-10">
-      <Card className="w-64">
+    <div className="flex items-center justify-center min-h-screen">
+      <Card className="w-96">
         <CardHeader>
           <CardTitle>Register</CardTitle>
         </CardHeader>
 
         <CardContent>
-          Card Content
+          <RegisterForm />
         </CardContent>
       </Card>
     </div>
