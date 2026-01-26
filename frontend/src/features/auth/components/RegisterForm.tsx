@@ -9,18 +9,19 @@ import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 
 export function RegisterForm() {
-  const { register: submitRegister } = useRegister()
+  const { register: submitRegister, isLoading } = useRegister()
 
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors },
   } = useForm<RegisterSchema>({
     resolver: zodResolver(registerSchema),
   })
 
   return (
-    <form onSubmit={handleSubmit(submitRegister)} className="space-y-4">
+    <form onSubmit={handleSubmit((data) => submitRegister(data, setError))} className="space-y-4">
       <div>
         <Input placeholder="Username" {...register("username")} />
         {errors.username && <p className="text-sm text-red-500">{errors.username.message}</p>}
@@ -36,8 +37,10 @@ export function RegisterForm() {
         {errors.password && <p className="text-sm text-red-500">{errors.password.message}</p>}
       </div>
 
-      <Button type="submit" className="w-full">
-        Register
+      {errors.root && <p className="text-sm text-red-500">{errors.root.message}</p>}
+
+      <Button type="submit" className="w-full" disabled={isLoading}>
+        {isLoading ? "Registering..." : "Register"}
       </Button>
     </form>
   )
