@@ -146,7 +146,7 @@ func TestAuthHandler_Register(t *testing.T) {
 
 				So(res.StatusCode, ShouldEqual, http.StatusConflict)
 
-				expectedResponse := models.NewAPIError(models.CodeConflict, "The username is already taken.", models.NewFieldSource("/username"))
+				expectedResponse := models.NewAPIError(models.CodeConflict, "The username is already taken.", models.NewFieldSource("username"))
 
 				var apiError models.APIError
 				err = json.NewDecoder(res.Body).Decode(&apiError)
@@ -273,7 +273,7 @@ func TestAuthHandler_Login(t *testing.T) {
 
 				So(res.StatusCode, ShouldEqual, http.StatusNotFound)
 
-				expectedResponse := models.NewAPIError(models.CodeNotFound, "The username does not exist.", models.NewFieldSource("/username"))
+				expectedResponse := models.NewAPIError(models.CodeNotFound, "The username does not exist.", models.NewFieldSource("username"))
 
 				var apiError models.APIError
 				err = json.NewDecoder(res.Body).Decode(&apiError)

@@ -141,7 +141,7 @@ func TestFileHandler_UploadFile(t *testing.T) {
 			Convey("Then the response status should be 413 Payload Too Large with the correct error message", func() {
 				So(res.StatusCode, ShouldEqual, http.StatusRequestEntityTooLarge)
 
-				expectedResponse := models.NewAPIError(models.CodeRequestEntityTooLarge, "The maximum allowed file size is 100 MB.", models.NewFieldSource("/file"))
+				expectedResponse := models.NewAPIError(models.CodeRequestEntityTooLarge, "The maximum allowed file size is 100 MB.", models.NewFieldSource("file"))
 
 				var apiError models.APIError
 				err := json.NewDecoder(res.Body).Decode(&apiError)
@@ -163,7 +163,7 @@ func TestFileHandler_UploadFile(t *testing.T) {
 			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
 				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
 
-				expectedResponse := models.NewAPIError(models.CodeBadRequest, "No file was provided in the request.", models.NewFieldSource("/file"))
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "No file was provided in the request.", models.NewFieldSource("file"))
 
 				var apiError models.APIError
 				err := json.NewDecoder(res.Body).Decode(&apiError)
@@ -189,7 +189,7 @@ func TestFileHandler_UploadFile(t *testing.T) {
 			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
 				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
 
-				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The encrypted file name is required.", models.NewFieldSource("/encryptedFileName"))
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The encrypted file name is required.", models.NewFieldSource("encryptedFileName"))
 
 				var apiError models.APIError
 				err := json.NewDecoder(res.Body).Decode(&apiError)
@@ -215,7 +215,7 @@ func TestFileHandler_UploadFile(t *testing.T) {
 			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
 				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
 
-				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The encrypted file key is required.", models.NewFieldSource("/encryptedFileKey"))
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The encrypted file key is required.", models.NewFieldSource("encryptedFileKey"))
 
 				var apiError models.APIError
 				err := json.NewDecoder(res.Body).Decode(&apiError)
@@ -241,7 +241,7 @@ func TestFileHandler_UploadFile(t *testing.T) {
 			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
 				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
 
-				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The file hash is required.", models.NewFieldSource("/fileHash"))
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The file hash is required.", models.NewFieldSource("fileHash"))
 
 				var apiError models.APIError
 				err := json.NewDecoder(res.Body).Decode(&apiError)
@@ -692,7 +692,7 @@ func TestFileHandler_ShareFile(t *testing.T) {
 			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
 				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
 
-				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The recipient user ID is required.", models.NewFieldSource("/recipientUserId"))
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The recipient user ID is required.", models.NewFieldSource("recipientUserId"))
 
 				var apiError models.APIError
 				err := json.NewDecoder(res.Body).Decode(&apiError)
@@ -724,7 +724,7 @@ func TestFileHandler_ShareFile(t *testing.T) {
 			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
 				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
 
-				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The encrypted file key is required.", models.NewFieldSource("/encryptedFileKey"))
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The encrypted file key is required.", models.NewFieldSource("encryptedFileKey"))
 
 				var apiError models.APIError
 				err := json.NewDecoder(res.Body).Decode(&apiError)

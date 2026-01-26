@@ -87,7 +87,7 @@ func TestGetAPIErrorFromDomainError(t *testing.T) {
 			domainError:         domainerrors.ErrUsernameAlreadyExists,
 			expectedCode:        models.CodeConflict,
 			expectedDescription: "The username is already taken.",
-			expectedSourceName:  "/username",
+			expectedSourceName:  "username",
 			expectedSourceType:  models.SourceTypeField,
 		},
 		{
@@ -95,7 +95,7 @@ func TestGetAPIErrorFromDomainError(t *testing.T) {
 			domainError:         domainerrors.ErrUsernameNotFound,
 			expectedCode:        models.CodeNotFound,
 			expectedDescription: "The username does not exist.",
-			expectedSourceName:  "/username",
+			expectedSourceName:  "username",
 			expectedSourceType:  models.SourceTypeField,
 		},
 		{

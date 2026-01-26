@@ -74,7 +74,7 @@ func TestWriteErrorResponse(t *testing.T) {
 				So(r.Code, ShouldEqual, http.StatusConflict)
 				So(r.Header().Get("Content-Type"), ShouldEqual, "application/json")
 
-				expectedResult := models.NewAPIError(models.CodeConflict, domainerrors.GetErrorDescription(domainErr), models.NewFieldSource("/username"))
+				expectedResult := models.NewAPIError(models.CodeConflict, domainerrors.GetErrorDescription(domainErr), models.NewFieldSource("username"))
 				actualResult := &models.APIError{}
 				err := json.Unmarshal(r.Body.Bytes(), actualResult)
 				So(err, ShouldBeNil)

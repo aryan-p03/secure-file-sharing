@@ -50,45 +50,45 @@ func GetAPIErrorFromDomainError(err error) *models.APIError {
 	case domainerrors.ErrInvalidPageSizeParam:
 		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewParamSource("pageSize"))
 	case domainerrors.ErrUsernameAlreadyExists:
-		return models.NewAPIError(models.CodeConflict, domainerrors.GetErrorDescription(err), models.NewFieldSource("/username"))
+		return models.NewAPIError(models.CodeConflict, domainerrors.GetErrorDescription(err), models.NewFieldSource("username"))
 	case domainerrors.ErrUsernameNotFound:
-		return models.NewAPIError(models.CodeNotFound, domainerrors.GetErrorDescription(err), models.NewFieldSource("/username"))
+		return models.NewAPIError(models.CodeNotFound, domainerrors.GetErrorDescription(err), models.NewFieldSource("username"))
 	case domainerrors.ErrUsernameFormatInvalid:
-		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/username"))
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("username"))
 	case domainerrors.ErrRecipientNotFound:
-		return models.NewAPIError(models.CodeNotFound, domainerrors.GetErrorDescription(err), models.NewFieldSource("/recipientUserId"))
+		return models.NewAPIError(models.CodeNotFound, domainerrors.GetErrorDescription(err), models.NewFieldSource("recipientUserId"))
 	case domainerrors.ErrRecipientMissing:
-		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/recipientUserId"))
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("recipientUserId"))
 	case domainerrors.ErrEmailAlreadyInUse:
-		return models.NewAPIError(models.CodeConflict, domainerrors.GetErrorDescription(err), models.NewFieldSource("/email"))
+		return models.NewAPIError(models.CodeConflict, domainerrors.GetErrorDescription(err), models.NewFieldSource("email"))
 	case domainerrors.ErrEmailFormatInvalid:
-		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/email"))
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("email"))
 	case domainerrors.ErrPasswordIncorrect:
-		return models.NewAPIError(models.CodeUnauthorized, domainerrors.GetErrorDescription(err), models.NewFieldSource("/password"))
+		return models.NewAPIError(models.CodeUnauthorized, domainerrors.GetErrorDescription(err), models.NewFieldSource("password"))
 	case domainerrors.ErrPasswordFormatInvalid:
-		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/password"))
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("password"))
 	case domainerrors.ErrPublicKeyFormatInvalid:
-		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/publicKey"))
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("publicKey"))
 	case domainerrors.ErrEncryptedPrivateKeyFormatInvalid:
-		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/encryptedPrivateKey"))
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("encryptedPrivateKey"))
 	case domainerrors.ErrFileSizeTooLarge:
-		return models.NewAPIError(models.CodeRequestEntityTooLarge, domainerrors.GetErrorDescription(err), models.NewFieldSource("/file"))
+		return models.NewAPIError(models.CodeRequestEntityTooLarge, domainerrors.GetErrorDescription(err), models.NewFieldSource("file"))
 	case domainerrors.ErrFileMissing:
-		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/file"))
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("file"))
 	case domainerrors.ErrEncryptedFileNameMissing:
-		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/encryptedFileName"))
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("encryptedFileName"))
 	case domainerrors.ErrEncryptedFileKeyMissing:
-		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/encryptedFileKey"))
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("encryptedFileKey"))
 	case domainerrors.ErrFileHashMissing:
-		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("/fileHash"))
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("fileHash"))
 	case domainerrors.ErrFileAccessDenied:
 		return models.NewAPIError(models.CodeForbidden, domainerrors.GetErrorDescription(err), nil)
 	case domainerrors.ErrFileIDInvalid:
 		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewParamSource("fileId"))
 	case domainerrors.ErrCannotShareFileWithSelf:
-		return models.NewAPIError(models.CodeUnprocessableEntity, domainerrors.GetErrorDescription(err), models.NewFieldSource("/recipientUserId"))
+		return models.NewAPIError(models.CodeUnprocessableEntity, domainerrors.GetErrorDescription(err), models.NewFieldSource("recipientUserId"))
 	case domainerrors.ErrFileAlreadySharedWithUser:
-		return models.NewAPIError(models.CodeConflict, domainerrors.GetErrorDescription(err), models.NewFieldSource("/recipientUserId"))
+		return models.NewAPIError(models.CodeConflict, domainerrors.GetErrorDescription(err), models.NewFieldSource("recipientUserId"))
 	default:
 		return NewInternalServerError()
 	}
