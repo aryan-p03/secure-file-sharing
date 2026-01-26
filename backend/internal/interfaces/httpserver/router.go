@@ -14,25 +14,32 @@ func SetupRouter(logger domain.Logger, tokenGenerator domain.TokenGenerator, hea
 	// Health
 	r.Get("/health", healthHandler.Check)
 
-	// Auth
-	r.Route("/auth", func(r chi.Router) {
-		r.Post("/register", authHandler.Register)
-		r.Post("/login", authHandler.Login)
-		r.Post("/refresh", authHandler.RefreshAccessToken)
-	})
+	// API v1
+	r.Route("/api", func(r chi.Router) {
+		r.Route("/v1", func(r chi.Router) {
 
-	// Files
-	r.Route("/files", func(r chi.Router) {
-		r.Use(middleware.RequireAuth(logger, tokenGenerator))
-		r.Get("/", fileHandler.GetFiles)
-		r.Post("/", fileHandler.UploadFile)
+			// Auth
+			r.Route("/auth", func(r chi.Router) {
+				r.Post("/register", authHandler.Register)
+				r.Post("/login", authHandler.Login)
+				r.Post("/refresh", authHandler.RefreshAccessToken)
+			})
 
-		r.Route("/{fileId}", func(r chi.Router) {
-			r.Get("/", fileHandler.GetFile)
-			r.Get("/content", fileHandler.DownloadFile)
+			// Files
+			r.Route("/files", func(r chi.Router) {
+				r.Use(middleware.RequireAuth(logger, tokenGenerator))
 
-			r.Route("/shares", func(r chi.Router) {
-				r.Post("/", fileHandler.ShareFile)
+				r.Get("/", fileHandler.GetFiles)
+				r.Post("/", fileHandler.UploadFile)
+
+				r.Route("/{fileId}", func(r chi.Router) {
+					r.Get("/", fileHandler.GetFile)
+					r.Get("/content", fileHandler.DownloadFile)
+
+					r.Route("/shares", func(r chi.Router) {
+						r.Post("/", fileHandler.ShareFile)
+					})
+				})
 			})
 		})
 	})

@@ -20,14 +20,14 @@ func TestSetupRouter(t *testing.T) {
 				path   string
 			}{
 				{"GET", "/health"},
-				{"POST", "/auth/register"},
-				{"POST", "/auth/login"},
-				{"POST", "/auth/refresh"},
-				{"GET", "/files"},
-				{"POST", "/files"},
-				{"GET", "/files/{fileId}"},
-				{"GET", "/files/{fileId}/content"},
-				{"POST", "/files/{fileId}/shares"},
+				{"POST", "/api/v1/auth/register"},
+				{"POST", "/api/v1/auth/login"},
+				{"POST", "/api/v1/auth/refresh"},
+				{"GET", "/api/v1/files"},
+				{"POST", "/api/v1/files"},
+				{"GET", "/api/v1/files/{fileId}"},
+				{"GET", "/api/v1/files/{fileId}/content"},
+				{"POST", "/api/v1/files/{fileId}/shares"},
 			}
 
 			for _, route := range expectedRoutes {
