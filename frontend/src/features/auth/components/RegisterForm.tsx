@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 
@@ -42,6 +43,16 @@ export function RegisterForm() {
       <Button type="submit" className="w-full" disabled={isLoading}>
         {isLoading ? "Registering..." : "Register"}
       </Button>
+
+      <p className="text-center text-sm text-muted-foreground">
+        Already have an account?{" "}
+        <Link
+          to="/login"
+          className="font-medium text-primary underline underline-offset-4 hover:opacity-80"
+        >
+          Sign in
+        </Link>
+      </p>
     </form>
   )
 }
