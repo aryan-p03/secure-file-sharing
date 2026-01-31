@@ -40,7 +40,12 @@ func NewFileHandler(fileService application.FileService, logger domain.Logger) *
 // UploadFile handles the file upload HTTP request
 func (h *FileHandler) UploadFile(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	userID := middleware.GetUserIDFromContext(ctx)
+	claims, err := middleware.GetClaimsFromContext(ctx)
+	if err != nil {
+		h.logger.Error("failed to get user claims from context", zap.Error(err))
+		response.WriteErrorResponse(w, err, h.logger)
+		return
+	}
 
 	r.Body = http.MaxBytesReader(w, r.Body, MaxFileSize)
 
@@ -89,7 +94,7 @@ func (h *FileHandler) UploadFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.fileService.UploadFile(ctx, userID, encryptedFileName, encryptedFileKey, fileHash, header.Size, file); err != nil {
+	if err := h.fileService.UploadFile(ctx, claims.UserID, encryptedFileName, encryptedFileKey, fileHash, header.Size, file); err != nil {
 		h.logger.Error("failed to upload file", zap.Error(err))
 		response.WriteErrorResponse(w, err, h.logger)
 		return
@@ -101,7 +106,12 @@ func (h *FileHandler) UploadFile(w http.ResponseWriter, r *http.Request) {
 // DownloadFile handles the file download HTTP request
 func (h *FileHandler) DownloadFile(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	userID := middleware.GetUserIDFromContext(ctx)
+	claims, err := middleware.GetClaimsFromContext(ctx)
+	if err != nil {
+		h.logger.Error("failed to get user claims from context", zap.Error(err))
+		response.WriteErrorResponse(w, err, h.logger)
+		return
+	}
 
 	fileID, err := uuid.Parse(chi.URLParam(r, "fileId"))
 	if err != nil {
@@ -110,7 +120,7 @@ func (h *FileHandler) DownloadFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	encryptedFileName, fileSizeInBytes, fileReader, err := h.fileService.DownloadFile(ctx, userID, fileID)
+	encryptedFileName, fileSizeInBytes, fileReader, err := h.fileService.DownloadFile(ctx, claims.UserID, fileID)
 	if err != nil {
 		h.logger.Error("failed to download file", zap.Error(err))
 		response.WriteErrorResponse(w, err, h.logger)
@@ -136,7 +146,12 @@ func (h *FileHandler) DownloadFile(w http.ResponseWriter, r *http.Request) {
 
 func (h *FileHandler) GetFile(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	userID := middleware.GetUserIDFromContext(ctx)
+	claims, err := middleware.GetClaimsFromContext(ctx)
+	if err != nil {
+		h.logger.Error("failed to get user claims from context", zap.Error(err))
+		response.WriteErrorResponse(w, err, h.logger)
+		return
+	}
 
 	fileID, err := uuid.Parse(chi.URLParam(r, "fileId"))
 	if err != nil {
@@ -145,7 +160,7 @@ func (h *FileHandler) GetFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fileWithKey, err := h.fileService.GetFile(ctx, userID, fileID)
+	fileWithKey, err := h.fileService.GetFile(ctx, claims.UserID, fileID)
 	if err != nil {
 		h.logger.Error("failed to get file", zap.Error(err))
 		response.WriteErrorResponse(w, err, h.logger)
@@ -167,7 +182,12 @@ func (h *FileHandler) GetFile(w http.ResponseWriter, r *http.Request) {
 
 func (h *FileHandler) GetFiles(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	userID := middleware.GetUserIDFromContext(ctx)
+	claims, err := middleware.GetClaimsFromContext(ctx)
+	if err != nil {
+		h.logger.Error("failed to get user claims from context", zap.Error(err))
+		response.WriteErrorResponse(w, err, h.logger)
+		return
+	}
 
 	paginationParams, err := pagination.GetParamsFromRequest(r)
 	if err != nil {
@@ -176,7 +196,7 @@ func (h *FileHandler) GetFiles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	filesWithKeys, totalCount, err := h.fileService.GetFiles(ctx, userID, paginationParams.PageSize, paginationParams.Offset())
+	filesWithKeys, totalCount, err := h.fileService.GetFiles(ctx, claims.UserID, paginationParams.PageSize, paginationParams.Offset())
 	if err != nil {
 		h.logger.Error("failed to get files", zap.Error(err))
 		response.WriteErrorResponse(w, err, h.logger)
@@ -206,7 +226,12 @@ func (h *FileHandler) GetFiles(w http.ResponseWriter, r *http.Request) {
 
 func (h *FileHandler) ShareFile(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	userID := middleware.GetUserIDFromContext(ctx)
+	claims, err := middleware.GetClaimsFromContext(ctx)
+	if err != nil {
+		h.logger.Error("failed to get user claims from context", zap.Error(err))
+		response.WriteErrorResponse(w, err, h.logger)
+		return
+	}
 
 	fileID, err := uuid.Parse(chi.URLParam(r, "fileId"))
 	if err != nil {
@@ -234,7 +259,7 @@ func (h *FileHandler) ShareFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.fileService.ShareFile(ctx, userID, fileID, shareFileRequest.RecipientUserID, shareFileRequest.EncryptedFileKey); err != nil {
+	if err := h.fileService.ShareFile(ctx, claims.UserID, fileID, shareFileRequest.RecipientUserID, shareFileRequest.EncryptedFileKey); err != nil {
 		h.logger.Error("failed to share file", zap.Error(err))
 		response.WriteErrorResponse(w, err, h.logger)
 		return

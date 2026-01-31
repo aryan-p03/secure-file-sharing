@@ -28,9 +28,18 @@ import (
 
 var (
 	testUserID          = uuid.New()
+	testUsername        = "testuser"
+	testEmail           = "testuser@example.com"
 	testRecipientUserID = uuid.New()
 	testFileID          = uuid.New()
 	testTime            = time.Now().UTC().Round(0)
+
+	testClaims = &models.AuthClaims{
+		UserID:    testUserID,
+		Username:  testUsername,
+		Email:     testEmail,
+		TokenType: models.AccessToken,
+	}
 
 	testEncryptedFileName = "encrypted-file.txt"
 	testEncryptedFileKey  = "encrypted-file-key"
@@ -109,7 +118,7 @@ func TestFileHandler_UploadFile(t *testing.T) {
 		mockFileService := applicationmocks.NewMockFileService(ctrl)
 		mockLogger := domainmocks.NewMockLogger(ctrl)
 
-		ctx := middleware.ContextWithUserID(context.Background(), testUserID)
+		ctx := middleware.ContextWithClaims(context.Background(), testClaims)
 		handler := NewFileHandler(mockFileService, mockLogger)
 
 		Convey("When a valid file upload request is made", func() {
@@ -124,6 +133,27 @@ func TestFileHandler_UploadFile(t *testing.T) {
 
 			Convey("Then the response status should be 201 Created", func() {
 				So(res.StatusCode, ShouldEqual, http.StatusCreated)
+			})
+		})
+
+		Convey("When the request context is missing user claims", func() {
+			req, _ := createMultipartRequest(context.Background(), testRequestFields, "file", testEncryptedFileName, testFileContent)
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("failed to get user claims from context", gomock.Any())
+
+			handler.UploadFile(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 401 Unauthorized with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusUnauthorized)
+
+				expectedResponse := models.NewAPIError(models.CodeUnauthorized, "Authentication is required to access this resource.", nil)
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
 			})
 		})
 
@@ -284,7 +314,7 @@ func TestFileHandler_DownloadFile(t *testing.T) {
 		mockFileService := applicationmocks.NewMockFileService(ctrl)
 		mockLogger := domainmocks.NewMockLogger(ctrl)
 
-		ctx := middleware.ContextWithUserID(context.Background(), testUserID)
+		ctx := middleware.ContextWithClaims(context.Background(), testClaims)
 		handler := NewFileHandler(mockFileService, mockLogger)
 
 		Convey("When a valid file download request is made", func() {
@@ -311,6 +341,28 @@ func TestFileHandler_DownloadFile(t *testing.T) {
 				body, err := io.ReadAll(res.Body)
 				So(err, ShouldBeNil)
 				So(body, ShouldResemble, testFileContent)
+			})
+		})
+
+		Convey("When user claims are missing from context", func() {
+			req := httptest.NewRequest(http.MethodGet, "/files/"+testFileID.String()+"/content", nil)
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("failed to get user claims from context", gomock.Any())
+
+			handler.DownloadFile(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 401 Unauthorized with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusUnauthorized)
+
+				expectedResponse := models.NewAPIError(models.CodeUnauthorized, "Authentication is required to access this resource.", nil)
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
 			})
 		})
 
@@ -379,7 +431,7 @@ func TestFileHandler_GetFile(t *testing.T) {
 		mockFileService := applicationmocks.NewMockFileService(ctrl)
 		mockLogger := domainmocks.NewMockLogger(ctrl)
 
-		ctx := middleware.ContextWithUserID(context.Background(), testUserID)
+		ctx := middleware.ContextWithClaims(context.Background(), testClaims)
 		handler := NewFileHandler(mockFileService, mockLogger)
 
 		Convey("When a valid get file request is made", func() {
@@ -415,6 +467,28 @@ func TestFileHandler_GetFile(t *testing.T) {
 				}
 
 				So(fileMetadataResponse, ShouldResemble, expectedResponse)
+			})
+		})
+
+		Convey("When user claims are missing from context", func() {
+			req := httptest.NewRequest(http.MethodGet, "/files/"+testFileID.String(), nil)
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("failed to get user claims from context", gomock.Any())
+
+			handler.GetFile(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 401 Unauthorized with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusUnauthorized)
+
+				expectedResponse := models.NewAPIError(models.CodeUnauthorized, "Authentication is required to access this resource.", nil)
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
 			})
 		})
 
@@ -483,7 +557,7 @@ func TestFileHandler_GetFiles(t *testing.T) {
 		mockFileService := applicationmocks.NewMockFileService(ctrl)
 		mockLogger := domainmocks.NewMockLogger(ctrl)
 
-		ctx := middleware.ContextWithUserID(context.Background(), testUserID)
+		ctx := middleware.ContextWithClaims(context.Background(), testClaims)
 		handler := NewFileHandler(mockFileService, mockLogger)
 
 		Convey("When a valid get files request is made", func() {
@@ -527,6 +601,28 @@ func TestFileHandler_GetFiles(t *testing.T) {
 				}
 
 				So(fileMetadataList, ShouldResemble, expectedResponse)
+			})
+		})
+
+		Convey("When no user claims are found in the context", func() {
+			req := httptest.NewRequest(http.MethodGet, "/files?pageSize=10&page=1", nil)
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("failed to get user claims from context", gomock.Any())
+
+			handler.GetFiles(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 401 Unauthorized with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusUnauthorized)
+
+				expectedResponse := models.NewAPIError(models.CodeUnauthorized, "Authentication is required to access this resource.", nil)
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
 			})
 		})
 
@@ -587,7 +683,7 @@ func TestFileHandler_ShareFile(t *testing.T) {
 		mockFileService := applicationmocks.NewMockFileService(ctrl)
 		mockLogger := domainmocks.NewMockLogger(ctrl)
 
-		ctx := middleware.ContextWithUserID(context.Background(), testUserID)
+		ctx := middleware.ContextWithClaims(context.Background(), testClaims)
 		handler := NewFileHandler(mockFileService, mockLogger)
 
 		Convey("When a valid share file request is made", func() {
@@ -610,6 +706,31 @@ func TestFileHandler_ShareFile(t *testing.T) {
 
 			Convey("Then the response status should be 204 No Content", func() {
 				So(res.StatusCode, ShouldEqual, http.StatusNoContent)
+			})
+		})
+
+		Convey("When user claims are missing from context", func() {
+			requestBody, err := json.Marshal(validShareFileRequest)
+			So(err, ShouldBeNil)
+
+			req := httptest.NewRequest(http.MethodPost, "/files/"+testFileID.String()+"/share", bytes.NewReader(requestBody))
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("failed to get user claims from context", gomock.Any())
+
+			handler.ShareFile(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 401 Unauthorized with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusUnauthorized)
+
+				expectedResponse := models.NewAPIError(models.CodeUnauthorized, "Authentication is required to access this resource.", nil)
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
 			})
 		})
 
