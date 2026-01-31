@@ -5,17 +5,16 @@ import (
 	"net/http"
 	"secure-file-sharing/backend/internal/domain"
 	"secure-file-sharing/backend/internal/domain/domainerrors"
+	"secure-file-sharing/backend/internal/domain/models"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/cookies"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/response"
 	"strings"
-
-	"github.com/google/uuid"
 )
 
 type ctxKey string
 
 const (
-	ctxUserID ctxKey = "userID"
+	ctxClaims ctxKey = "claims"
 
 	bearerPrefix        = "Bearer "
 	authorizationHeader = "Authorization"
@@ -37,7 +36,7 @@ func RequireAuth(logger domain.Logger, tokenGenerator domain.TokenGenerator) fun
 				return
 			}
 
-			ctx := ContextWithUserID(r.Context(), claims.UserID)
+			ctx := ContextWithClaims(r.Context(), claims)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
@@ -60,12 +59,16 @@ func extractAccessToken(r *http.Request) string {
 	return ""
 }
 
-// ContextWithUserID sets the user ID into context
-func ContextWithUserID(ctx context.Context, userID uuid.UUID) context.Context {
-	return context.WithValue(ctx, ctxUserID, userID)
+// ContextWithClaims sets the claims into context
+func ContextWithClaims(ctx context.Context, claims *models.AuthClaims) context.Context {
+	return context.WithValue(ctx, ctxClaims, claims)
 }
 
-// GetUserIDFromContext retrieves the user ID from the request context
-func GetUserIDFromContext(ctx context.Context) uuid.UUID {
-	return ctx.Value(ctxUserID).(uuid.UUID)
+// GetClaimsFromContext retrieves the claims from the request context
+func GetClaimsFromContext(ctx context.Context) (*models.AuthClaims, error) {
+	claims, ok := ctx.Value(ctxClaims).(*models.AuthClaims)
+	if !ok {
+		return nil, domainerrors.ErrUnauthorized
+	}
+	return claims, nil
 }

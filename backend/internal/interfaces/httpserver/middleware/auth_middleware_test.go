@@ -1,9 +1,11 @@
 package middleware
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"secure-file-sharing/backend/internal/domain/domainerrors"
 	"secure-file-sharing/backend/internal/domain/models"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/cookies"
 	domainmocks "secure-file-sharing/backend/internal/mocks/domain"
@@ -15,11 +17,13 @@ import (
 )
 
 var (
-	validtoken  = "validToken"
-	validUserID = uuid.New()
+	validtoken = "validToken"
 
 	validClaims = &models.AuthClaims{
-		UserID: validUserID,
+		UserID:    uuid.New(),
+		Username:  "testuser",
+		Email:     "testemail@example.com",
+		TokenType: models.AccessToken,
 	}
 )
 
@@ -33,8 +37,9 @@ func TestRequireAuth(t *testing.T) {
 		mockTokenGenerator := domainmocks.NewMockTokenGenerator(ctrl)
 
 		nextHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			userID := GetUserIDFromContext(r.Context())
-			So(userID, ShouldEqual, validUserID)
+			claims, err := GetClaimsFromContext(r.Context())
+			So(err, ShouldBeNil)
+			So(claims, ShouldResemble, validClaims)
 			w.WriteHeader(http.StatusOK)
 		})
 
@@ -110,6 +115,35 @@ func TestRequireAuth(t *testing.T) {
 
 			Convey("Then the request should be rejected with Unauthorized status", func() {
 				So(rr.Code, ShouldEqual, http.StatusUnauthorized)
+			})
+		})
+	})
+}
+
+// This test covers both ContextWithClaims and GetClaimsFromContext functions
+func TestGetClaimsFromContext(t *testing.T) {
+	Convey("Given a context with valid AuthClaims", t, func() {
+		ctx := ContextWithClaims(context.Background(), validClaims)
+
+		Convey("When retrieving claims from the context", func() {
+			claims, err := GetClaimsFromContext(ctx)
+
+			Convey("Then the correct claims should be returned without error", func() {
+				So(err, ShouldBeNil)
+				So(claims, ShouldResemble, validClaims)
+			})
+		})
+	})
+
+	Convey("Given a context without AuthClaims", t, func() {
+		ctx := context.Background()
+
+		Convey("When retrieving claims from the context", func() {
+			claims, err := GetClaimsFromContext(ctx)
+
+			Convey("Then an error should be returned indicating unauthorized access", func() {
+				So(err, ShouldEqual, domainerrors.ErrUnauthorized)
+				So(claims, ShouldBeNil)
 			})
 		})
 	})
