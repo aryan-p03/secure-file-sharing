@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -11,6 +12,7 @@ import (
 	"secure-file-sharing/backend/internal/interfaces/httpserver/apierrors"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/cookies"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/dto"
+	"secure-file-sharing/backend/internal/interfaces/httpserver/middleware"
 	applicationmocks "secure-file-sharing/backend/internal/mocks/application"
 	domainmocks "secure-file-sharing/backend/internal/mocks/domain"
 	"testing"
@@ -389,6 +391,109 @@ func TestAuthHandler_RefreshAccessToken(t *testing.T) {
 			handler.RefreshAccessToken(rec, req)
 
 			Convey("Then the response should indicate unauthorized due to invalid refresh token", func() {
+				res := rec.Result()
+
+				So(res.StatusCode, ShouldEqual, http.StatusUnauthorized)
+
+				expectedResponse := models.NewAPIError(models.CodeUnauthorized, "Authentication is required to access this resource.", nil)
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+	})
+}
+
+func TestAuthHandler_Logout(t *testing.T) {
+	Convey("Given an AuthHandler with mocked dependencies", t, func() {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		mockUserService := applicationmocks.NewMockUserService(ctrl)
+		mockTokenService := applicationmocks.NewMockTokenService(ctrl)
+		mockLogger := domainmocks.NewMockLogger(ctrl)
+
+		handler := NewAuthHandler(mockUserService, mockTokenService, mockLogger)
+
+		Convey("When a logout request is made", func() {
+			req := httptest.NewRequest(http.MethodPost, "/auth/logout", nil)
+			rec := httptest.NewRecorder()
+
+			handler.Logout(rec, req)
+
+			Convey("Then the response should be successful with cookies cleared", func() {
+				res := rec.Result()
+
+				So(res.StatusCode, ShouldEqual, http.StatusNoContent)
+
+				cookies := res.Cookies()
+				var accessTokenCookie, refreshTokenCookie *http.Cookie
+				for _, cookie := range cookies {
+					if cookie.Name == "access_token" {
+						accessTokenCookie = cookie
+					}
+					if cookie.Name == "refresh_token" {
+						refreshTokenCookie = cookie
+					}
+				}
+
+				So(accessTokenCookie, ShouldNotBeNil)
+				So(accessTokenCookie.Value, ShouldEqual, "")
+
+				So(refreshTokenCookie, ShouldNotBeNil)
+				So(refreshTokenCookie.Value, ShouldEqual, "")
+			})
+		})
+	})
+}
+
+func TestAuthHandler_Me(t *testing.T) {
+	Convey("Given an AuthHandler with mocked dependencies", t, func() {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		mockUserService := applicationmocks.NewMockUserService(ctrl)
+		mockTokenService := applicationmocks.NewMockTokenService(ctrl)
+		mockLogger := domainmocks.NewMockLogger(ctrl)
+
+		ctx := middleware.ContextWithClaims(context.Background(), &exampleClaims)
+		handler := NewAuthHandler(mockUserService, mockTokenService, mockLogger)
+
+		Convey("When a valid Me request is made", func() {
+			req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/auth/me", nil)
+			rec := httptest.NewRecorder()
+
+			handler.Me(rec, req)
+
+			Convey("Then the response should contain the user's information", func() {
+				res := rec.Result()
+
+				So(res.StatusCode, ShouldEqual, http.StatusOK)
+
+				expectedResponse := dto.MeResponse{
+					UserID:   exampleClaims.UserID.String(),
+					Username: exampleClaims.Username,
+					Email:    exampleClaims.Email,
+				}
+
+				var meResponse dto.MeResponse
+				err := json.NewDecoder(res.Body).Decode(&meResponse)
+				So(err, ShouldBeNil)
+				So(meResponse, ShouldResemble, expectedResponse)
+			})
+		})
+
+		Convey("When there are no claims in the context", func() {
+			req := httptest.NewRequest(http.MethodGet, "/auth/me", nil)
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("failed to get user claims from context", gomock.Any())
+
+			handler.Me(rec, req)
+
+			Convey("Then the response should indicate an error due to missing claims", func() {
 				res := rec.Result()
 
 				So(res.StatusCode, ShouldEqual, http.StatusUnauthorized)

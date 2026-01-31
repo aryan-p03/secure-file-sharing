@@ -9,6 +9,7 @@ import (
 	"secure-file-sharing/backend/internal/domain/models"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/cookies"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/dto"
+	"secure-file-sharing/backend/internal/interfaces/httpserver/middleware"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/response"
 
 	"go.uber.org/zap"
@@ -124,4 +125,31 @@ func (h *AuthHandler) RefreshAccessToken(w http.ResponseWriter, r *http.Request)
 
 	cookies.SetAccessTokenCookie(w, newAccessToken)
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// Logout handles user logout requests by clearing authentication cookies
+func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
+	cookies.ClearAccessTokenCookie(w)
+	cookies.ClearRefreshTokenCookie(w)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// Me handles requests to retrieve the authenticated user's information
+func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	claims, err := middleware.GetClaimsFromContext(ctx)
+	if err != nil {
+		h.logger.Error("failed to get user claims from context", zap.Error(err))
+		response.WriteErrorResponse(w, err, h.logger)
+		return
+	}
+
+	meResponse := &dto.MeResponse{
+		UserID:   claims.UserID.String(),
+		Username: claims.Username,
+		Email:    claims.Email,
+	}
+
+	response.WriteJSONResponse(w, http.StatusOK, meResponse, h.logger)
 }
