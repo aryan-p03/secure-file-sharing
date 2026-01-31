@@ -23,6 +23,13 @@ func SetupRouter(logger domain.Logger, tokenGenerator domain.TokenGenerator, hea
 				r.Post("/register", authHandler.Register)
 				r.Post("/login", authHandler.Login)
 				r.Post("/refresh", authHandler.RefreshAccessToken)
+				r.Post("/logout", authHandler.Logout)
+
+				r.Group(func(r chi.Router) {
+					r.Use(middleware.RequireAuth(logger, tokenGenerator))
+
+					r.Get("/me", authHandler.Me)
+				})
 			})
 
 			// Files
