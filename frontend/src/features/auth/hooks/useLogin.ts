@@ -1,14 +1,16 @@
 import { useState } from "react"
 import type { UseFormSetError } from "react-hook-form"
-import { useNavigate } from "react-router-dom"
+import { useLocation, useNavigate } from "react-router-dom"
 
 import { login as loginRequest } from "@/features/auth/api/auth.api"
 import type { LoginSchema } from "@/features/auth/schemas/login.schema"
 import type { APIError } from "@/lib/api"
+import { getSafeRedirectPath } from "@/lib/auth/redirect"
 
 export function useLogin() {
   const [isLoading, setIsLoading] = useState(false)
   const navigate = useNavigate()
+  const location = useLocation()
 
   const login = async (data: LoginSchema, setError: UseFormSetError<LoginSchema>) => {
     setIsLoading(true)
@@ -19,7 +21,9 @@ export function useLogin() {
         password: data.password,
       })
 
-      navigate("/dashboard")
+      const redirectParam = new URLSearchParams(location.search).get("redirect")
+      const redirectTarget = getSafeRedirectPath(redirectParam)
+      navigate(redirectTarget, { replace: true })
     } catch (err) {
       const apiError = err as APIError
 
