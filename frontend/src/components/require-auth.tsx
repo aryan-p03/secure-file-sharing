@@ -1,35 +1,13 @@
-import { useEffect, useState } from "react"
 import { Navigate, Outlet, useLocation } from "react-router-dom"
 
-import { me } from "@/features/auth/api/auth.api"
+import { useAuth } from "@/features/auth/context/auth-context"
 import { getSafeRedirectPath } from "@/lib/auth/redirect"
 
 import AuthLoading from "@/components/auth-loading"
 
-type AuthStatus = "checking" | "authenticated" | "unauthenticated"
-
 export default function RequireAuth() {
   const location = useLocation()
-  const [status, setStatus] = useState<AuthStatus>("checking")
-
-  useEffect(() => {
-    let isActive = true
-
-    const authenticate = async () => {
-      try {
-        await me()
-        if (isActive) setStatus("authenticated")
-      } catch {
-        if (isActive) setStatus("unauthenticated")
-      }
-    }
-
-    authenticate()
-
-    return () => {
-      isActive = false
-    }
-  }, [])
+  const { status } = useAuth()
 
   if (status === "checking") {
     return <AuthLoading />
