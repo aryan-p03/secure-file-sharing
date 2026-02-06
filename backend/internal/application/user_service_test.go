@@ -22,6 +22,8 @@ var (
 	exampleHashedPassword      = "hashedPassword"
 	examplePublicKey           = "examplePublicKey"
 	exampleEncryptedPrivateKey = "exampleEncryptedPrivateKey"
+	examplePrivateKeySalt      = "examplePrivateKeySalt"
+	examplePrivateKeyIV        = "examplePrivateKeyIV"
 
 	now = time.Now()
 
@@ -30,9 +32,11 @@ var (
 		Username:            exampleUsername,
 		Email:               exampleEmail,
 		PasswordHash:        exampleHashedPassword,
+		CreatedAt:           now,
 		PublicKey:           examplePublicKey,
 		EncryptedPrivateKey: exampleEncryptedPrivateKey,
-		CreatedAt:           now,
+		PrivateKeySalt:      examplePrivateKeySalt,
+		PrivateKeyIV:        examplePrivateKeyIV,
 	}
 )
 
@@ -58,7 +62,7 @@ func TestUserService_RegisterUser(t *testing.T) {
 					return nil
 				})
 
-			user, err := userService.RegisterUser(ctx, exampleUsername, exampleEmail, examplePassword, examplePublicKey, exampleEncryptedPrivateKey)
+			user, err := userService.RegisterUser(ctx, exampleUsername, exampleEmail, examplePassword, examplePublicKey, exampleEncryptedPrivateKey, examplePrivateKeySalt, examplePrivateKeyIV)
 
 			Convey("Then the user should be created successfully", func() {
 				So(err, ShouldBeNil)
@@ -70,11 +74,13 @@ func TestUserService_RegisterUser(t *testing.T) {
 				So(user.CreatedAt, ShouldEqual, now)
 				So(user.PublicKey, ShouldEqual, examplePublicKey)
 				So(user.EncryptedPrivateKey, ShouldEqual, exampleEncryptedPrivateKey)
+				So(user.PrivateKeySalt, ShouldEqual, examplePrivateKeySalt)
+				So(user.PrivateKeyIV, ShouldEqual, examplePrivateKeyIV)
 			})
 		})
 
 		Convey("When registering a user with an invalid username format", func() {
-			user, err := userService.RegisterUser(ctx, "ab", exampleEmail, examplePassword, examplePublicKey, exampleEncryptedPrivateKey)
+			user, err := userService.RegisterUser(ctx, "ab", exampleEmail, examplePassword, examplePublicKey, exampleEncryptedPrivateKey, examplePrivateKeySalt, examplePrivateKeyIV)
 
 			Convey("Then the correct error should be returned", func() {
 				So(err, ShouldNotBeNil)
@@ -84,7 +90,7 @@ func TestUserService_RegisterUser(t *testing.T) {
 		})
 
 		Convey("When registering a user with an invalid email format", func() {
-			user, err := userService.RegisterUser(ctx, exampleUsername, "invalid-email", examplePassword, examplePublicKey, exampleEncryptedPrivateKey)
+			user, err := userService.RegisterUser(ctx, exampleUsername, "invalid-email", examplePassword, examplePublicKey, exampleEncryptedPrivateKey, examplePrivateKeySalt, examplePrivateKeyIV)
 
 			Convey("Then the correct error should be returned", func() {
 				So(err, ShouldNotBeNil)
@@ -94,7 +100,7 @@ func TestUserService_RegisterUser(t *testing.T) {
 		})
 
 		Convey("When registering a user with an invalid password format", func() {
-			user, err := userService.RegisterUser(ctx, exampleUsername, exampleEmail, "weakpass", examplePublicKey, exampleEncryptedPrivateKey)
+			user, err := userService.RegisterUser(ctx, exampleUsername, exampleEmail, "weakpass", examplePublicKey, exampleEncryptedPrivateKey, examplePrivateKeySalt, examplePrivateKeyIV)
 
 			Convey("Then the correct error should be returned", func() {
 				So(err, ShouldNotBeNil)
@@ -104,7 +110,7 @@ func TestUserService_RegisterUser(t *testing.T) {
 		})
 
 		Convey("When registering a user with an invalid public key format", func() {
-			user, err := userService.RegisterUser(ctx, exampleUsername, exampleEmail, examplePassword, "", exampleEncryptedPrivateKey)
+			user, err := userService.RegisterUser(ctx, exampleUsername, exampleEmail, examplePassword, "", exampleEncryptedPrivateKey, examplePrivateKeySalt, examplePrivateKeyIV)
 
 			Convey("Then the correct error should be returned", func() {
 				So(err, ShouldNotBeNil)
@@ -114,7 +120,7 @@ func TestUserService_RegisterUser(t *testing.T) {
 		})
 
 		Convey("When registering a user with an invalid encrypted private key format", func() {
-			user, err := userService.RegisterUser(ctx, exampleUsername, exampleEmail, examplePassword, examplePublicKey, "")
+			user, err := userService.RegisterUser(ctx, exampleUsername, exampleEmail, examplePassword, examplePublicKey, "", examplePrivateKeySalt, examplePrivateKeyIV)
 
 			Convey("Then the correct error should be returned", func() {
 				So(err, ShouldNotBeNil)
@@ -123,10 +129,30 @@ func TestUserService_RegisterUser(t *testing.T) {
 			})
 		})
 
+		Convey("When registering a user with a missing private key salt", func() {
+			user, err := userService.RegisterUser(ctx, exampleUsername, exampleEmail, examplePassword, examplePublicKey, exampleEncryptedPrivateKey, "", examplePrivateKeyIV)
+
+			Convey("Then the correct error should be returned", func() {
+				So(err, ShouldNotBeNil)
+				So(err, ShouldEqual, domainerrors.ErrPrivateKeySaltMissing)
+				So(user, ShouldBeNil)
+			})
+		})
+
+		Convey("When registering a user with a missing private key IV", func() {
+			user, err := userService.RegisterUser(ctx, exampleUsername, exampleEmail, examplePassword, examplePublicKey, exampleEncryptedPrivateKey, examplePrivateKeySalt, "")
+
+			Convey("Then the correct error should be returned", func() {
+				So(err, ShouldNotBeNil)
+				So(err, ShouldEqual, domainerrors.ErrPrivateKeyIVMissing)
+				So(user, ShouldBeNil)
+			})
+		})
+
 		Convey("When registering a user with an existing username", func() {
 			mockUserRepo.EXPECT().CheckUsernameExists(ctx, exampleUsername).Return(true, nil)
 
-			user, err := userService.RegisterUser(ctx, exampleUsername, exampleEmail, examplePassword, examplePublicKey, exampleEncryptedPrivateKey)
+			user, err := userService.RegisterUser(ctx, exampleUsername, exampleEmail, examplePassword, examplePublicKey, exampleEncryptedPrivateKey, examplePrivateKeySalt, examplePrivateKeyIV)
 
 			Convey("Then the correct error should be returned", func() {
 				So(err, ShouldNotBeNil)
@@ -138,7 +164,7 @@ func TestUserService_RegisterUser(t *testing.T) {
 		Convey("When the user repository fails to check username exists", func() {
 			mockUserRepo.EXPECT().CheckUsernameExists(ctx, exampleUsername).Return(false, errors.New("database error"))
 
-			user, err := userService.RegisterUser(ctx, exampleUsername, exampleEmail, examplePassword, examplePublicKey, exampleEncryptedPrivateKey)
+			user, err := userService.RegisterUser(ctx, exampleUsername, exampleEmail, examplePassword, examplePublicKey, exampleEncryptedPrivateKey, examplePrivateKeySalt, examplePrivateKeyIV)
 
 			Convey("Then an error should be returned", func() {
 				So(err, ShouldNotBeNil)
@@ -151,7 +177,7 @@ func TestUserService_RegisterUser(t *testing.T) {
 			mockUserRepo.EXPECT().CheckUsernameExists(ctx, exampleUsername).Return(false, nil)
 			mockUserRepo.EXPECT().CheckEmailExists(ctx, exampleEmail).Return(true, nil)
 
-			user, err := userService.RegisterUser(ctx, exampleUsername, exampleEmail, examplePassword, examplePublicKey, exampleEncryptedPrivateKey)
+			user, err := userService.RegisterUser(ctx, exampleUsername, exampleEmail, examplePassword, examplePublicKey, exampleEncryptedPrivateKey, examplePrivateKeySalt, examplePrivateKeyIV)
 
 			Convey("Then the correct error should be returned", func() {
 				So(err, ShouldNotBeNil)
@@ -164,7 +190,7 @@ func TestUserService_RegisterUser(t *testing.T) {
 			mockUserRepo.EXPECT().CheckUsernameExists(ctx, exampleUsername).Return(false, nil)
 			mockUserRepo.EXPECT().CheckEmailExists(ctx, exampleEmail).Return(false, errors.New("database error"))
 
-			user, err := userService.RegisterUser(ctx, exampleUsername, exampleEmail, examplePassword, examplePublicKey, exampleEncryptedPrivateKey)
+			user, err := userService.RegisterUser(ctx, exampleUsername, exampleEmail, examplePassword, examplePublicKey, exampleEncryptedPrivateKey, examplePrivateKeySalt, examplePrivateKeyIV)
 
 			Convey("Then an error should be returned", func() {
 				So(err, ShouldNotBeNil)
@@ -178,7 +204,7 @@ func TestUserService_RegisterUser(t *testing.T) {
 			mockUserRepo.EXPECT().CheckEmailExists(ctx, exampleEmail).Return(false, nil)
 			mockHasher.EXPECT().Hash(examplePassword).Return("", errors.New("something went wrong"))
 
-			user, err := userService.RegisterUser(ctx, exampleUsername, exampleEmail, examplePassword, examplePublicKey, exampleEncryptedPrivateKey)
+			user, err := userService.RegisterUser(ctx, exampleUsername, exampleEmail, examplePassword, examplePublicKey, exampleEncryptedPrivateKey, examplePrivateKeySalt, examplePrivateKeyIV)
 
 			Convey("Then an error should be returned", func() {
 				So(err, ShouldNotBeNil)
@@ -193,7 +219,7 @@ func TestUserService_RegisterUser(t *testing.T) {
 			mockHasher.EXPECT().Hash(examplePassword).Return(exampleHashedPassword, nil)
 			mockUserRepo.EXPECT().CreateUser(ctx, gomock.AssignableToTypeOf(&models.User{})).Return(errors.New("database error"))
 
-			user, err := userService.RegisterUser(ctx, exampleUsername, exampleEmail, examplePassword, examplePublicKey, exampleEncryptedPrivateKey)
+			user, err := userService.RegisterUser(ctx, exampleUsername, exampleEmail, examplePassword, examplePublicKey, exampleEncryptedPrivateKey, examplePrivateKeySalt, examplePrivateKeyIV)
 
 			Convey("Then an error should be returned", func() {
 				So(err, ShouldNotBeNil)

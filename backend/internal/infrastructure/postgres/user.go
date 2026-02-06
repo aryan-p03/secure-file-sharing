@@ -51,9 +51,11 @@ func (r *userRepository) CreateUser(ctx context.Context, user *models.User) erro
 			password_hash,
 			created_at,
 			public_key,
-			encrypted_private_key
+			encrypted_private_key,
+			private_key_salt,
+			private_key_iv
 		)
-		VALUES ($1, $2, $3, $4, NOW(), $5, $6)
+		VALUES ($1, $2, $3, $4, NOW(), $5, $6, $7, $8)
 		RETURNING created_at;
 	`
 
@@ -64,6 +66,8 @@ func (r *userRepository) CreateUser(ctx context.Context, user *models.User) erro
 		user.PasswordHash,
 		user.PublicKey,
 		user.EncryptedPrivateKey,
+		user.PrivateKeySalt,
+		user.PrivateKeyIV,
 	).Scan(&user.CreatedAt)
 
 	return err
@@ -79,7 +83,9 @@ func (r *userRepository) GetUserByUsername(ctx context.Context, username string)
 			password_hash,
 			created_at,
 			public_key,
-			encrypted_private_key
+			encrypted_private_key,
+			private_key_salt,
+			private_key_iv
 		FROM users
 		WHERE username = $1;
 	`
@@ -93,6 +99,8 @@ func (r *userRepository) GetUserByUsername(ctx context.Context, username string)
 		&user.CreatedAt,
 		&user.PublicKey,
 		&user.EncryptedPrivateKey,
+		&user.PrivateKeySalt,
+		&user.PrivateKeyIV,
 	)
 	if err != nil {
 		if err == pgx.ErrNoRows {

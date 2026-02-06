@@ -51,16 +51,16 @@ func (mr *MockUserServiceMockRecorder) LoginUser(ctx, username, plaintextPasswor
 }
 
 // RegisterUser mocks base method.
-func (m *MockUserService) RegisterUser(ctx context.Context, username, email, plaintextPassword, publicKey, encryptedPrivateKey string) (*models.User, error) {
+func (m *MockUserService) RegisterUser(ctx context.Context, username, email, plaintextPassword, publicKey, encryptedPrivateKey, privateKeySalt, privateKeyIV string) (*models.User, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "RegisterUser", ctx, username, email, plaintextPassword, publicKey, encryptedPrivateKey)
+	ret := m.ctrl.Call(m, "RegisterUser", ctx, username, email, plaintextPassword, publicKey, encryptedPrivateKey, privateKeySalt, privateKeyIV)
 	ret0, _ := ret[0].(*models.User)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // RegisterUser indicates an expected call of RegisterUser.
-func (mr *MockUserServiceMockRecorder) RegisterUser(ctx, username, email, plaintextPassword, publicKey, encryptedPrivateKey interface{}) *gomock.Call {
+func (mr *MockUserServiceMockRecorder) RegisterUser(ctx, username, email, plaintextPassword, publicKey, encryptedPrivateKey, privateKeySalt, privateKeyIV interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RegisterUser", reflect.TypeOf((*MockUserService)(nil).RegisterUser), ctx, username, email, plaintextPassword, publicKey, encryptedPrivateKey)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RegisterUser", reflect.TypeOf((*MockUserService)(nil).RegisterUser), ctx, username, email, plaintextPassword, publicKey, encryptedPrivateKey, privateKeySalt, privateKeyIV)
 }

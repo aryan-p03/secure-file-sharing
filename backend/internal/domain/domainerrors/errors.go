@@ -25,6 +25,8 @@ var (
 
 	ErrPublicKeyFormatInvalid           = errors.New("public key format is invalid")
 	ErrEncryptedPrivateKeyFormatInvalid = errors.New("encrypted private key format is invalid")
+	ErrPrivateKeySaltMissing            = errors.New("private key salt is missing")
+	ErrPrivateKeyIVMissing              = errors.New("private key IV is missing")
 
 	ErrFileSizeTooLarge          = errors.New("file size exceeds the maximum allowed limit")
 	ErrFileMissing               = errors.New("file is missing")
@@ -63,6 +65,8 @@ var errorDescriptions = map[error]string{
 
 	ErrPublicKeyFormatInvalid:           "The public key format is invalid.",
 	ErrEncryptedPrivateKeyFormatInvalid: "The encrypted private key format is invalid.",
+	ErrPrivateKeySaltMissing:            "The private key salt is required.",
+	ErrPrivateKeyIVMissing:              "The private key IV is required.",
 
 	ErrFileSizeTooLarge:          "The maximum allowed file size is 100 MB.",
 	ErrFileMissing:               "No file was provided in the request.",

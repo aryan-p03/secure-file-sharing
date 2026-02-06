@@ -15,7 +15,7 @@ import (
 
 // UserService defines the interface for user-related operations
 type UserService interface {
-	RegisterUser(ctx context.Context, username, email, plaintextPassword, publicKey, encryptedPrivateKey string) (*models.User, error)
+	RegisterUser(ctx context.Context, username, email, plaintextPassword, publicKey, encryptedPrivateKey, privateKeySalt, privateKeyIV string) (*models.User, error)
 	LoginUser(ctx context.Context, username, plaintextPassword string) (*models.User, error)
 }
 
@@ -34,7 +34,7 @@ func NewUserService(userRepo domain.UserRepository, hasher domain.Hasher) UserSe
 }
 
 // RegisterUser registers a new user with the provided details
-func (s *userService) RegisterUser(ctx context.Context, username, email, plaintextPassword, publicKey, encryptedPrivateKey string) (*models.User, error) {
+func (s *userService) RegisterUser(ctx context.Context, username, email, plaintextPassword, publicKey, encryptedPrivateKey, privateKeySalt, privateKeyIV string) (*models.User, error) {
 	if !validation.IsUsernameValid(username) {
 		return nil, domainerrors.ErrUsernameFormatInvalid
 	}
@@ -53,6 +53,14 @@ func (s *userService) RegisterUser(ctx context.Context, username, email, plainte
 
 	if encryptedPrivateKey == "" {
 		return nil, domainerrors.ErrEncryptedPrivateKeyFormatInvalid
+	}
+
+	if privateKeySalt == "" {
+		return nil, domainerrors.ErrPrivateKeySaltMissing
+	}
+
+	if privateKeyIV == "" {
+		return nil, domainerrors.ErrPrivateKeyIVMissing
 	}
 
 	usernameExists, err := s.userRepo.CheckUsernameExists(ctx, username)
@@ -84,6 +92,8 @@ func (s *userService) RegisterUser(ctx context.Context, username, email, plainte
 		PasswordHash:        hashedPassword,
 		PublicKey:           publicKey,
 		EncryptedPrivateKey: encryptedPrivateKey,
+		PrivateKeySalt:      privateKeySalt,
+		PrivateKeyIV:        privateKeyIV,
 	}
 
 	if err := s.userRepo.CreateUser(ctx, user); err != nil {
