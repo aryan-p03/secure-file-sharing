@@ -14,4 +14,6 @@ type User struct {
 	CreatedAt           time.Time
 	PublicKey           string
 	EncryptedPrivateKey string // encrypted with user's password
+	PrivateKeySalt      string
+	PrivateKeyIV        string
 }

@@ -5,5 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     public_key TEXT NOT NULL,
-    encrypted_private_key TEXT NOT NULL
+    encrypted_private_key TEXT NOT NULL,
+    private_key_salt TEXT NOT NULL,
+    private_key_iv TEXT NOT NULL
 );
