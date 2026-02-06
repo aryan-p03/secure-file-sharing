@@ -71,6 +71,10 @@ func GetAPIErrorFromDomainError(err error) *models.APIError {
 		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("publicKey"))
 	case domainerrors.ErrEncryptedPrivateKeyFormatInvalid:
 		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("encryptedPrivateKey"))
+	case domainerrors.ErrPrivateKeySaltMissing:
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("privateKeySalt"))
+	case domainerrors.ErrPrivateKeyIVMissing:
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("privateKeyIV"))
 	case domainerrors.ErrFileSizeTooLarge:
 		return models.NewAPIError(models.CodeRequestEntityTooLarge, domainerrors.GetErrorDescription(err), models.NewFieldSource("file"))
 	case domainerrors.ErrFileMissing:

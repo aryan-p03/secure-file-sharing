@@ -43,7 +43,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, err := h.userService.RegisterUser(ctx, registerRequest.Username, registerRequest.Email, registerRequest.Password, registerRequest.PublicKey, registerRequest.EncryptedPrivateKey)
+	user, err := h.userService.RegisterUser(ctx, registerRequest.Username, registerRequest.Email, registerRequest.Password, registerRequest.PublicKey, registerRequest.EncryptedPrivateKey, registerRequest.PrivateKeySalt, registerRequest.PrivateKeyIV)
 	if err != nil {
 		h.logger.Error("failed to register user", zap.Error(err))
 		response.WriteErrorResponse(w, err, h.logger)
@@ -66,7 +66,21 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	cookies.SetAccessTokenCookie(w, accessToken)
 	cookies.SetRefreshTokenCookie(w, refreshToken)
 
-	w.WriteHeader(http.StatusCreated)
+	registerResponse := &dto.AuthResponse{
+		User: dto.MeResponse{
+			UserID:   user.ID.String(),
+			Username: user.Username,
+			Email:    user.Email,
+		},
+		Crypto: dto.AuthCryptoResponse{
+			PublicKey:           user.PublicKey,
+			EncryptedPrivateKey: user.EncryptedPrivateKey,
+			PrivateKeySalt:      user.PrivateKeySalt,
+			PrivateKeyIV:        user.PrivateKeyIV,
+		},
+	}
+
+	response.WriteJSONResponse(w, http.StatusCreated, registerResponse, h.logger)
 }
 
 // Login handles user login requests
@@ -104,7 +118,21 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	cookies.SetAccessTokenCookie(w, accessToken)
 	cookies.SetRefreshTokenCookie(w, refreshToken)
 
-	w.WriteHeader(http.StatusOK)
+	loginResponse := &dto.AuthResponse{
+		User: dto.MeResponse{
+			UserID:   user.ID.String(),
+			Username: user.Username,
+			Email:    user.Email,
+		},
+		Crypto: dto.AuthCryptoResponse{
+			PublicKey:           user.PublicKey,
+			EncryptedPrivateKey: user.EncryptedPrivateKey,
+			PrivateKeySalt:      user.PrivateKeySalt,
+			PrivateKeyIV:        user.PrivateKeyIV,
+		},
+	}
+
+	response.WriteJSONResponse(w, http.StatusOK, loginResponse, h.logger)
 }
 
 // RefreshAccessToken handles requests to refresh the access token

@@ -30,6 +30,8 @@ var (
 		Password:            "StrongP@ssw0rd!",
 		PublicKey:           "examplePublicKey",
 		EncryptedPrivateKey: "exampleEncryptedPrivateKey",
+		PrivateKeySalt:      "examplePrivateKeySalt",
+		PrivateKeyIV:        "examplePrivateKeyIV",
 	}
 
 	validLoginRequest = dto.LoginRequest{
@@ -45,9 +47,11 @@ var (
 		Username:            "testuser",
 		Email:               "testuser@example.com",
 		PasswordHash:        "hashedPassword",
+		CreatedAt:           now,
 		PublicKey:           "examplePublicKey",
 		EncryptedPrivateKey: "exampleEncryptedPrivateKey",
-		CreatedAt:           now,
+		PrivateKeySalt:      "examplePrivateKeySalt",
+		PrivateKeyIV:        "examplePrivateKeyIV",
 	}
 
 	exampleClaims = models.AuthClaims{
@@ -79,7 +83,7 @@ func TestAuthHandler_Register(t *testing.T) {
 			rec := httptest.NewRecorder()
 			ctx := req.Context()
 
-			mockUserService.EXPECT().RegisterUser(ctx, validRegisterRequest.Username, validRegisterRequest.Email, validRegisterRequest.Password, validRegisterRequest.PublicKey, validRegisterRequest.EncryptedPrivateKey).Return(exampleUser, nil)
+			mockUserService.EXPECT().RegisterUser(ctx, validRegisterRequest.Username, validRegisterRequest.Email, validRegisterRequest.Password, validRegisterRequest.PublicKey, validRegisterRequest.EncryptedPrivateKey, validRegisterRequest.PrivateKeySalt, validRegisterRequest.PrivateKeyIV).Return(exampleUser, nil)
 			mockTokenService.EXPECT().GenerateTokens(exampleClaims).Return(exampleAccessToken, exampleRefreshToken, nil)
 
 			handler.Register(rec, req)
@@ -105,6 +109,29 @@ func TestAuthHandler_Register(t *testing.T) {
 
 				So(refreshTokenCookie, ShouldNotBeNil)
 				So(refreshTokenCookie.Value, ShouldEqual, exampleRefreshToken)
+			})
+
+			Convey("And the response body should contain the registered user's information and crypto keys", func() {
+				res := rec.Result()
+
+				expectedResponse := dto.AuthResponse{
+					User: dto.MeResponse{
+						UserID:   exampleClaims.UserID.String(),
+						Username: exampleClaims.Username,
+						Email:    exampleClaims.Email,
+					},
+					Crypto: dto.AuthCryptoResponse{
+						PublicKey:           exampleUser.PublicKey,
+						EncryptedPrivateKey: exampleUser.EncryptedPrivateKey,
+						PrivateKeySalt:      exampleUser.PrivateKeySalt,
+						PrivateKeyIV:        exampleUser.PrivateKeyIV,
+					},
+				}
+
+				var authResponse dto.AuthResponse
+				err = json.NewDecoder(res.Body).Decode(&authResponse)
+				So(err, ShouldBeNil)
+				So(authResponse, ShouldResemble, expectedResponse)
 			})
 		})
 
@@ -138,7 +165,7 @@ func TestAuthHandler_Register(t *testing.T) {
 			rec := httptest.NewRecorder()
 			ctx := req.Context()
 
-			mockUserService.EXPECT().RegisterUser(ctx, validRegisterRequest.Username, validRegisterRequest.Email, validRegisterRequest.Password, validRegisterRequest.PublicKey, validRegisterRequest.EncryptedPrivateKey).Return(nil, domainerrors.ErrUsernameAlreadyExists)
+			mockUserService.EXPECT().RegisterUser(ctx, validRegisterRequest.Username, validRegisterRequest.Email, validRegisterRequest.Password, validRegisterRequest.PublicKey, validRegisterRequest.EncryptedPrivateKey, validRegisterRequest.PrivateKeySalt, validRegisterRequest.PrivateKeyIV).Return(nil, domainerrors.ErrUsernameAlreadyExists)
 			mockLogger.EXPECT().Error("failed to register user", gomock.Any())
 
 			handler.Register(rec, req)
@@ -165,7 +192,7 @@ func TestAuthHandler_Register(t *testing.T) {
 			rec := httptest.NewRecorder()
 			ctx := req.Context()
 
-			mockUserService.EXPECT().RegisterUser(ctx, validRegisterRequest.Username, validRegisterRequest.Email, validRegisterRequest.Password, validRegisterRequest.PublicKey, validRegisterRequest.EncryptedPrivateKey).Return(exampleUser, nil)
+			mockUserService.EXPECT().RegisterUser(ctx, validRegisterRequest.Username, validRegisterRequest.Email, validRegisterRequest.Password, validRegisterRequest.PublicKey, validRegisterRequest.EncryptedPrivateKey, validRegisterRequest.PrivateKeySalt, validRegisterRequest.PrivateKeyIV).Return(exampleUser, nil)
 			mockTokenService.EXPECT().GenerateTokens(exampleClaims).Return("", "", errors.New("token generation failed"))
 			mockLogger.EXPECT().Error("failed to generate tokens", gomock.Any())
 
@@ -232,6 +259,29 @@ func TestAuthHandler_Login(t *testing.T) {
 
 				So(refreshTokenCookie, ShouldNotBeNil)
 				So(refreshTokenCookie.Value, ShouldEqual, exampleRefreshToken)
+			})
+
+			Convey("And the response body should contain the logged in user's information and crypto keys", func() {
+				res := rec.Result()
+
+				expectedResponse := dto.AuthResponse{
+					User: dto.MeResponse{
+						UserID:   exampleClaims.UserID.String(),
+						Username: exampleClaims.Username,
+						Email:    exampleClaims.Email,
+					},
+					Crypto: dto.AuthCryptoResponse{
+						PublicKey:           exampleUser.PublicKey,
+						EncryptedPrivateKey: exampleUser.EncryptedPrivateKey,
+						PrivateKeySalt:      exampleUser.PrivateKeySalt,
+						PrivateKeyIV:        exampleUser.PrivateKeyIV,
+					},
+				}
+
+				var authResponse dto.AuthResponse
+				err := json.NewDecoder(res.Body).Decode(&authResponse)
+				So(err, ShouldBeNil)
+				So(authResponse, ShouldResemble, expectedResponse)
 			})
 		})
 
