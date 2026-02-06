@@ -4,4 +4,6 @@ export interface RegisterRequest {
   password: string
   publicKey: string
   encryptedPrivateKey: string
+  privateKeySalt: string
+  privateKeyIV: string
 }

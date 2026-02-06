@@ -19,6 +19,8 @@ export function useRegister() {
       // TODO: Generate key pair and encrypt private key before registration
       const publicKey = "placeholder-public-key"
       const encryptedPrivateKey = "placeholder-encrypted-private-key"
+      const privateKeySalt = "placeholder-private-key-salt"
+      const privateKeyIV = "placeholder-private-key-iv"
 
       await registerRequest({
         username: data.username,
@@ -26,6 +28,8 @@ export function useRegister() {
         password: data.password,
         publicKey,
         encryptedPrivateKey,
+        privateKeySalt,
+        privateKeyIV,
       })
 
       await refresh()
