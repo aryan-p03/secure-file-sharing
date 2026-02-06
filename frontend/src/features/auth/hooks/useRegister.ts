@@ -3,12 +3,14 @@ import type { UseFormSetError } from "react-hook-form"
 import { useNavigate } from "react-router-dom"
 
 import { register as registerRequest } from "@/features/auth/api/auth.api"
+import { useAuth } from "@/features/auth/context/auth-context"
 import type { RegisterSchema } from "@/features/auth/schemas/register.schema"
 import type { APIError } from "@/lib/api"
 
 export function useRegister() {
   const [isLoading, setIsLoading] = useState(false)
   const navigate = useNavigate()
+  const { refresh } = useAuth()
 
   const register = async (data: RegisterSchema, setError: UseFormSetError<RegisterSchema>) => {
     setIsLoading(true)
@@ -25,6 +27,8 @@ export function useRegister() {
         publicKey,
         encryptedPrivateKey,
       })
+
+      await refresh()
 
       navigate("/dashboard")
     } catch (err) {
