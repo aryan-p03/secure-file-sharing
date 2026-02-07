@@ -27,6 +27,20 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary)
 }
 
+function base64ToBytes(base64: string): Uint8Array {
+  const binary = atob(base64)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i)
+  }
+  return bytes
+}
+
+function base64ToString(base64: string): string {
+  const bytes = base64ToBytes(base64)
+  return new TextDecoder().decode(bytes)
+}
+
 function stringToBase64(value: string): string {
   const bytes = new TextEncoder().encode(value)
   return bytesToBase64(bytes)
@@ -36,6 +50,36 @@ async function exportKeyAsBase64Jwk(key: CryptoKey): Promise<string> {
   const subtle = ensureWebCrypto()
   const jwk = await subtle.exportKey("jwk", key)
   return stringToBase64(JSON.stringify(jwk))
+}
+
+async function importPrivateKeyFromJwk(jwkJson: string): Promise<CryptoKey> {
+  const subtle = ensureWebCrypto()
+  const jwk = JSON.parse(jwkJson) as JsonWebKey
+  return subtle.importKey(
+    "jwk",
+    jwk,
+    {
+      name: "RSA-OAEP",
+      hash: "SHA-256",
+    },
+    false,
+    ["decrypt"]
+  )
+}
+
+async function importPublicKeyFromJwk(jwkJson: string): Promise<CryptoKey> {
+  const subtle = ensureWebCrypto()
+  const jwk = JSON.parse(jwkJson) as JsonWebKey
+  return subtle.importKey(
+    "jwk",
+    jwk,
+    {
+      name: "RSA-OAEP",
+      hash: "SHA-256",
+    },
+    true,
+    ["encrypt"]
+  )
 }
 
 async function deriveAesKey(password: string, salt: Uint8Array): Promise<CryptoKey> {
@@ -121,4 +165,38 @@ export async function generateRegistrationKeys(password: string): Promise<Regist
     privateKeySalt: bytesToBase64(salt),
     privateKeyIV: bytesToBase64(iv),
   }
+}
+
+export async function decryptPrivateKeyJwk(
+  password: string,
+  encryptedPrivateKey: string,
+  privateKeySalt: string,
+  privateKeyIV: string
+): Promise<CryptoKey> {
+  const subtle = ensureWebCrypto()
+  const saltBytes = base64ToBytes(privateKeySalt)
+  const ivBytesRaw = base64ToBytes(privateKeyIV)
+  const encryptedBytesRaw = base64ToBytes(encryptedPrivateKey)
+  const aesKey = await deriveAesKey(password, saltBytes)
+
+  const ivBytes: Uint8Array<ArrayBuffer> = Uint8Array.from(ivBytesRaw)
+  const encryptedBytes: Uint8Array<ArrayBuffer> = Uint8Array.from(encryptedBytesRaw)
+
+  let plaintext: Uint8Array | null = null
+
+  try {
+    const decrypted = await subtle.decrypt({ name: "AES-GCM", iv: ivBytes }, aesKey, encryptedBytes)
+
+    plaintext = new Uint8Array(decrypted)
+    const jwkJson = new TextDecoder().decode(plaintext)
+
+    return await importPrivateKeyFromJwk(jwkJson)
+  } finally {
+    plaintext?.fill(0)
+  }
+}
+
+export async function importPublicKeyFromBase64Jwk(publicKey: string): Promise<CryptoKey> {
+  const jwkJson = base64ToString(publicKey)
+  return importPublicKeyFromJwk(jwkJson)
 }
