@@ -4,24 +4,39 @@ import { useLocation, useNavigate } from "react-router-dom"
 
 import { login as loginRequest } from "@/features/auth/api/auth.api"
 import { useAuth } from "@/features/auth/context/auth-context"
+import { useCrypto } from "@/features/crypto/context/crypto-context"
 import type { LoginSchema } from "@/features/auth/schemas/login.schema"
 import type { APIError } from "@/lib/api"
 import { getSafeRedirectPath } from "@/lib/auth/redirect"
+import { decryptPrivateKeyJwk, importPublicKeyFromBase64Jwk } from "@/lib/crypto/registration-keys"
 
 export function useLogin() {
   const [isLoading, setIsLoading] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
   const { refresh } = useAuth()
+  const { setKeys } = useCrypto()
 
   const login = async (data: LoginSchema, setError: UseFormSetError<LoginSchema>) => {
     setIsLoading(true)
 
     try {
-      await loginRequest({
+      const response = await loginRequest({
         username: data.username,
         password: data.password,
       })
+
+      const [privateKey, publicKey] = await Promise.all([
+        decryptPrivateKeyJwk(
+          data.password,
+          response.crypto.encryptedPrivateKey,
+          response.crypto.privateKeySalt,
+          response.crypto.privateKeyIV
+        ),
+        importPublicKeyFromBase64Jwk(response.crypto.publicKey),
+      ])
+
+      setKeys({ privateKey, publicKey })
 
       await refresh()
 

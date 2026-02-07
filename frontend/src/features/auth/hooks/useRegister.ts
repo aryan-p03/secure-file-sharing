@@ -4,14 +4,20 @@ import { useNavigate } from "react-router-dom"
 
 import { register as registerRequest } from "@/features/auth/api/auth.api"
 import { useAuth } from "@/features/auth/context/auth-context"
+import { useCrypto } from "@/features/crypto/context/crypto-context"
 import type { RegisterSchema } from "@/features/auth/schemas/register.schema"
 import type { APIError } from "@/lib/api"
-import { generateRegistrationKeys } from "@/lib/crypto/registration-keys"
+import {
+  decryptPrivateKeyJwk,
+  generateRegistrationKeys,
+  importPublicKeyFromBase64Jwk,
+} from "@/lib/crypto/registration-keys"
 
 export function useRegister() {
   const [isLoading, setIsLoading] = useState(false)
   const navigate = useNavigate()
   const { refresh } = useAuth()
+  const { setKeys } = useCrypto()
 
   const register = async (data: RegisterSchema, setError: UseFormSetError<RegisterSchema>) => {
     setIsLoading(true)
@@ -20,7 +26,7 @@ export function useRegister() {
       const { publicKey, encryptedPrivateKey, privateKeySalt, privateKeyIV } =
         await generateRegistrationKeys(data.password)
 
-      await registerRequest({
+      const response = await registerRequest({
         username: data.username,
         email: data.email,
         password: data.password,
@@ -29,6 +35,19 @@ export function useRegister() {
         privateKeySalt,
         privateKeyIV,
       })
+
+      // Use server returned crypto details for consistency, in case server modifies them
+      const [privateKey, publicKeyCrypto] = await Promise.all([
+        decryptPrivateKeyJwk(
+          data.password,
+          response.crypto.encryptedPrivateKey,
+          response.crypto.privateKeySalt,
+          response.crypto.privateKeyIV
+        ),
+        importPublicKeyFromBase64Jwk(response.crypto.publicKey),
+      ])
+
+      setKeys({ privateKey, publicKey: publicKeyCrypto })
 
       await refresh()
 
