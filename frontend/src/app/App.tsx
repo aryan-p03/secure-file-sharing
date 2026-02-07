@@ -1,8 +1,9 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
 
 import { ThemeProvider } from "@/components/theme-provider"
-import RequireAuth from "@/components/require-auth"
+import RequireCrypto from "@/components/require-crypto"
 import { AuthProvider } from "@/features/auth/context/auth-context"
+import { CryptoProvider } from "@/features/crypto/context/crypto-context"
 
 import Login from "@/features/auth/pages/Login"
 import Register from "@/features/auth/pages/Register"
@@ -12,20 +13,22 @@ function App() {
   return (
     <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
       <AuthProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Navigate to="/login" />} />
+        <CryptoProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<Navigate to="/login" />} />
 
-            {/* public routes */}
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
+              {/* public routes */}
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
 
-            {/* protected routes */}
-            <Route element={<RequireAuth />}>
-              <Route path="/dashboard" element={<Dashboard />} />
-            </Route>
-          </Routes>
-        </BrowserRouter>
+              {/* protected routes */}
+              <Route element={<RequireCrypto />}>
+                <Route path="/dashboard" element={<Dashboard />} />
+              </Route>
+            </Routes>
+          </BrowserRouter>
+        </CryptoProvider>
       </AuthProvider>
     </ThemeProvider>
   )
