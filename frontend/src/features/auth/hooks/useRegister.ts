@@ -6,6 +6,7 @@ import { register as registerRequest } from "@/features/auth/api/auth.api"
 import { useAuth } from "@/features/auth/context/auth-context"
 import type { RegisterSchema } from "@/features/auth/schemas/register.schema"
 import type { APIError } from "@/lib/api"
+import { generateRegistrationKeys } from "@/lib/crypto/registration-keys"
 
 export function useRegister() {
   const [isLoading, setIsLoading] = useState(false)
@@ -16,11 +17,8 @@ export function useRegister() {
     setIsLoading(true)
 
     try {
-      // TODO: Generate key pair and encrypt private key before registration
-      const publicKey = "placeholder-public-key"
-      const encryptedPrivateKey = "placeholder-encrypted-private-key"
-      const privateKeySalt = "placeholder-private-key-salt"
-      const privateKeyIV = "placeholder-private-key-iv"
+      const { publicKey, encryptedPrivateKey, privateKeySalt, privateKeyIV } =
+        await generateRegistrationKeys(data.password)
 
       await registerRequest({
         username: data.username,
