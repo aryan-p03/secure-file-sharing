@@ -1,10 +1,11 @@
 .PHONY: up
-up: ## Build and start the containers
-	docker-compose up --build -d
+up: ## Build and start the containers and run database migrations
+	docker compose up --build -d
+	docker compose run --rm migrate up
 
 .PHONY: down
 down: ## Stop and remove the containers
-	docker-compose down
+	docker compose down
 
 .PHONY: restart
 restart: ## Restart the containers
@@ -13,12 +14,4 @@ restart: ## Restart the containers
 
 .PHONY: backend-logs
 backend-logs: ## Show logs from the backend container only
-	docker-compose logs -f backend
-
-.PHONY: migrate-up
-migrate-up: ## Populate the database with migrations
-	docker-compose run --rm migrate up
-
-.PHONY: migrate-down
-migrate-down: ## Drop the database migrations
-	docker-compose run --rm migrate down
+	docker compose logs -f backend
