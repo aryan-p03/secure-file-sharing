@@ -17,6 +17,9 @@ FROM alpine:latest
 
 WORKDIR /app
 
+# Install curl for container healthcheck
+RUN apk add --no-cache curl
+
 # Copy the binary from the build stage
 COPY --from=build /app/server .
 
