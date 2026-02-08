@@ -1,6 +1,6 @@
-# Secure File Sharing System
+# Secure File Sharing
 
-A secure file sharing system built with Go, PostgreSQL and Docker.
+An end-to-end encrypted file sharing service built with Go, React, PostgreSQL, and MinIO.
 
 ---
 
@@ -8,25 +8,23 @@ A secure file sharing system built with Go, PostgreSQL and Docker.
 
 ```text
 .
-├── .github/
-│   └── workflows/                # CI/CD workflow configurations
-├── backend/
-│   ├── Dockerfile
-│   ├── go.mod
-│   ├── go.sum
-│   ├── main.go                   # Backend entry point
-│   ├── Makefile
-│   └── internal/
-│       ├── application/          # Business logic and use cases
-│       ├── domain/               # Interfaces and domain models
-│       ├── infrastructure/       # Auth, Config, File Storage, Database and Logger
-│       ├── interfaces/           # HTTP server and handlers
-│       └── mocks/                # Auto generated mocks for testing
-├── docker-compose.yml
-├── LICENSE
-├── Makefile
-├── migrations/                   # Database setup for development
-└── README.md
+├── backend/                 # Go backend service
+│   └── internal/            # Internal packages
+│       ├── application/     # Use cases, DTOs, validation
+│       ├── domain/          # Business domain models and errors
+│       ├── infrastructure/  # DB, file storage, logger, security, token
+│       ├── interfaces/      # HTTP server, handlers, middleware, API DTOs
+│       └── mocks/           # Test mocks for domain and application
+├── frontend/                # Frontend web app (React/TypeScript)
+│   └── src/                 # Application source code
+│       ├── app/             # App-level setup and providers
+│       ├── components/      # Reusable UI components
+│       ├── features/        # Feature-specific logic (auth, crypto, files)
+│       └── lib/             # Shared utilities (API, auth, crypto)
+├── migrations/              # Database migration scripts
+├── compose.yml              # Docker Compose configuration for local development
+├── .github/                 # CI/CD workflows
+└── Makefile                 # Commands for local development
 ```
 
 ---
@@ -37,6 +35,8 @@ A secure file sharing system built with Go, PostgreSQL and Docker.
 
 - [Docker](https://www.docker.com/)
 - [Go 1.25+](https://golang.org/doc/install)
+- [Node.js 24+](https://nodejs.org/) (frontend runtime)
+- [npm](https://www.npmjs.com/) (frontend package manager)
 - [PostgreSQL 18+](https://www.postgresql.org/download/) (backend database)
 - [pgAdmin](https://www.pgadmin.org/download/) (**optional** for database GUI)
 - [MinIO](https://github.com/minio/minio-go) (File Storage)
@@ -51,19 +51,13 @@ A secure file sharing system built with Go, PostgreSQL and Docker.
     make up
     ```
 
-2. **Populate database tables**
-
-    ```sh
-    make migrate-up
-    ```
-
-3. **View backend logs**
+2. **View backend logs**
 
     ```sh
     make backend-logs
     ```
 
-4. **Access the health endpoint**
+3. **Access the health endpoint**
 
     ```sh
     curl http://localhost:8080/health
@@ -81,7 +75,7 @@ A secure file sharing system built with Go, PostgreSQL and Docker.
     }
     ```
 
-5. **Stop or restart containers**
+4. **Stop or restart containers**
 
     To stop containers:
 
@@ -95,34 +89,32 @@ A secure file sharing system built with Go, PostgreSQL and Docker.
     make restart
     ```
 
-    To drop all database tables:
-
-    ```sh
-    make migrate-down
-    ```
+    Database migrations run automatically as part of `make up`.
 
 ---
 
 ## Development Commands
 
-See backend [Makefile](./backend/Makefile) for all available commands:
+Backend commands live in [backend/Makefile](backend/Makefile). Frontend commands live in [frontend/Makefile](frontend/Makefile).
 
-- **Audit dependencies for vulnerabilities:**
+- **Backend audit/lint/test:**
   
     ```sh
     cd backend && make audit
-    ```
-
-- **Run code linter:**
-  
-    ```sh
     cd backend && make lint
+    cd backend && make test
     ```
 
-- **Run unit tests with race detection and coverage:**
-  
+- **Frontend dev server:**
+
     ```sh
-    cd backend && make test
+    cd frontend && make dev
+    ```
+
+- **Frontend checks (lint/format/typecheck):**
+
+    ```sh
+    cd frontend && make check
     ```
 
 ---
@@ -132,11 +124,10 @@ See backend [Makefile](./backend/Makefile) for all available commands:
 This repository uses GitHub Actions for continuous integration.  
 On every pull request, the following checks are run automatically:
 
-- **Audit:** Scans Go dependencies for vulnerabilities.
-- **Lint:** Runs golangci-lint to check code quality.
-- **Test:** Executes unit tests with race detection and coverage.
+- **Backend:** `make audit`, `make lint`, `make test`
+- **Frontend:** `make audit`, `make check`
 
-See the [CI workflow file](.github/workflows/ci.yml) for details.
+See the workflow files in [.github/workflows](.github/workflows).
 
 ---
 
