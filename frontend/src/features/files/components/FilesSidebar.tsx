@@ -1,0 +1,142 @@
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
+} from "@/components/ui/sidebar"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import { useTheme } from "@/components/theme-provider"
+
+import {
+  Check,
+  ChevronRight,
+  Folder,
+  Monitor,
+  Moon,
+  Share2,
+  Shield,
+  Sun,
+  Trash2,
+} from "lucide-react"
+import { FilesUserNav } from "./FilesUserNav"
+
+export function FilesSidebar() {
+  const { theme, setTheme } = useTheme()
+  const ThemeIcon = theme === "dark" ? Moon : theme === "light" ? Sun : Monitor
+
+  return (
+    <Sidebar collapsible="icon">
+      <SidebarHeader>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton>
+              <Shield />
+              <span>Secure File Sharing</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
+
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>Files</SidebarGroupLabel>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton>
+                <Folder />
+                <span>My Files</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+
+            <SidebarMenuItem>
+              <SidebarMenuButton>
+                <Share2 />
+                <span>Shared</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+
+            <SidebarMenuItem>
+              <SidebarMenuButton>
+                <Trash2 />
+                <span>Recently Deleted</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroup>
+      </SidebarContent>
+
+      <SidebarFooter>
+        <SidebarGroup className="p-0">
+          <SidebarMenu>
+            <Collapsible className="group/collapsible">
+              <SidebarMenuItem>
+                <CollapsibleTrigger asChild>
+                  <SidebarMenuButton tooltip="Theme">
+                    <ThemeIcon className="size-4" />
+                    <span>Theme</span>
+                    <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+                  </SidebarMenuButton>
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <SidebarMenuSub>
+                    <SidebarMenuSubItem>
+                      <SidebarMenuSubButton
+                        isActive={theme === "light"}
+                        onClick={() => setTheme("light")}
+                      >
+                        <Sun />
+                        <span>Light</span>
+                        <Check
+                          className={
+                            theme === "light" ? "ml-auto size-4" : "ml-auto size-4 opacity-0"
+                          }
+                        />
+                      </SidebarMenuSubButton>
+                    </SidebarMenuSubItem>
+                    <SidebarMenuSubItem>
+                      <SidebarMenuSubButton
+                        isActive={theme === "dark"}
+                        onClick={() => setTheme("dark")}
+                      >
+                        <Moon />
+                        <span>Dark</span>
+                        <Check
+                          className={
+                            theme === "dark" ? "ml-auto size-4" : "ml-auto size-4 opacity-0"
+                          }
+                        />
+                      </SidebarMenuSubButton>
+                    </SidebarMenuSubItem>
+                    <SidebarMenuSubItem>
+                      <SidebarMenuSubButton
+                        isActive={theme === "system"}
+                        onClick={() => setTheme("system")}
+                      >
+                        <Monitor />
+                        <span>System</span>
+                        <Check
+                          className={
+                            theme === "system" ? "ml-auto size-4" : "ml-auto size-4 opacity-0"
+                          }
+                        />
+                      </SidebarMenuSubButton>
+                    </SidebarMenuSubItem>
+                  </SidebarMenuSub>
+                </CollapsibleContent>
+              </SidebarMenuItem>
+            </Collapsible>
+          </SidebarMenu>
+        </SidebarGroup>
+        <FilesUserNav />
+      </SidebarFooter>
+    </Sidebar>
+  )
+}
