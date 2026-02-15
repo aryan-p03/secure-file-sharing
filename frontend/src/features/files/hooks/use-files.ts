@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { getFiles } from "@/features/files/api/files.api"
 import type { FileMetadataResponse, GetFilesParams } from "@/features/files/types/files"
 
@@ -15,32 +15,21 @@ export function useFiles(params?: GetFilesParams) {
     error: null,
   })
 
-  useEffect(() => {
-    let isActive = true
+  const fetchFiles = useCallback(async () => {
+    setState((prev) => ({ ...prev, isLoading: true, error: null }))
 
-    async function fetchFiles() {
-      try {
-        const response = await getFiles(params)
-        if (!isActive) {
-          return
-        }
-
-        setState({ files: response.items, isLoading: false, error: null })
-      } catch {
-        if (!isActive) {
-          return
-        }
-
-        setState({ files: [], isLoading: false, error: "Unable to load files" })
-      }
-    }
-
-    fetchFiles()
-
-    return () => {
-      isActive = false
+    try {
+      const response = await getFiles(params)
+      setState({ files: response.items, isLoading: false, error: null })
+    } catch {
+      setState({ files: [], isLoading: false, error: "Unable to load files" })
     }
   }, [params])
 
-  return state
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void fetchFiles()
+  }, [fetchFiles])
+
+  return { ...state, refresh: fetchFiles }
 }
