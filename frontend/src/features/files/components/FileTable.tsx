@@ -16,11 +16,99 @@ import {
 } from "@/components/ui/dropdown-menu"
 
 import { Download, File, MoreHorizontal, Trash2 } from "lucide-react"
+import { useEffect, useState } from "react"
 import { formatBytes, formatDate } from "@/lib/format"
-import { useFiles } from "@/features/files/hooks/use-files"
+import type { FileMetadataResponse } from "@/features/files/types/files"
+import { downloadFile } from "@/features/files/api/files.api"
+import { buildDecryptedDownload, decryptFileNameForListing } from "@/lib/crypto/file-encryption"
+import { useCrypto } from "@/features/crypto/context/crypto-context"
 
-export function FileTable() {
-  const { files, isLoading, error } = useFiles()
+interface FileTableProps {
+  files: FileMetadataResponse[]
+  isLoading: boolean
+  error: string | null
+}
+
+export function FileTable({ files, isLoading, error }: FileTableProps) {
+  const [downloadError, setDownloadError] = useState<string | null>(null)
+  const [downloadingId, setDownloadingId] = useState<string | null>(null)
+  const [decryptedNames, setDecryptedNames] = useState<Record<string, string>>({})
+  const { privateKey } = useCrypto()
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function decryptNames() {
+      if (!privateKey || files.length === 0) {
+        await Promise.resolve()
+        if (!cancelled) {
+          setDecryptedNames({})
+        }
+        return
+      }
+
+      try {
+        const entries = await Promise.all(
+          files.map(async (file) => {
+            const name = await decryptFileNameForListing(
+              file.encryptedFileName,
+              file.encryptedFileKey,
+              privateKey
+            )
+            return [file.fileId, name] as const
+          })
+        )
+
+        if (!cancelled) {
+          setDecryptedNames(Object.fromEntries(entries))
+        }
+      } catch {
+        if (!cancelled) {
+          setDecryptedNames({})
+        }
+      }
+    }
+
+    void decryptNames()
+
+    return () => {
+      cancelled = true
+    }
+  }, [files, privateKey])
+
+  const handleDownload = async (file: FileMetadataResponse) => {
+    if (!privateKey) {
+      setDownloadError("Crypto keys are not available. Please sign in again.")
+      return
+    }
+
+    setDownloadError(null)
+    setDownloadingId(file.fileId)
+
+    try {
+      const encryptedBlob = await downloadFile(file.fileId)
+      const { fileName, fileBytes } = await buildDecryptedDownload(
+        encryptedBlob,
+        file.encryptedFileName,
+        file.encryptedFileKey,
+        file.fileHash,
+        privateKey
+      )
+
+      const downloadBlob = new Blob([fileBytes], { type: "application/octet-stream" })
+      const url = URL.createObjectURL(downloadBlob)
+      const link = document.createElement("a")
+      link.href = url
+      link.download = fileName
+      link.rel = "noopener"
+      link.click()
+      URL.revokeObjectURL(url)
+    } catch {
+      setDownloadError("Unable to download file. Please try again.")
+    } finally {
+      setDownloadingId(null)
+    }
+  }
 
   if (isLoading) {
     return <div className="text-sm text-muted-foreground">Loading files...</div>
@@ -32,6 +120,9 @@ export function FileTable() {
 
   return (
     <div className="rounded-xl border bg-background">
+      {downloadError ? (
+        <div className="border-b px-4 py-3 text-xs text-destructive">{downloadError}</div>
+      ) : null}
       <Table>
         <TableHeader>
           <TableRow>
@@ -55,7 +146,9 @@ export function FileTable() {
               <TableCell className="align-middle">
                 <div className="flex items-center gap-2">
                   <File className="size-4 text-muted-foreground" />
-                  <span className="truncate leading-none">{file.encryptedFileName}</span>
+                  <span className="truncate leading-none">
+                    {decryptedNames[file.fileId] ?? "Decrypting..."}
+                  </span>
                 </div>
               </TableCell>
 
@@ -79,9 +172,12 @@ export function FileTable() {
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuItem>
+                    <DropdownMenuItem
+                      disabled={downloadingId === file.fileId}
+                      onClick={() => void handleDownload(file)}
+                    >
                       <Download className="mr-2 size-4" />
-                      Download
+                      {downloadingId === file.fileId ? "Decrypting..." : "Download"}
                     </DropdownMenuItem>
                     <DropdownMenuItem className="text-destructive focus:text-destructive">
                       <Trash2 className="mr-2 size-4" />
