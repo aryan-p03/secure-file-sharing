@@ -8,9 +8,13 @@ down: ## Stop and remove the containers
 	docker compose down
 
 .PHONY: restart
-restart: ## Restart the containers
+restart: ## Restart all containers
 	$(MAKE) down
 	$(MAKE) up
+
+.PHONY: restart-frontend
+restart-frontend: ## Restart the frontend container only
+	docker compose up --build -d --force-recreate frontend
 
 .PHONY: backend-logs
 backend-logs: ## Show logs from the backend container only
