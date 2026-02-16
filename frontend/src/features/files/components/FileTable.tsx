@@ -15,7 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
-import { Download, File, MoreHorizontal, Trash2 } from "lucide-react"
+import { Download, File, MoreHorizontal, Share2, Trash2 } from "lucide-react"
 import { useEffect, useState } from "react"
 import { formatBytes, formatDate } from "@/lib/format"
 import type { FileMetadataResponse } from "@/features/files/types/files"
@@ -27,9 +27,10 @@ interface FileTableProps {
   files: FileMetadataResponse[]
   isLoading: boolean
   error: string | null
+  onShare: (file: FileMetadataResponse) => void
 }
 
-export function FileTable({ files, isLoading, error }: FileTableProps) {
+export function FileTable({ files, isLoading, error, onShare }: FileTableProps) {
   const [downloadError, setDownloadError] = useState<string | null>(null)
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
   const [decryptedNames, setDecryptedNames] = useState<Record<string, string>>({})
@@ -178,6 +179,10 @@ export function FileTable({ files, isLoading, error }: FileTableProps) {
                     >
                       <Download className="mr-2 size-4" />
                       {downloadingId === file.fileId ? "Decrypting..." : "Download"}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => onShare(file)}>
+                      <Share2 className="mr-2 size-4" />
+                      Share
                     </DropdownMenuItem>
                     <DropdownMenuItem className="text-destructive focus:text-destructive">
                       <Trash2 className="mr-2 size-4" />
