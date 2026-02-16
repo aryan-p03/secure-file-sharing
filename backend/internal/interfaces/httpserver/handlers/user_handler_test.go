@@ -14,6 +14,7 @@ import (
 	domainmocks "secure-file-sharing/backend/internal/mocks/domain"
 	"testing"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/golang/mock/gomock"
 	. "github.com/smartystreets/goconvey/convey"
 )
@@ -25,6 +26,13 @@ var (
 			Username: testUsername,
 			Email:    testEmail,
 		},
+	}
+
+	testPublicKey = "test-public-key"
+
+	testUserPublicKeyResponse = &dto.UserPublicKeyResponse{
+		UserID:    testUserID.String(),
+		PublicKey: testPublicKey,
 	}
 )
 
@@ -124,6 +132,96 @@ func TestUserHandler_GetUsers(t *testing.T) {
 			mockLogger.EXPECT().Error("failed to retrieve users", gomock.Any())
 
 			handler.GetUsers(rec, req)
+			res := rec.Result()
+
+			Convey("Then the response status should be 500 Internal Server Error", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusInternalServerError)
+
+				expectedResponse := apierrors.NewInternalServerError()
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+	})
+}
+
+func TestUserHandler_GetUserPublicKey(t *testing.T) {
+	Convey("Given a UserHandler with mocked dependencies", t, func() {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		mockUserService := applicationmocks.NewMockUserService(ctrl)
+		mockLogger := domainmocks.NewMockLogger(ctrl)
+
+		handler := NewUserHandler(mockUserService, mockLogger)
+
+		Convey("When GetUserPublicKey is called with a valid user ID", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("userId", testUserID.String())
+			ctx := context.WithValue(context.Background(), chi.RouteCtxKey, routeCtx)
+
+			req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/users/"+testUserID.String()+"/public-key", nil)
+			rec := httptest.NewRecorder()
+
+			mockUserService.EXPECT().GetUserPublicKey(ctx, testUserID.String()).
+				Return(testUserPublicKeyResponse, nil)
+
+			handler.GetUserPublicKey(rec, req)
+			res := rec.Result()
+
+			Convey("Then it should return a successful response with the user's public key", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusOK)
+
+				var userPublicKeyResponse dto.UserPublicKeyResponse
+				err := json.NewDecoder(res.Body).Decode(&userPublicKeyResponse)
+				So(err, ShouldBeNil)
+
+				So(userPublicKeyResponse, ShouldResemble, *testUserPublicKeyResponse)
+			})
+		})
+
+		Convey("When GetUserPublicKey is called with an invalid user ID", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("userId", "invalid-uuid")
+			ctx := context.WithValue(context.Background(), chi.RouteCtxKey, routeCtx)
+
+			req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/users/invalid-uuid/public-key", nil)
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("invalid user id", gomock.Any())
+
+			handler.GetUserPublicKey(rec, req)
+			res := rec.Result()
+
+			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
+
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The provided user ID is not valid.", models.NewParamSource("userId"))
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When GetUserPublicKey is called and the userService.GetUserPublicKey returns an error", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("userId", testUserID.String())
+			ctx := context.WithValue(context.Background(), chi.RouteCtxKey, routeCtx)
+
+			req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/users/"+testUserID.String()+"/public-key", nil)
+			rec := httptest.NewRecorder()
+
+			mockUserService.EXPECT().GetUserPublicKey(ctx, testUserID.String()).
+				Return(nil, errors.New("database error"))
+
+			mockLogger.EXPECT().Error("failed to get user public key", gomock.Any())
+
+			handler.GetUserPublicKey(rec, req)
 			res := rec.Result()
 
 			Convey("Then the response status should be 500 Internal Server Error", func() {

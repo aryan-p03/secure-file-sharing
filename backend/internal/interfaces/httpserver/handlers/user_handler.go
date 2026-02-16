@@ -4,11 +4,14 @@ import (
 	"net/http"
 	"secure-file-sharing/backend/internal/application"
 	"secure-file-sharing/backend/internal/domain"
+	"secure-file-sharing/backend/internal/domain/domainerrors"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/dto"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/middleware"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/pagination"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/response"
 
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -59,4 +62,25 @@ func (h *UserHandler) GetUsers(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response.WriteJSONResponse(w, http.StatusOK, userSearchListResponse, h.logger)
+}
+
+// GetUserPublicKey handles the HTTP request to retrieve a user's public key
+func (h *UserHandler) GetUserPublicKey(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	userID, err := uuid.Parse(chi.URLParam(r, "userId"))
+	if err != nil {
+		h.logger.Error("invalid user id", zap.Error(err))
+		response.WriteErrorResponse(w, domainerrors.ErrUserIDInvalid, h.logger)
+		return
+	}
+
+	userPublicKey, err := h.userService.GetUserPublicKey(ctx, userID.String())
+	if err != nil {
+		h.logger.Error("failed to get user public key", zap.Error(err))
+		response.WriteErrorResponse(w, err, h.logger)
+		return
+	}
+
+	response.WriteJSONResponse(w, http.StatusOK, userPublicKey, h.logger)
 }
