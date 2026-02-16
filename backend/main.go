@@ -115,13 +115,14 @@ func main() {
 	tokenService := application.NewTokenService(tokenGenerator)
 
 	userService := application.NewUserService(userRepository, hasher)
+	userHandler := handlers.NewUserHandler(userService, logger)
 	authHandler := handlers.NewAuthHandler(userService, tokenService, logger)
 
 	fileService := application.NewFileService(fileRepository, userRepository, userFileRepository, fileAuditLogRepository, minioClient, cfg.MinioConfig.Buckets["files"])
 	fileHandler := handlers.NewFileHandler(fileService, logger)
 
 	// Initialize HTTP server
-	r := httpserver.SetupRouter(logger, tokenGenerator, healthHandler, authHandler, fileHandler)
+	r := httpserver.SetupRouter(logger, tokenGenerator, healthHandler, userHandler, authHandler, fileHandler)
 
 	// Create the HTTP server
 	server := &http.Server{

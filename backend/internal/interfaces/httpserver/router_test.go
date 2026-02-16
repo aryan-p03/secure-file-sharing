@@ -9,7 +9,7 @@ import (
 
 func TestSetupRouter(t *testing.T) {
 	Convey("Given a router from SetupRouter", t, func() {
-		router := SetupRouter(nil, nil, nil, nil, nil)
+		router := SetupRouter(nil, nil, nil, nil, nil, nil)
 		routerCtx := chi.NewRouteContext()
 
 		Convey("Then the following routes should be defined", func() {
@@ -25,6 +25,7 @@ func TestSetupRouter(t *testing.T) {
 				{"POST", "/api/v1/auth/refresh"},
 				{"POST", "/api/v1/auth/logout"},
 				{"GET", "/api/v1/auth/me"},
+				{"GET", "/api/v1/users"},
 				{"GET", "/api/v1/files"},
 				{"POST", "/api/v1/files"},
 				{"GET", "/api/v1/files/{fileId}"},
