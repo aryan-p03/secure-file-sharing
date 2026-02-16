@@ -38,6 +38,8 @@ var (
 	ErrCannotShareFileWithSelf   = errors.New("cannot share file with yourself")
 	ErrFileAlreadySharedWithUser = errors.New("file already shared with user")
 
+	ErrUsersNotFound = errors.New("no users found matching the search criteria")
+
 	// Errors for internal use (no descriptions or API exposure)
 	ErrUserFileNotFound = errors.New("user file record not found")
 )
@@ -77,6 +79,8 @@ var errorDescriptions = map[error]string{
 	ErrFileIDInvalid:             "The provided file Id is not valid.",
 	ErrCannotShareFileWithSelf:   "You cannot share a file with yourself.",
 	ErrFileAlreadySharedWithUser: "This file has already been shared with the specified user.",
+
+	ErrUsersNotFound: "No users were found matching the search criteria.",
 }
 
 // GetErrorDescription returns a human-readable description for a given error
