@@ -37,6 +37,7 @@ func SetupRouter(logger domain.Logger, tokenGenerator domain.TokenGenerator, hea
 				r.Use(middleware.RequireAuth(logger, tokenGenerator))
 
 				r.Get("/", userHandler.GetUsers)
+				r.Get("/{userId}/public-key", userHandler.GetUserPublicKey)
 			})
 
 			// Files

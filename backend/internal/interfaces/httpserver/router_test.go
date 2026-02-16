@@ -26,6 +26,7 @@ func TestSetupRouter(t *testing.T) {
 				{"POST", "/api/v1/auth/logout"},
 				{"GET", "/api/v1/auth/me"},
 				{"GET", "/api/v1/users"},
+				{"GET", "/api/v1/users/{userId}/public-key"},
 				{"GET", "/api/v1/files"},
 				{"POST", "/api/v1/files"},
 				{"GET", "/api/v1/files/{fileId}"},
