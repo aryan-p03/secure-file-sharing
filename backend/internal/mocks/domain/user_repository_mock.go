@@ -8,6 +8,7 @@ import (
 	context "context"
 	reflect "reflect"
 	models "secure-file-sharing/backend/internal/domain/models"
+	dto "secure-file-sharing/backend/internal/interfaces/httpserver/dto"
 
 	gomock "github.com/golang/mock/gomock"
 )
@@ -107,4 +108,20 @@ func (m *MockUserRepository) GetUserByUsername(ctx context.Context, username str
 func (mr *MockUserRepositoryMockRecorder) GetUserByUsername(ctx, username interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserByUsername", reflect.TypeOf((*MockUserRepository)(nil).GetUserByUsername), ctx, username)
+}
+
+// SearchUsers mocks base method.
+func (m *MockUserRepository) SearchUsers(ctx context.Context, id, search string, limit, offset int) ([]*dto.UserSearchResponse, int, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SearchUsers", ctx, id, search, limit, offset)
+	ret0, _ := ret[0].([]*dto.UserSearchResponse)
+	ret1, _ := ret[1].(int)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// SearchUsers indicates an expected call of SearchUsers.
+func (mr *MockUserRepositoryMockRecorder) SearchUsers(ctx, id, search, limit, offset interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SearchUsers", reflect.TypeOf((*MockUserRepository)(nil).SearchUsers), ctx, id, search, limit, offset)
 }

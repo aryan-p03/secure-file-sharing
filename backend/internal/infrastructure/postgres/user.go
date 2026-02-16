@@ -4,6 +4,7 @@ import (
 	"context"
 	"secure-file-sharing/backend/internal/domain/domainerrors"
 	"secure-file-sharing/backend/internal/domain/models"
+	"secure-file-sharing/backend/internal/interfaces/httpserver/dto"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -110,4 +111,48 @@ func (r *userRepository) GetUserByUsername(ctx context.Context, username string)
 	}
 
 	return user, nil
+}
+
+// SearchUsers retrieves a list of users where the username or email matches the search term.
+// It excludes the user with the specified ID.
+func (r *userRepository) SearchUsers(ctx context.Context, id, search string, limit, offset int) ([]*dto.UserSearchResponse, int, error) {
+	query := `
+		SELECT
+			id,
+			username,
+			email,
+			COUNT(*) OVER() AS total_count
+		FROM users
+		WHERE id != $1
+			AND (
+				username ILIKE '%' || $2 || '%'
+				OR email ILIKE '%' || $2 || '%'
+			)
+		ORDER BY username
+		LIMIT $3 OFFSET $4;
+	`
+
+	rows, err := r.db.pool.Query(ctx, query, id, search, limit, offset)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+
+	users := []*dto.UserSearchResponse{}
+	var totalCount int
+	for rows.Next() {
+		user := &dto.UserSearchResponse{}
+		err := rows.Scan(
+			&user.UserID,
+			&user.Username,
+			&user.Email,
+			&totalCount,
+		)
+		if err != nil {
+			return nil, 0, err
+		}
+		users = append(users, user)
+	}
+
+	return users, totalCount, nil
 }
