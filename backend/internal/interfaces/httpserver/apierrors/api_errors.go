@@ -95,6 +95,10 @@ func GetAPIErrorFromDomainError(err error) *models.APIError {
 		return models.NewAPIError(models.CodeConflict, domainerrors.GetErrorDescription(err), models.NewFieldSource("recipientUserId"))
 	case domainerrors.ErrUsersNotFound:
 		return models.NewAPIError(models.CodeNotFound, domainerrors.GetErrorDescription(err), nil)
+	case domainerrors.ErrUserIDNotFound:
+		return models.NewAPIError(models.CodeNotFound, domainerrors.GetErrorDescription(err), models.NewParamSource("userId"))
+	case domainerrors.ErrUserIDInvalid:
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewParamSource("userId"))
 	default:
 		return NewInternalServerError()
 	}
