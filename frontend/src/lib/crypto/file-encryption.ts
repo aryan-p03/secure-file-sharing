@@ -119,3 +119,13 @@ export async function buildEncryptedUploadRequest(
     fileHash,
   }
 }
+
+export async function rewrapFileKeyForRecipient(
+  encryptedFileKey: string,
+  senderPrivateKey: CryptoKey,
+  recipientPublicKey: CryptoKey
+) {
+  const rawKey = await decryptRsaOaep(senderPrivateKey, base64ToBytes(encryptedFileKey))
+  const rewrappedKey = await encryptRsaOaep(recipientPublicKey, rawKey)
+  return bytesToBase64(rewrappedKey)
+}
