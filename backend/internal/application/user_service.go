@@ -19,6 +19,7 @@ type UserService interface {
 	RegisterUser(ctx context.Context, username, email, plaintextPassword, publicKey, encryptedPrivateKey, privateKeySalt, privateKeyIV string) (*models.User, error)
 	LoginUser(ctx context.Context, username, plaintextPassword string) (*models.User, error)
 	GetUsers(ctx context.Context, userID, search string, limit, offset int) ([]*dto.UserSearchResponse, int, error)
+	GetUserPublicKey(ctx context.Context, userID string) (*dto.UserPublicKeyResponse, error)
 }
 
 // userService provides user related operations
@@ -138,4 +139,17 @@ func (s *userService) GetUsers(ctx context.Context, userID, search string, limit
 	}
 
 	return users, totalCount, nil
+}
+
+// GetUserPublicKey retrieves the public key of a user by their ID
+func (s *userService) GetUserPublicKey(ctx context.Context, userID string) (*dto.UserPublicKeyResponse, error) {
+	user, err := s.userRepo.GetUserPublicKey(ctx, userID)
+	if err != nil {
+		if err == domainerrors.ErrUserIDNotFound {
+			return nil, err
+		}
+		return nil, fmt.Errorf("failed to get user public key: %w", err)
+	}
+
+	return user, nil
 }

@@ -366,3 +366,56 @@ func TestUserService_GetUsers(t *testing.T) {
 		})
 	})
 }
+
+func TestUserService_GetUserPublicKey(t *testing.T) {
+	Convey("Given a UserService with mocked dependencies", t, func() {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		ctx := context.Background()
+
+		mockUserRepo := domainmocks.NewMockUserRepository(ctrl)
+		mockHasher := domainmocks.NewMockHasher(ctrl)
+
+		userService := NewUserService(mockUserRepo, mockHasher)
+
+		Convey("When retrieving a user's public key with a valid user ID", func() {
+			examplePublicKeyResponse := &dto.UserPublicKeyResponse{
+				UserID:    exampleUserID.String(),
+				PublicKey: examplePublicKey,
+			}
+			mockUserRepo.EXPECT().GetUserPublicKey(ctx, exampleUserID.String()).Return(examplePublicKeyResponse, nil)
+
+			publicKeyResponse, err := userService.GetUserPublicKey(ctx, exampleUserID.String())
+
+			Convey("Then the public key should be returned successfully", func() {
+				So(err, ShouldBeNil)
+				So(publicKeyResponse, ShouldResemble, examplePublicKeyResponse)
+			})
+		})
+
+		Convey("When the userID does not exist", func() {
+			mockUserRepo.EXPECT().GetUserPublicKey(ctx, exampleUserID.String()).Return(nil, domainerrors.ErrUserIDNotFound)
+
+			publicKeyResponse, err := userService.GetUserPublicKey(ctx, exampleUserID.String())
+
+			Convey("Then the correct error should be returned", func() {
+				So(err, ShouldNotBeNil)
+				So(err, ShouldEqual, domainerrors.ErrUserIDNotFound)
+				So(publicKeyResponse, ShouldBeNil)
+			})
+		})
+
+		Convey("When the user repository fails to get the user's public key", func() {
+			mockUserRepo.EXPECT().GetUserPublicKey(ctx, exampleUserID.String()).Return(nil, errors.New("database error"))
+
+			publicKeyResponse, err := userService.GetUserPublicKey(ctx, exampleUserID.String())
+
+			Convey("Then an error should be returned", func() {
+				So(err, ShouldNotBeNil)
+				So(err.Error(), ShouldContainSubstring, "database error")
+				So(publicKeyResponse, ShouldBeNil)
+			})
+		})
+	})
+}

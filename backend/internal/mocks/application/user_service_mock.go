@@ -36,6 +36,21 @@ func (m *MockUserService) EXPECT() *MockUserServiceMockRecorder {
 	return m.recorder
 }
 
+// GetUserPublicKey mocks base method.
+func (m *MockUserService) GetUserPublicKey(ctx context.Context, userID string) (*dto.UserPublicKeyResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetUserPublicKey", ctx, userID)
+	ret0, _ := ret[0].(*dto.UserPublicKeyResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetUserPublicKey indicates an expected call of GetUserPublicKey.
+func (mr *MockUserServiceMockRecorder) GetUserPublicKey(ctx, userID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserPublicKey", reflect.TypeOf((*MockUserService)(nil).GetUserPublicKey), ctx, userID)
+}
+
 // GetUsers mocks base method.
 func (m *MockUserService) GetUsers(ctx context.Context, userID, search string, limit, offset int) ([]*dto.UserSearchResponse, int, error) {
 	m.ctrl.T.Helper()
