@@ -8,6 +8,7 @@ import (
 
 	"secure-file-sharing/backend/internal/domain/domainerrors"
 	"secure-file-sharing/backend/internal/domain/models"
+	"secure-file-sharing/backend/internal/interfaces/httpserver/dto"
 	domainmocks "secure-file-sharing/backend/internal/mocks/domain"
 
 	"github.com/golang/mock/gomock"
@@ -16,6 +17,7 @@ import (
 )
 
 var (
+	exampleUserID              = uuid.New()
 	exampleUsername            = "testuser"
 	exampleEmail               = "testuser@example.com"
 	examplePassword            = "StrongP@ssw0rd!"
@@ -28,7 +30,7 @@ var (
 	now = time.Now()
 
 	exampleUser = &models.User{
-		ID:                  uuid.New(),
+		ID:                  exampleUserID,
 		Username:            exampleUsername,
 		Email:               exampleEmail,
 		PasswordHash:        exampleHashedPassword,
@@ -301,6 +303,65 @@ func TestUserService_LoginUser(t *testing.T) {
 				So(err, ShouldNotBeNil)
 				So(err.Error(), ShouldContainSubstring, "something went wrong")
 				So(user, ShouldBeNil)
+			})
+		})
+	})
+}
+
+func TestUserService_GetUsers(t *testing.T) {
+	Convey("Given a UserService with mocked dependencies", t, func() {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		ctx := context.Background()
+
+		mockUserRepo := domainmocks.NewMockUserRepository(ctrl)
+		mockHasher := domainmocks.NewMockHasher(ctrl)
+
+		userService := NewUserService(mockUserRepo, mockHasher)
+
+		Convey("When searching for users with valid criteria", func() {
+			exampleUserSearchResponse := []*dto.UserSearchResponse{
+				{
+					UserID:   exampleUserID.String(),
+					Username: exampleUsername,
+					Email:    exampleEmail,
+				},
+			}
+			mockUserRepo.EXPECT().SearchUsers(ctx, exampleUserID.String(), "user", 10, 0).Return(exampleUserSearchResponse, 1, nil)
+
+			users, totalCount, err := userService.GetUsers(ctx, exampleUserID.String(), "user", 10, 0)
+
+			Convey("Then the users should be returned successfully", func() {
+				So(err, ShouldBeNil)
+				So(users, ShouldResemble, exampleUserSearchResponse)
+				So(totalCount, ShouldEqual, 1)
+			})
+		})
+
+		Convey("When the user repository fails to search users", func() {
+			mockUserRepo.EXPECT().SearchUsers(ctx, exampleUserID.String(), "user", 10, 0).Return(nil, 0, errors.New("database error"))
+
+			users, totalCount, err := userService.GetUsers(ctx, exampleUserID.String(), "user", 10, 0)
+
+			Convey("Then an error should be returned", func() {
+				So(err, ShouldNotBeNil)
+				So(err.Error(), ShouldContainSubstring, "database error")
+				So(users, ShouldBeNil)
+				So(totalCount, ShouldEqual, 0)
+			})
+		})
+
+		Convey("When no users are found matching the search criteria", func() {
+			mockUserRepo.EXPECT().SearchUsers(ctx, exampleUserID.String(), "nonexistent", 10, 0).Return(nil, 0, nil)
+
+			users, totalCount, err := userService.GetUsers(ctx, exampleUserID.String(), "nonexistent", 10, 0)
+
+			Convey("Then the correct error should be returned", func() {
+				So(err, ShouldNotBeNil)
+				So(err, ShouldEqual, domainerrors.ErrUsersNotFound)
+				So(users, ShouldResemble, []*dto.UserSearchResponse{})
+				So(totalCount, ShouldEqual, 0)
 			})
 		})
 	})

@@ -8,6 +8,7 @@ import (
 	context "context"
 	reflect "reflect"
 	models "secure-file-sharing/backend/internal/domain/models"
+	dto "secure-file-sharing/backend/internal/interfaces/httpserver/dto"
 
 	gomock "github.com/golang/mock/gomock"
 )
@@ -33,6 +34,22 @@ func NewMockUserService(ctrl *gomock.Controller) *MockUserService {
 // EXPECT returns an object that allows the caller to indicate expected use.
 func (m *MockUserService) EXPECT() *MockUserServiceMockRecorder {
 	return m.recorder
+}
+
+// GetUsers mocks base method.
+func (m *MockUserService) GetUsers(ctx context.Context, userID, search string, limit, offset int) ([]*dto.UserSearchResponse, int, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetUsers", ctx, userID, search, limit, offset)
+	ret0, _ := ret[0].([]*dto.UserSearchResponse)
+	ret1, _ := ret[1].(int)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// GetUsers indicates an expected call of GetUsers.
+func (mr *MockUserServiceMockRecorder) GetUsers(ctx, userID, search, limit, offset interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUsers", reflect.TypeOf((*MockUserService)(nil).GetUsers), ctx, userID, search, limit, offset)
 }
 
 // LoginUser mocks base method.
