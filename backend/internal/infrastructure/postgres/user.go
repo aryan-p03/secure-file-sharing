@@ -156,3 +156,27 @@ func (r *userRepository) SearchUsers(ctx context.Context, id, search string, lim
 
 	return users, totalCount, nil
 }
+
+func (r *userRepository) GetUserPublicKey(ctx context.Context, userID string) (*dto.UserPublicKeyResponse, error) {
+	query := `
+		SELECT
+			id,
+			public_key
+		FROM users
+		WHERE id = $1;
+	`
+
+	userPublicKey := &dto.UserPublicKeyResponse{}
+	err := r.db.pool.QueryRow(ctx, query, userID).Scan(
+		&userPublicKey.UserID,
+		&userPublicKey.PublicKey,
+	)
+	if err != nil {
+		if err == pgx.ErrNoRows {
+			return nil, domainerrors.ErrUserIDNotFound
+		}
+		return nil, err
+	}
+
+	return userPublicKey, nil
+}

@@ -15,4 +15,5 @@ type UserRepository interface {
 	CreateUser(ctx context.Context, user *models.User) error
 	GetUserByUsername(ctx context.Context, username string) (*models.User, error)
 	SearchUsers(ctx context.Context, id, search string, limit, offset int) ([]*dto.UserSearchResponse, int, error)
+	GetUserPublicKey(ctx context.Context, userID string) (*dto.UserPublicKeyResponse, error)
 }
