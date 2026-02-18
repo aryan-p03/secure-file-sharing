@@ -9,6 +9,7 @@ var (
 
 	ErrInvalidPageParam     = errors.New("invalid page parameter")
 	ErrInvalidPageSizeParam = errors.New("invalid page size parameter")
+	ErrInvalidScopeParam    = errors.New("invalid scope parameter")
 
 	ErrUsernameAlreadyExists = errors.New("username already exists")
 	ErrUsernameNotFound      = errors.New("username not found")
@@ -53,6 +54,7 @@ var errorDescriptions = map[error]string{
 
 	ErrInvalidPageParam:     "The 'page' parameter must be a positive integer.",
 	ErrInvalidPageSizeParam: "The 'pageSize' parameter must be a positive integer within the allowed range.",
+	ErrInvalidScopeParam:    "The 'scope' parameter is invalid. Allowed values are 'owned' and 'shared_with_me'.",
 
 	ErrUsernameAlreadyExists: "The username is already taken.",
 	ErrUsernameNotFound:      "The username does not exist.",

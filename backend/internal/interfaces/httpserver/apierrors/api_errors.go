@@ -49,6 +49,8 @@ func GetAPIErrorFromDomainError(err error) *models.APIError {
 		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewParamSource("page"))
 	case domainerrors.ErrInvalidPageSizeParam:
 		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewParamSource("pageSize"))
+	case domainerrors.ErrInvalidScopeParam:
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewParamSource("scope"))
 	case domainerrors.ErrUsernameAlreadyExists:
 		return models.NewAPIError(models.CodeConflict, domainerrors.GetErrorDescription(err), models.NewFieldSource("username"))
 	case domainerrors.ErrUsernameNotFound:
