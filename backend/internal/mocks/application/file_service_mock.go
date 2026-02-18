@@ -9,6 +9,7 @@ import (
 	io "io"
 	reflect "reflect"
 	dto "secure-file-sharing/backend/internal/application/dto"
+	models "secure-file-sharing/backend/internal/domain/models"
 
 	gomock "github.com/golang/mock/gomock"
 	uuid "github.com/google/uuid"
@@ -70,9 +71,9 @@ func (mr *MockFileServiceMockRecorder) GetFile(ctx, userID, fileID interface{}) 
 }
 
 // GetFiles mocks base method.
-func (m *MockFileService) GetFiles(ctx context.Context, userID uuid.UUID, limit, offset int) ([]*dto.FileWithKey, int, error) {
+func (m *MockFileService) GetFiles(ctx context.Context, userID uuid.UUID, scope models.FileScope, limit, offset int) ([]*dto.FileWithKey, int, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetFiles", ctx, userID, limit, offset)
+	ret := m.ctrl.Call(m, "GetFiles", ctx, userID, scope, limit, offset)
 	ret0, _ := ret[0].([]*dto.FileWithKey)
 	ret1, _ := ret[1].(int)
 	ret2, _ := ret[2].(error)
@@ -80,9 +81,9 @@ func (m *MockFileService) GetFiles(ctx context.Context, userID uuid.UUID, limit,
 }
 
 // GetFiles indicates an expected call of GetFiles.
-func (mr *MockFileServiceMockRecorder) GetFiles(ctx, userID, limit, offset interface{}) *gomock.Call {
+func (mr *MockFileServiceMockRecorder) GetFiles(ctx, userID, scope, limit, offset interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFiles", reflect.TypeOf((*MockFileService)(nil).GetFiles), ctx, userID, limit, offset)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFiles", reflect.TypeOf((*MockFileService)(nil).GetFiles), ctx, userID, scope, limit, offset)
 }
 
 // ShareFile mocks base method.

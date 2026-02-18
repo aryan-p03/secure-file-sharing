@@ -352,11 +352,11 @@ func TestFileService_GetFiles(t *testing.T) {
 
 		Convey("When GetFiles is called with valid parameters", func() {
 			mockUserFileRepo.EXPECT().
-				GetFilesWithKeysForUser(ctx, testUserID.String(), 10, 0).
+				GetFilesWithKeysForUser(ctx, testUserID.String(), models.FileScopeOwned, 10, 0).
 				Return([]*models.File{testFile}, []string{testEncryptedFileKey}, []time.Time{testUserFile.SharedAt}, 1, nil)
 
 			Convey("Then the list of file metadata and encrypted file keys are retrieved successfully", func() {
-				filesWithKeys, totalCount, err := fileService.GetFiles(ctx, testUserID, 10, 0)
+				filesWithKeys, totalCount, err := fileService.GetFiles(ctx, testUserID, models.FileScopeOwned, 10, 0)
 				So(err, ShouldBeNil)
 				So(totalCount, ShouldEqual, 1)
 				So(filesWithKeys, ShouldHaveLength, 1)
@@ -368,11 +368,11 @@ func TestFileService_GetFiles(t *testing.T) {
 
 		Convey("When GetFiles fails to get the user files", func() {
 			mockUserFileRepo.EXPECT().
-				GetFilesWithKeysForUser(ctx, testUserID.String(), 10, 0).
+				GetFilesWithKeysForUser(ctx, testUserID.String(), models.FileScopeOwned, 10, 0).
 				Return(nil, nil, nil, 0, errExample)
 
 			Convey("Then an error is returned", func() {
-				_, _, err := fileService.GetFiles(ctx, testUserID, 10, 0)
+				_, _, err := fileService.GetFiles(ctx, testUserID, models.FileScopeOwned, 10, 0)
 				So(err.Error(), ShouldContainSubstring, errExample.Error())
 			})
 		})

@@ -19,7 +19,7 @@ type FileService interface {
 	UploadFile(ctx context.Context, userID uuid.UUID, encryptedFileName, encryptedFileKey, fileHash string, fileSize int64, reader io.Reader) error
 	DownloadFile(ctx context.Context, userID, fileID uuid.UUID) (string, int64, io.ReadCloser, error)
 	GetFile(ctx context.Context, userID, fileID uuid.UUID) (*dto.FileWithKey, error)
-	GetFiles(ctx context.Context, userID uuid.UUID, limit, offset int) ([]*dto.FileWithKey, int, error)
+	GetFiles(ctx context.Context, userID uuid.UUID, scope models.FileScope, limit, offset int) ([]*dto.FileWithKey, int, error)
 	ShareFile(ctx context.Context, userID, fileID, recipientUserID uuid.UUID, encryptedFileKey string) error
 }
 
@@ -148,9 +148,10 @@ func (s *fileService) GetFile(ctx context.Context, userID, fileID uuid.UUID) (*d
 	}, nil
 }
 
-// GetFiles retrieves a list of files' metadata and their encrypted file keys for a user
-func (s *fileService) GetFiles(ctx context.Context, userID uuid.UUID, limit, offset int) ([]*dto.FileWithKey, int, error) {
-	files, encryptedFileKeys, sharedAts, totalCount, err := s.userFileRepo.GetFilesWithKeysForUser(ctx, userID.String(), limit, offset)
+// GetFiles retrieves a list of files' metadata and their encrypted file keys for a user.
+// The scope parameter determines whether to retrieve files owned by the user or files shared with the user.
+func (s *fileService) GetFiles(ctx context.Context, userID uuid.UUID, scope models.FileScope, limit, offset int) ([]*dto.FileWithKey, int, error) {
+	files, encryptedFileKeys, sharedAts, totalCount, err := s.userFileRepo.GetFilesWithKeysForUser(ctx, userID.String(), scope, limit, offset)
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to get user files with keys: %w", err)
 	}
