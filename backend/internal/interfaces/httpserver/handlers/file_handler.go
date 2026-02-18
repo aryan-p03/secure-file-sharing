@@ -8,6 +8,7 @@ import (
 	"secure-file-sharing/backend/internal/application"
 	"secure-file-sharing/backend/internal/domain"
 	"secure-file-sharing/backend/internal/domain/domainerrors"
+	"secure-file-sharing/backend/internal/domain/models"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/dto"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/middleware"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/pagination"
@@ -189,6 +190,16 @@ func (h *FileHandler) GetFiles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	scopeParam := models.FileScope(r.URL.Query().Get("scope"))
+	if scopeParam == "" {
+		scopeParam = models.FileScopeOwned
+	}
+	if !scopeParam.IsValid() {
+		h.logger.Error("invalid scope parameter", zap.String("scope", scopeParam.String()))
+		response.WriteErrorResponse(w, domainerrors.ErrInvalidScopeParam, h.logger)
+		return
+	}
+
 	paginationParams, err := pagination.GetParamsFromRequest(r)
 	if err != nil {
 		h.logger.Error("invalid pagination parameters", zap.Error(err))
@@ -196,7 +207,7 @@ func (h *FileHandler) GetFiles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	filesWithKeys, totalCount, err := h.fileService.GetFiles(ctx, claims.UserID, paginationParams.PageSize, paginationParams.Offset())
+	filesWithKeys, totalCount, err := h.fileService.GetFiles(ctx, claims.UserID, scopeParam, paginationParams.PageSize, paginationParams.Offset())
 	if err != nil {
 		h.logger.Error("failed to get files", zap.Error(err))
 		response.WriteErrorResponse(w, err, h.logger)
