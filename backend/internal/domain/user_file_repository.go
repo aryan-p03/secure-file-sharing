@@ -12,5 +12,5 @@ type UserFileRepository interface {
 	CreateUserFile(ctx context.Context, userFile *models.UserFile) error
 	CheckUserFileExists(ctx context.Context, userID, fileID string) (bool, error)
 	GetFileWithKeyForUser(ctx context.Context, userID, fileID string) (*models.File, string, time.Time, error)
-	GetFilesWithKeysForUser(ctx context.Context, userID string, limit, offset int) ([]*models.File, []string, []time.Time, int, error)
+	GetFilesWithKeysForUser(ctx context.Context, userID string, scope models.FileScope, limit, offset int) ([]*models.File, []string, []time.Time, int, error)
 }

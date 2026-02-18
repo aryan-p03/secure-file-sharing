@@ -83,9 +83,9 @@ func (mr *MockUserFileRepositoryMockRecorder) GetFileWithKeyForUser(ctx, userID,
 }
 
 // GetFilesWithKeysForUser mocks base method.
-func (m *MockUserFileRepository) GetFilesWithKeysForUser(ctx context.Context, userID string, limit, offset int) ([]*models.File, []string, []time.Time, int, error) {
+func (m *MockUserFileRepository) GetFilesWithKeysForUser(ctx context.Context, userID string, scope models.FileScope, limit, offset int) ([]*models.File, []string, []time.Time, int, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetFilesWithKeysForUser", ctx, userID, limit, offset)
+	ret := m.ctrl.Call(m, "GetFilesWithKeysForUser", ctx, userID, scope, limit, offset)
 	ret0, _ := ret[0].([]*models.File)
 	ret1, _ := ret[1].([]string)
 	ret2, _ := ret[2].([]time.Time)
@@ -95,7 +95,7 @@ func (m *MockUserFileRepository) GetFilesWithKeysForUser(ctx context.Context, us
 }
 
 // GetFilesWithKeysForUser indicates an expected call of GetFilesWithKeysForUser.
-func (mr *MockUserFileRepositoryMockRecorder) GetFilesWithKeysForUser(ctx, userID, limit, offset interface{}) *gomock.Call {
+func (mr *MockUserFileRepositoryMockRecorder) GetFilesWithKeysForUser(ctx, userID, scope, limit, offset interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFilesWithKeysForUser", reflect.TypeOf((*MockUserFileRepository)(nil).GetFilesWithKeysForUser), ctx, userID, limit, offset)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFilesWithKeysForUser", reflect.TypeOf((*MockUserFileRepository)(nil).GetFilesWithKeysForUser), ctx, userID, scope, limit, offset)
 }
