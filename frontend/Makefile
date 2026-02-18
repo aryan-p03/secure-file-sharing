@@ -4,7 +4,7 @@ dev: ## Starts the development server
 
 .PHONY: audit
 audit: ## Runs checks for security vulnerabilities on dependencies (including transient ones)
-	npm audit --audit-level=moderate
+	npm run audit
 
 .PHONY: lint
 lint: ## Runs ESlint on the codebase
