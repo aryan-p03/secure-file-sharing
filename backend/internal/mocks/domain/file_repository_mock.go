@@ -94,3 +94,18 @@ func (mr *MockFileRepositoryMockRecorder) GetEncryptedFileNameAndSizeByID(ctx, f
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetEncryptedFileNameAndSizeByID", reflect.TypeOf((*MockFileRepository)(nil).GetEncryptedFileNameAndSizeByID), ctx, fileID)
 }
+
+// RestoreFile mocks base method.
+func (m *MockFileRepository) RestoreFile(ctx context.Context, fileID string) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RestoreFile", ctx, fileID)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// RestoreFile indicates an expected call of RestoreFile.
+func (mr *MockFileRepositoryMockRecorder) RestoreFile(ctx, fileID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RestoreFile", reflect.TypeOf((*MockFileRepository)(nil).RestoreFile), ctx, fileID)
+}

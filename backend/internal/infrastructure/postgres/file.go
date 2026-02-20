@@ -100,3 +100,22 @@ func (r *fileRepository) DeleteFile(ctx context.Context, fileID string) (bool, e
 
 	return result.RowsAffected() > 0, nil
 }
+
+// RestoreFile unmarks a file as deleted in the database.
+// This only unmarks the file as deleted, it does not restore the file in storage.
+// If the file is not marked as deleted, it returns false without error.
+func (r *fileRepository) RestoreFile(ctx context.Context, fileID string) (bool, error) {
+	query := `
+		UPDATE files
+		SET deleted = FALSE, updated_at = NOW(), deleted_at = NULL
+		WHERE id = $1
+		AND deleted = TRUE;
+	`
+
+	result, err := r.db.pool.Exec(ctx, query, fileID)
+	if err != nil {
+		return false, err
+	}
+
+	return result.RowsAffected() > 0, nil
+}

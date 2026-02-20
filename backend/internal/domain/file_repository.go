@@ -12,4 +12,5 @@ type FileRepository interface {
 	GetEncryptedFileNameAndSizeByID(ctx context.Context, fileID string) (string, int64, error)
 	CheckUserOwnsFile(ctx context.Context, userID, fileID string) (bool, error)
 	DeleteFile(ctx context.Context, fileID string) (bool, error)
+	RestoreFile(ctx context.Context, fileID string) (bool, error)
 }
