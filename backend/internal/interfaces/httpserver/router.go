@@ -52,6 +52,7 @@ func SetupRouter(logger domain.Logger, tokenGenerator domain.TokenGenerator, hea
 					r.Delete("/", fileHandler.DeleteFile)
 
 					r.Get("/content", fileHandler.DownloadFile)
+					r.Post("/restore", fileHandler.RestoreFile)
 
 					r.Route("/shares", func(r chi.Router) {
 						r.Post("/", fileHandler.ShareFile)
