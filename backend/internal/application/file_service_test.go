@@ -573,3 +573,111 @@ func TestFileService_ShareFile(t *testing.T) {
 		})
 	})
 }
+
+func TestFileService_DeleteFile(t *testing.T) {
+	Convey("Given a FileService with mocked dependencies", t, func() {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		ctx := context.Background()
+
+		mockFileRepo := domainmocks.NewMockFileRepository(ctrl)
+		mockUserRepo := domainmocks.NewMockUserRepository(ctrl)
+		mockUserFileRepo := domainmocks.NewMockUserFileRepository(ctrl)
+		mockFileAuditLogRepo := domainmocks.NewMockFileAuditLogRepository(ctrl)
+		mockFileStorage := domainmocks.NewMockFileStorage(ctrl)
+
+		fileService := NewFileService(mockFileRepo, mockUserRepo, mockUserFileRepo, mockFileAuditLogRepo, mockFileStorage, testFilesBucketName)
+
+		Convey("When DeleteFile is called with valid parameters", func() {
+			mockFileRepo.EXPECT().
+				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
+				Return(true, nil)
+
+			mockFileRepo.EXPECT().
+				DeleteFile(ctx, testFileID.String()).
+				Return(true, nil)
+
+			mockFileAuditLogRepo.EXPECT().
+				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.FileAuditLog{})).
+				Return(nil)
+
+			Convey("Then the file is marked as deleted successfully", func() {
+				err := fileService.DeleteFile(ctx, testUserID, testFileID)
+				So(err, ShouldBeNil)
+			})
+		})
+
+		Convey("When DeleteFile is called on a file that has already been deleted", func() {
+			mockFileRepo.EXPECT().
+				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
+				Return(true, nil)
+
+			mockFileRepo.EXPECT().
+				DeleteFile(ctx, testFileID.String()).
+				Return(false, nil)
+
+			Convey("Then no error is returned and no audit log event is created", func() {
+				err := fileService.DeleteFile(ctx, testUserID, testFileID)
+				So(err, ShouldBeNil)
+			})
+		})
+
+		Convey("When DeleteFile is called and CheckUserOwnsFile fails", func() {
+			mockFileRepo.EXPECT().
+				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
+				Return(false, errExample)
+
+			Convey("Then an error is returned", func() {
+				err := fileService.DeleteFile(ctx, testUserID, testFileID)
+				So(err.Error(), ShouldContainSubstring, errExample.Error())
+			})
+		})
+
+		Convey("When DeleteFile is called for a file the user does not own", func() {
+			mockFileRepo.EXPECT().
+				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
+				Return(false, nil)
+
+			Convey("Then a file access denied error is returned", func() {
+				err := fileService.DeleteFile(ctx, testUserID, testFileID)
+				So(err, ShouldNotBeNil)
+				So(err, ShouldEqual, domainerrors.ErrFileAccessDenied)
+			})
+		})
+
+		Convey("When DeleteFile fails to mark the file as deleted", func() {
+			mockFileRepo.EXPECT().
+				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
+				Return(true, nil)
+
+			mockFileRepo.EXPECT().
+				DeleteFile(ctx, testFileID.String()).
+				Return(false, errExample)
+
+			Convey("Then an error is returned", func() {
+				err := fileService.DeleteFile(ctx, testUserID, testFileID)
+				So(err.Error(), ShouldContainSubstring, errExample.Error())
+			})
+		})
+
+		Convey("When DeleteFile fails to create the file audit log event", func() {
+			mockFileRepo.EXPECT().
+				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
+				Return(true, nil)
+
+			mockFileRepo.EXPECT().
+				DeleteFile(ctx, testFileID.String()).
+				Return(true, nil)
+
+			mockFileAuditLogRepo.EXPECT().
+				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.FileAuditLog{})).
+				Return(errExample)
+
+			Convey("Then an error is returned", func() {
+				err := fileService.DeleteFile(ctx, testUserID, testFileID)
+				So(err.Error(), ShouldContainSubstring, errExample.Error())
+			})
+		})
+	})
+}
