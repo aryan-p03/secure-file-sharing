@@ -22,6 +22,7 @@ type FileService interface {
 	GetFiles(ctx context.Context, userID uuid.UUID, scope models.FileScope, limit, offset int) ([]*dto.FileWithKey, int, error)
 	ShareFile(ctx context.Context, userID, fileID, recipientUserID uuid.UUID, encryptedFileKey string) error
 	DeleteFile(ctx context.Context, userID, fileID uuid.UUID) error
+	RestoreFile(ctx context.Context, userID, fileID uuid.UUID) error
 }
 
 // fileService provides file related operations
@@ -247,6 +248,38 @@ func (s *fileService) DeleteFile(ctx context.Context, userID, fileID uuid.UUID) 
 			UserID: userID,
 			FileID: fileID,
 			Event:  models.FileAuditEventDeleted,
+		}
+
+		if err := s.fileAuditLogRepo.CreateEvent(ctx, event); err != nil {
+			return fmt.Errorf("failed to create file audit log event: %w", err)
+		}
+	}
+
+	return nil
+}
+
+// RestoreFile restores a file that was marked as deleted
+func (s *fileService) RestoreFile(ctx context.Context, userID, fileID uuid.UUID) error {
+	isFileOwner, err := s.fileRepo.CheckUserOwnsFile(ctx, userID.String(), fileID.String())
+	if err != nil {
+		return fmt.Errorf("failed to check file ownership: %w", err)
+	}
+	if !isFileOwner {
+		return domainerrors.ErrFileAccessDenied
+	}
+
+	restored, err := s.fileRepo.RestoreFile(ctx, fileID.String())
+	if err != nil {
+		return fmt.Errorf("failed to restore file: %w", err)
+	}
+
+	if restored {
+		// Created_At is set when inserting into the database
+		event := &models.FileAuditLog{
+			ID:     uuid.New(),
+			UserID: userID,
+			FileID: fileID,
+			Event:  models.FileAuditEventRestored,
 		}
 
 		if err := s.fileAuditLogRepo.CreateEvent(ctx, event); err != nil {

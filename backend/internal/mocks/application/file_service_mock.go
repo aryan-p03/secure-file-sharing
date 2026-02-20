@@ -100,6 +100,20 @@ func (mr *MockFileServiceMockRecorder) GetFiles(ctx, userID, scope, limit, offse
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFiles", reflect.TypeOf((*MockFileService)(nil).GetFiles), ctx, userID, scope, limit, offset)
 }
 
+// RestoreFile mocks base method.
+func (m *MockFileService) RestoreFile(ctx context.Context, userID, fileID uuid.UUID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RestoreFile", ctx, userID, fileID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// RestoreFile indicates an expected call of RestoreFile.
+func (mr *MockFileServiceMockRecorder) RestoreFile(ctx, userID, fileID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RestoreFile", reflect.TypeOf((*MockFileService)(nil).RestoreFile), ctx, userID, fileID)
+}
+
 // ShareFile mocks base method.
 func (m *MockFileService) ShareFile(ctx context.Context, userID, fileID, recipientUserID uuid.UUID, encryptedFileKey string) error {
 	m.ctrl.T.Helper()
