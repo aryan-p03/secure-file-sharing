@@ -81,3 +81,22 @@ func (r *fileRepository) CheckUserOwnsFile(ctx context.Context, userID, fileID s
 
 	return exists, nil
 }
+
+// DeleteFile marks a file as deleted in the database.
+// This only marks the file as deleted, it does not remove the file from storage.
+// If the file is already marked as deleted, it returns false without error.
+func (r *fileRepository) DeleteFile(ctx context.Context, fileID string) (bool, error) {
+	query := `
+		UPDATE files
+		SET deleted = TRUE, updated_at = NOW(), deleted_at = NOW()
+		WHERE id = $1
+		AND deleted = FALSE;
+	`
+
+	result, err := r.db.pool.Exec(ctx, query, fileID)
+	if err != nil {
+		return false, err
+	}
+
+	return result.RowsAffected() > 0, nil
+}

@@ -64,6 +64,21 @@ func (mr *MockFileRepositoryMockRecorder) CreateFile(ctx, file interface{}) *gom
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateFile", reflect.TypeOf((*MockFileRepository)(nil).CreateFile), ctx, file)
 }
 
+// DeleteFile mocks base method.
+func (m *MockFileRepository) DeleteFile(ctx context.Context, fileID string) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteFile", ctx, fileID)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DeleteFile indicates an expected call of DeleteFile.
+func (mr *MockFileRepositoryMockRecorder) DeleteFile(ctx, fileID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteFile", reflect.TypeOf((*MockFileRepository)(nil).DeleteFile), ctx, fileID)
+}
+
 // GetEncryptedFileNameAndSizeByID mocks base method.
 func (m *MockFileRepository) GetEncryptedFileNameAndSizeByID(ctx context.Context, fileID string) (string, int64, error) {
 	m.ctrl.T.Helper()
