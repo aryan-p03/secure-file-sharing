@@ -1019,3 +1019,113 @@ func TestFileHandler_DeleteFile(t *testing.T) {
 		})
 	})
 }
+
+func TestFileHandler_RestoreFile(t *testing.T) {
+	Convey("Given a FileHandler with mocked dependencies", t, func() {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		mockFileService := applicationmocks.NewMockFileService(ctrl)
+		mockLogger := domainmocks.NewMockLogger(ctrl)
+
+		ctx := middleware.ContextWithClaims(context.Background(), testClaims)
+		handler := NewFileHandler(mockFileService, mockLogger)
+
+		Convey("When a valid restore file request is made", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("fileId", testFileID.String())
+			ctx = context.WithValue(ctx, chi.RouteCtxKey, routeCtx)
+
+			req := httptest.NewRequestWithContext(ctx, http.MethodPost, "/files/"+testFileID.String()+"/restore", nil)
+			rec := httptest.NewRecorder()
+
+			mockFileService.EXPECT().RestoreFile(req.Context(), testUserID, testFileID).
+				Return(nil)
+
+			handler.RestoreFile(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 204 No Content", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusNoContent)
+			})
+		})
+
+		Convey("When user claims are missing from context", func() {
+			req := httptest.NewRequest(http.MethodPost, "/files/"+testFileID.String()+"/restore", nil)
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("failed to get user claims from context", gomock.Any())
+
+			handler.RestoreFile(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 401 Unauthorized with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusUnauthorized)
+
+				expectedResponse := models.NewAPIError(models.CodeUnauthorized, "Authentication is required to access this resource.", nil)
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When an invalid file ID is provided", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("fileId", "invalid-uuid")
+			ctx = context.WithValue(ctx, chi.RouteCtxKey, routeCtx)
+
+			req := httptest.NewRequestWithContext(ctx, http.MethodPost, "/files/invalid-uuid/restore", nil)
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("invalid file id", gomock.Any())
+
+			handler.RestoreFile(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
+
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The provided file Id is not valid.", models.NewParamSource("fileId"))
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When RestoreFile fails", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("fileId", testFileID.String())
+			ctx = context.WithValue(ctx, chi.RouteCtxKey, routeCtx)
+
+			req := httptest.NewRequestWithContext(ctx, http.MethodPost, "/files/"+testFileID.String()+"/restore", nil)
+			rec := httptest.NewRecorder()
+
+			mockFileService.EXPECT().RestoreFile(req.Context(), testUserID, testFileID).
+				Return(errors.New("restore file error"))
+
+			mockLogger.EXPECT().Error("failed to restore file", gomock.Any())
+
+			handler.RestoreFile(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 500 Internal Server Error", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusInternalServerError)
+
+				expectedResponse := apierrors.NewInternalServerError()
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+	})
+}

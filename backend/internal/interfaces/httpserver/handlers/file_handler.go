@@ -303,3 +303,28 @@ func (h *FileHandler) DeleteFile(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusNoContent)
 }
+
+func (h *FileHandler) RestoreFile(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	claims, err := middleware.GetClaimsFromContext(ctx)
+	if err != nil {
+		h.logger.Error("failed to get user claims from context", zap.Error(err))
+		response.WriteErrorResponse(w, err, h.logger)
+		return
+	}
+
+	fileID, err := uuid.Parse(chi.URLParam(r, "fileId"))
+	if err != nil {
+		h.logger.Error("invalid file id", zap.Error(err))
+		response.WriteErrorResponse(w, domainerrors.ErrFileIDInvalid, h.logger)
+		return
+	}
+
+	if err := h.fileService.RestoreFile(ctx, claims.UserID, fileID); err != nil {
+		h.logger.Error("failed to restore file", zap.Error(err))
+		response.WriteErrorResponse(w, err, h.logger)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
