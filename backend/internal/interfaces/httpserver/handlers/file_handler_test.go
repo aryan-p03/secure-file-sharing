@@ -64,6 +64,7 @@ var (
 		SizeInBytes:       testFileSize,
 		CreatedAt:         testTime,
 		UpdatedAt:         testTime,
+		DeletedAt:         &testTime,
 	}
 
 	testUserFile = &models.UserFile{
@@ -464,6 +465,7 @@ func TestFileHandler_GetFile(t *testing.T) {
 					SizeInBytes:       testFile.SizeInBytes,
 					CreatedAt:         testFile.CreatedAt,
 					SharedAt:          testFileWithKey.SharedAt,
+					DeletedAt:         testFile.DeletedAt,
 				}
 
 				So(fileMetadataResponse, ShouldResemble, expectedResponse)
@@ -588,6 +590,7 @@ func TestFileHandler_GetFiles(t *testing.T) {
 							SizeInBytes:       testFile.SizeInBytes,
 							CreatedAt:         testFile.CreatedAt,
 							SharedAt:          testFileWithKey.SharedAt,
+							DeletedAt:         testFile.DeletedAt,
 						},
 					},
 					Pagination: &dto.PaginationResponse{
@@ -639,7 +642,7 @@ func TestFileHandler_GetFiles(t *testing.T) {
 			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
 				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
 
-				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The 'scope' parameter is invalid. Allowed values are 'owned' and 'shared_with_me'.", models.NewParamSource("scope"))
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The 'scope' parameter is invalid. Allowed values are 'owned', 'shared_with_me' and 'deleted'.", models.NewParamSource("scope"))
 
 				var apiError models.APIError
 				err := json.NewDecoder(res.Body).Decode(&apiError)

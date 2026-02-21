@@ -151,7 +151,7 @@ func (s *fileService) GetFile(ctx context.Context, userID, fileID uuid.UUID) (*d
 }
 
 // GetFiles retrieves a list of files' metadata and their encrypted file keys for a user.
-// The scope parameter determines whether to retrieve files owned by the user or files shared with the user.
+// The scope parameter determines whether to retrieve owned, shared, or deleted files.
 func (s *fileService) GetFiles(ctx context.Context, userID uuid.UUID, scope models.FileScope, limit, offset int) ([]*dto.FileWithKey, int, error) {
 	files, encryptedFileKeys, sharedAts, totalCount, err := s.userFileRepo.GetFilesWithKeysForUser(ctx, userID.String(), scope, limit, offset)
 	if err != nil {

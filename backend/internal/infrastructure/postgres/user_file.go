@@ -99,12 +99,14 @@ func (r *userFileRepository) GetFileWithKeyForUser(ctx context.Context, userID, 
 
 // GetFilesWithKeysForUser retrieves a paginated list of files along with their encrypted file keys for a given user and scope.
 func (r *userFileRepository) GetFilesWithKeysForUser(ctx context.Context, userID string, scope models.FileScope, limit, offset int) ([]*models.File, []string, []time.Time, int, error) {
-	whereClause := "f.deleted = FALSE"
+	whereClause := ""
 	switch scope {
 	case models.FileScopeOwned:
-		whereClause += " AND f.owner_id = $1"
+		whereClause += "f.deleted = FALSE AND f.owner_id = $1"
 	case models.FileScopeSharedWithMe:
-		whereClause += " AND uf.user_id = $1 AND f.owner_id != $1"
+		whereClause += "f.deleted = FALSE AND uf.user_id = $1 AND f.owner_id != $1"
+	case models.FileScopeDeleted:
+		whereClause += "f.deleted = TRUE AND f.owner_id = $1"
 	default:
 		return nil, nil, nil, 0, domainerrors.ErrInvalidScopeParam
 	}

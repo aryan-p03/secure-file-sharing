@@ -176,6 +176,7 @@ func (h *FileHandler) GetFile(w http.ResponseWriter, r *http.Request) {
 		SizeInBytes:       fileWithKey.File.SizeInBytes,
 		CreatedAt:         fileWithKey.File.CreatedAt,
 		SharedAt:          fileWithKey.SharedAt,
+		DeletedAt:         fileWithKey.File.DeletedAt,
 	}
 
 	response.WriteJSONResponse(w, http.StatusOK, fileMetadataResponse, h.logger)
@@ -224,6 +225,7 @@ func (h *FileHandler) GetFiles(w http.ResponseWriter, r *http.Request) {
 			SizeInBytes:       fileWithKey.File.SizeInBytes,
 			CreatedAt:         fileWithKey.File.CreatedAt,
 			SharedAt:          fileWithKey.SharedAt,
+			DeletedAt:         fileWithKey.File.DeletedAt,
 		})
 	}
 
