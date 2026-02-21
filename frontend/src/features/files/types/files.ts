@@ -15,6 +15,7 @@ export interface FileMetadataResponse {
   sizeInBytes: number
   createdAt: string
   sharedAt: string
+  deletedAt?: string
 }
 
 export interface FileMetadataListResponse {
@@ -25,6 +26,7 @@ export interface FileMetadataListResponse {
 export interface GetFilesParams {
   page?: number
   pageSize?: number
+  scope?: 'owned' | 'shared_with_me' | 'deleted'
 }
 
 export interface UploadFileRequest {
