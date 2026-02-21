@@ -14,6 +14,7 @@ func TestFileScope_IsValid(t *testing.T) {
 	}{
 		{"ValidOwned", FileScopeOwned, true},
 		{"ValidSharedWithMe", FileScopeSharedWithMe, true},
+		{"ValidDeleted", FileScopeDeleted, true},
 		{"InvalidEmpty", "", false},
 		{"InvalidRandomString", "random", false},
 	}
@@ -34,6 +35,7 @@ func TestFileScope_String(t *testing.T) {
 	}{
 		{"Owned", FileScopeOwned, "owned"},
 		{"SharedWithMe", FileScopeSharedWithMe, "shared_with_me"},
+		{"Deleted", FileScopeDeleted, "deleted"},
 	}
 
 	for _, tc := range testCases {
