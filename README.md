@@ -34,7 +34,7 @@ An end-to-end encrypted file sharing service built with Go, React, PostgreSQL, a
 ### Prerequisites
 
 - [Docker](https://www.docker.com/)
-- [Go 1.25+](https://golang.org/doc/install)
+- [Go 1.26+](https://golang.org/doc/install)
 - [Node.js 24+](https://nodejs.org/) (frontend runtime)
 - [npm](https://www.npmjs.com/) (frontend package manager)
 - [PostgreSQL 18+](https://www.postgresql.org/download/) (backend database)
