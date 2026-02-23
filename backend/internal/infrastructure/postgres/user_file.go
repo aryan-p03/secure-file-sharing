@@ -102,7 +102,7 @@ func (r *userFileRepository) GetFilesWithKeysForUser(ctx context.Context, userID
 	whereClause := ""
 	switch scope {
 	case models.FileScopeOwned:
-		whereClause += "f.deleted = FALSE AND f.owner_id = $1"
+		whereClause += "f.deleted = FALSE AND f.owner_id = $1 AND uf.user_id = $1"
 	case models.FileScopeSharedWithMe:
 		whereClause += "f.deleted = FALSE AND uf.user_id = $1 AND f.owner_id != $1"
 	case models.FileScopeDeleted:
