@@ -1,17 +1,29 @@
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar"
 
-import { useCallback, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { FilesSidebar } from "@/features/files/components/FilesSidebar"
 import { FilesHeader } from "@/features/files/components/FilesHeader"
 import { FileTable } from "@/features/files/components/FileTable"
 import { useFiles } from "@/features/files/hooks/use-files"
 import type { FileMetadataResponse } from "@/features/files/types/files"
 import { ShareFileSheet } from "@/features/files/components/ShareFileSheet"
+import type { GetFilesParams } from "@/features/files/types/files"
 
-export function FilesLayout() {
-  const { files, isLoading, error, refresh } = useFiles()
+interface FilesLayoutProps {
+  scope: NonNullable<GetFilesParams["scope"]>
+  title: string
+  showUpload?: boolean
+}
+
+export function FilesLayout({ scope, title, showUpload = true }: FilesLayoutProps) {
+  const params = useMemo(() => ({ scope }), [scope])
+  const { files, isLoading, error, refresh } = useFiles(params)
   const [shareOpen, setShareOpen] = useState(false)
   const [shareFile, setShareFile] = useState<FileMetadataResponse | null>(null)
+  const canShare = scope === "owned"
+  const canDelete = scope === "owned"
+  const columns =
+    scope === "shared_with_me" ? "shared" : scope === "deleted" ? "deleted" : "default"
 
   const handleShare = useCallback((file: FileMetadataResponse) => {
     setShareFile(file)
@@ -30,14 +42,24 @@ export function FilesLayout() {
       <FilesSidebar />
 
       <SidebarInset>
-        <FilesHeader onUploadComplete={refresh} />
+        <FilesHeader title={title} showUpload={showUpload} onUploadComplete={refresh} />
 
         <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
-          <FileTable files={files} isLoading={isLoading} error={error} onShare={handleShare} />
+          <FileTable
+            files={files}
+            isLoading={isLoading}
+            error={error}
+            onShare={canShare ? handleShare : undefined}
+            canShare={canShare}
+            canDelete={canDelete}
+            columns={columns}
+          />
         </div>
       </SidebarInset>
 
-      <ShareFileSheet file={shareFile} open={shareOpen} onOpenChange={handleShareOpenChange} />
+      {canShare ? (
+        <ShareFileSheet file={shareFile} open={shareOpen} onOpenChange={handleShareOpenChange} />
+      ) : null}
     </SidebarProvider>
   )
 }

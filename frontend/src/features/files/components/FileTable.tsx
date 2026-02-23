@@ -27,10 +27,21 @@ interface FileTableProps {
   files: FileMetadataResponse[]
   isLoading: boolean
   error: string | null
-  onShare: (file: FileMetadataResponse) => void
+  onShare?: (file: FileMetadataResponse) => void
+  canShare?: boolean
+  canDelete?: boolean
+  columns?: "default" | "shared" | "deleted"
 }
 
-export function FileTable({ files, isLoading, error, onShare }: FileTableProps) {
+export function FileTable({
+  files,
+  isLoading,
+  error,
+  onShare,
+  canShare = Boolean(onShare),
+  canDelete = true,
+  columns = "default",
+}: FileTableProps) {
   const [downloadError, setDownloadError] = useState<string | null>(null)
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
   const [decryptedNames, setDecryptedNames] = useState<Record<string, string>>({})
@@ -131,7 +142,9 @@ export function FileTable({ files, isLoading, error, onShare }: FileTableProps) 
               <Checkbox />
             </TableHead>
             <TableHead>Name</TableHead>
-            <TableHead>Created</TableHead>
+            {columns === "default" ? <TableHead>Created</TableHead> : null}
+            {columns === "shared" ? <TableHead>Date shared</TableHead> : null}
+            {columns === "deleted" ? <TableHead>Date deleted</TableHead> : null}
             <TableHead>Size</TableHead>
             <TableHead className="w-12" />
           </TableRow>
@@ -153,9 +166,23 @@ export function FileTable({ files, isLoading, error, onShare }: FileTableProps) 
                 </div>
               </TableCell>
 
-              <TableCell className="align-middle text-muted-foreground">
-                {formatDate(file.createdAt)}
-              </TableCell>
+              {columns === "default" ? (
+                <TableCell className="align-middle text-muted-foreground">
+                  {formatDate(file.createdAt)}
+                </TableCell>
+              ) : null}
+
+              {columns === "shared" ? (
+                <TableCell className="align-middle text-muted-foreground">
+                  {formatDate(file.sharedAt)}
+                </TableCell>
+              ) : null}
+
+              {columns === "deleted" ? (
+                <TableCell className="align-middle text-muted-foreground">
+                  {file.deletedAt ? formatDate(file.deletedAt) : "-"}
+                </TableCell>
+              ) : null}
 
               <TableCell className="align-middle text-muted-foreground">
                 {formatBytes(file.sizeInBytes)}
@@ -180,14 +207,18 @@ export function FileTable({ files, isLoading, error, onShare }: FileTableProps) 
                       <Download className="mr-2 size-4" />
                       {downloadingId === file.fileId ? "Decrypting..." : "Download"}
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => onShare(file)}>
-                      <Share2 className="mr-2 size-4" />
-                      Share
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="text-destructive focus:text-destructive">
-                      <Trash2 className="mr-2 size-4" />
-                      Delete
-                    </DropdownMenuItem>
+                    {canShare && onShare ? (
+                      <DropdownMenuItem onClick={() => onShare(file)}>
+                        <Share2 className="mr-2 size-4" />
+                        Share
+                      </DropdownMenuItem>
+                    ) : null}
+                    {canDelete ? (
+                      <DropdownMenuItem className="text-destructive focus:text-destructive">
+                        <Trash2 className="mr-2 size-4" />
+                        Delete
+                      </DropdownMenuItem>
+                    ) : null}
                   </DropdownMenuContent>
                 </DropdownMenu>
               </TableCell>

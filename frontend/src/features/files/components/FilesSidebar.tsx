@@ -27,10 +27,14 @@ import {
   Trash2,
 } from "lucide-react"
 import { FilesUserNav } from "./FilesUserNav"
+import { Link, useLocation } from "react-router-dom"
 
 export function FilesSidebar() {
   const { theme, setTheme } = useTheme()
   const ThemeIcon = theme === "dark" ? Moon : theme === "light" ? Sun : Monitor
+  const location = useLocation()
+
+  const isActivePath = (path: string) => location.pathname === path
 
   return (
     <Sidebar collapsible="icon">
@@ -50,23 +54,29 @@ export function FilesSidebar() {
           <SidebarGroupLabel>Files</SidebarGroupLabel>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton>
-                <Folder />
-                <span>My Files</span>
+              <SidebarMenuButton asChild isActive={isActivePath("/files")}>
+                <Link to="/files">
+                  <Folder />
+                  <span>My Files</span>
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
 
             <SidebarMenuItem>
-              <SidebarMenuButton>
-                <Share2 />
-                <span>Shared</span>
+              <SidebarMenuButton asChild isActive={isActivePath("/files/shared")}>
+                <Link to="/files/shared">
+                  <Share2 />
+                  <span>Shared</span>
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
 
             <SidebarMenuItem>
-              <SidebarMenuButton>
-                <Trash2 />
-                <span>Recently Deleted</span>
+              <SidebarMenuButton asChild isActive={isActivePath("/files/deleted")}>
+                <Link to="/files/deleted">
+                  <Trash2 />
+                  <span>Recently Deleted</span>
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
