@@ -51,7 +51,7 @@ export function useRegister() {
 
       await refresh()
 
-      navigate("/dashboard")
+      navigate("/files")
     } catch (err) {
       const apiError = err as APIError
 
