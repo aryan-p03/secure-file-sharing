@@ -7,7 +7,9 @@ import { CryptoProvider } from "@/features/crypto/context/crypto-context"
 
 import Login from "@/features/auth/pages/Login"
 import Register from "@/features/auth/pages/Register"
-import Dashboard from "@/features/files/pages/Dashboard"
+import SharedFiles from "@/features/files/pages/SharedFiles"
+import DeletedFiles from "@/features/files/pages/DeletedFiles"
+import MyFiles from "@/features/files/pages/MyFiles"
 
 function App() {
   return (
@@ -24,7 +26,9 @@ function App() {
 
               {/* protected routes */}
               <Route element={<RequireCrypto />}>
-                <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/files" element={<MyFiles />} />
+                <Route path="/files/shared" element={<SharedFiles />} />
+                <Route path="/files/deleted" element={<DeletedFiles />} />
               </Route>
             </Routes>
           </BrowserRouter>
