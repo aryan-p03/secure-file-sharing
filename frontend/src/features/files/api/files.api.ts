@@ -1,4 +1,4 @@
-import { get, post, request } from "@/lib/api"
+import { del, get, post, request } from "@/lib/api"
 import type {
   FileMetadataListResponse,
   FileMetadataResponse,
@@ -35,4 +35,12 @@ export function uploadFile(data: UploadFileRequest) {
 
 export function shareFile(fileId: string, data: ShareFileRequest) {
   return post<void, ShareFileRequest>(`/files/${fileId}/shares`, data)
+}
+
+export function deleteFile(fileId: string) {
+  return del<void>(`/files/${fileId}`)
+}
+
+export function restoreFile(fileId: string) {
+  return post<void, void>(`/files/${fileId}/restore`)
 }
