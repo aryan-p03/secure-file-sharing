@@ -66,6 +66,16 @@ export function FileRowActions({
   const [unsupportedDialogOpen, setUnsupportedDialogOpen] = useState(false)
   const [previewContent, setPreviewContent] = useState<string | null>(null)
   const [previewFileName, setPreviewFileName] = useState<string | null>(null)
+  const [previewKind, setPreviewKind] = useState<"text" | "image" | null>(null)
+  const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null)
+
+  const textPreviewExtensions: string[] = ["txt", "csv"]
+  const imagePreviewExtensions: string[] = ["png", "jpg", "jpeg"]
+  const imageMimeByExtension: Record<string, string> = {
+    png: "image/png",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+  }
 
   const getFileExtension = (name: string) => {
     const parts = name.split(".")
@@ -113,6 +123,8 @@ export function FileRowActions({
   }
 
   const handlePreview = async () => {
+    const extension = getFileExtension(decryptedName)
+
     if (!isPreviewSupported(decryptedName)) {
       setUnsupportedDialogOpen(true)
       return
@@ -129,17 +141,38 @@ export function FileRowActions({
 
     try {
       const encryptedBlob = await downloadFile(file.fileId)
-      const { fileName, text } = await buildDecryptedPreviewText(
-        encryptedBlob,
-        file.encryptedFileName,
-        file.encryptedFileKey,
-        file.fileHash,
-        privateKey
-      )
+      if (textPreviewExtensions.includes(extension)) {
+        const { fileName, text } = await buildDecryptedPreviewText(
+          encryptedBlob,
+          file.encryptedFileName,
+          file.encryptedFileKey,
+          file.fileHash,
+          privateKey
+        )
 
-      setPreviewFileName(fileName)
-      setPreviewContent(text)
-      setPreviewDialogOpen(true)
+        setPreviewFileName(fileName)
+        setPreviewContent(text)
+        setPreviewKind("text")
+        setPreviewDialogOpen(true)
+      } else if (imagePreviewExtensions.includes(extension)) {
+        const { fileName, fileBytes } = await buildDecryptedDownload(
+          encryptedBlob,
+          file.encryptedFileName,
+          file.encryptedFileKey,
+          file.fileHash,
+          privateKey
+        )
+        const mimeType = imageMimeByExtension[extension] ?? "application/octet-stream"
+        const imageBlob = new Blob([fileBytes], { type: mimeType })
+        const url = URL.createObjectURL(imageBlob)
+
+        setPreviewFileName(fileName)
+        setPreviewImageUrl(url)
+        setPreviewKind("image")
+        setPreviewDialogOpen(true)
+      } else {
+        setUnsupportedDialogOpen(true)
+      }
     } catch {
       onDownloadError?.("Unable to preview file. Please try again.")
     } finally {
@@ -284,8 +317,13 @@ export function FileRowActions({
         onOpenChange={(open) => {
           setPreviewDialogOpen(open)
           if (!open) {
+            if (previewImageUrl) {
+              URL.revokeObjectURL(previewImageUrl)
+            }
             setPreviewContent(null)
             setPreviewFileName(null)
+            setPreviewKind(null)
+            setPreviewImageUrl(null)
           }
         }}
       >
@@ -296,10 +334,20 @@ export function FileRowActions({
               {previewFileName ?? decryptedName}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <pre className="max-h-[60vh] overflow-auto rounded-md border bg-muted/20 p-4 font-mono text-sm leading-relaxed text-foreground whitespace-pre-wrap break-words">
-            {previewContent ?? "No preview available."}
-          </pre>
-          <AlertDialogFooter>
+          {previewKind === "image" && previewImageUrl ? (
+            <div className="max-h-[60vh] overflow-auto rounded-md border bg-muted/20 p-4">
+              <img
+                src={previewImageUrl}
+                alt={previewFileName ?? decryptedName}
+                className="mx-auto max-h-[54vh] w-auto max-w-full rounded-md object-contain"
+              />
+            </div>
+          ) : (
+            <pre className="max-h-[60vh] overflow-auto rounded-md border bg-muted/20 p-4 font-mono text-sm leading-relaxed text-foreground whitespace-pre-wrap break-words">
+              {previewContent ?? "No preview available."}
+            </pre>
+          )}
+          <AlertDialogFooter className="items-center justify-center sm:justify-center">
             <AlertDialogCancel variant="outline">Close</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -316,7 +364,7 @@ export function FileRowActions({
               Preview currently supports {supportedPreviewLabels.join(", ")}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
+          <AlertDialogFooter className="items-center justify-center sm:justify-center">
             <AlertDialogCancel variant="outline">Close</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
