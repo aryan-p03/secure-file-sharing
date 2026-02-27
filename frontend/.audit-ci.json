@@ -2,20 +2,5 @@
   "$schema": "https://github.com/IBM/audit-ci/raw/main/docs/schema.json",
   "moderate": true,
   "report-type": "summary",
-  "allowlist": [
-    {
-      "GHSA-2g4f-4pwh-qvx6": {
-        "active": true,
-        "notes": "Dev-only ESLint dependency.",
-        "expiry": "2026-05-18"
-      }
-    },
-    {
-      "GHSA-3ppc-4f35-3m26": {
-        "active": true,
-        "notes": "Dev-only ESLint dependency.",
-        "expiry": "2026-05-18"
-      }
-    }
-  ]
+  "allowlist": []
 }
