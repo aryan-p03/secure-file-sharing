@@ -89,6 +89,27 @@ export async function buildDecryptedDownload(
   return { fileName, fileBytes }
 }
 
+export async function buildDecryptedPreviewText(
+  encryptedFile: Blob,
+  encryptedFileName: string,
+  encryptedFileKey: string,
+  fileHash: string,
+  privateKey: CryptoKey
+) {
+  const { fileName, fileBytes } = await buildDecryptedDownload(
+    encryptedFile,
+    encryptedFileName,
+    encryptedFileKey,
+    fileHash,
+    privateKey
+  )
+
+  return {
+    fileName,
+    text: new TextDecoder().decode(fileBytes),
+  }
+}
+
 export async function buildEncryptedUploadRequest(
   file: File,
   publicKey: CryptoKey
