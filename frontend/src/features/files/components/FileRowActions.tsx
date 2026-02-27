@@ -17,9 +17,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { deleteFile, downloadFile, restoreFile } from "@/features/files/api/files.api"
-import { buildDecryptedDownload } from "@/lib/crypto/file-encryption"
+import {
+  isPreviewExtension,
+  supportedPreviewExtensions,
+  supportedPreviewLabels,
+} from "@/features/files/constants/preview"
+import { buildDecryptedDownload, buildDecryptedPreviewText } from "@/lib/crypto/file-encryption"
 import type { FileMetadataResponse } from "@/features/files/types/files"
-import { Download, MoreHorizontal, RotateCcw, Share2, Trash2 } from "lucide-react"
+import { Download, Eye, MoreHorizontal, RotateCcw, Share2, Trash2 } from "lucide-react"
 import { useState } from "react"
 
 interface FileRowActionsProps {
@@ -52,10 +57,25 @@ export function FileRowActions({
   onRestoreError,
 }: FileRowActionsProps) {
   const [downloading, setDownloading] = useState(false)
+  const [previewing, setPreviewing] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [restoring, setRestoring] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [restoreDialogOpen, setRestoreDialogOpen] = useState(false)
+  const [previewDialogOpen, setPreviewDialogOpen] = useState(false)
+  const [unsupportedDialogOpen, setUnsupportedDialogOpen] = useState(false)
+  const [previewContent, setPreviewContent] = useState<string | null>(null)
+  const [previewFileName, setPreviewFileName] = useState<string | null>(null)
+
+  const getFileExtension = (name: string) => {
+    const parts = name.split(".")
+    return parts.length > 1 ? parts[parts.length - 1].toLowerCase() : ""
+  }
+
+  const isPreviewSupported = (name: string) => {
+    const extension = getFileExtension(name)
+    return isPreviewExtension(extension) && supportedPreviewExtensions.includes(extension)
+  }
 
   const handleDownload = async () => {
     if (!privateKey) {
@@ -89,6 +109,41 @@ export function FileRowActions({
       onDownloadError?.("Unable to download file. Please try again.")
     } finally {
       setDownloading(false)
+    }
+  }
+
+  const handlePreview = async () => {
+    if (!isPreviewSupported(decryptedName)) {
+      setUnsupportedDialogOpen(true)
+      return
+    }
+
+    if (!privateKey) {
+      onDownloadError?.("Crypto keys are not available. Please sign in again.")
+      return
+    }
+
+    onDownloadError?.(null)
+    onDeleteError?.(null)
+    setPreviewing(true)
+
+    try {
+      const encryptedBlob = await downloadFile(file.fileId)
+      const { fileName, text } = await buildDecryptedPreviewText(
+        encryptedBlob,
+        file.encryptedFileName,
+        file.encryptedFileKey,
+        file.fileHash,
+        privateKey
+      )
+
+      setPreviewFileName(fileName)
+      setPreviewContent(text)
+      setPreviewDialogOpen(true)
+    } catch {
+      onDownloadError?.("Unable to preview file. Please try again.")
+    } finally {
+      setPreviewing(false)
     }
   }
 
@@ -137,6 +192,10 @@ export function FileRowActions({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem disabled={previewing} onClick={() => void handlePreview()}>
+            <Eye className="mr-2 size-4" />
+            {previewing ? "Preparing preview..." : "Preview"}
+          </DropdownMenuItem>
           <DropdownMenuItem disabled={downloading} onClick={() => void handleDownload()}>
             <Download className="mr-2 size-4" />
             {downloading ? "Decrypting..." : "Download"}
@@ -216,6 +275,49 @@ export function FileRowActions({
             >
               {restoring ? "Restoring..." : "Restore"}
             </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={previewDialogOpen}
+        onOpenChange={(open) => {
+          setPreviewDialogOpen(open)
+          if (!open) {
+            setPreviewContent(null)
+            setPreviewFileName(null)
+          }
+        }}
+      >
+        <AlertDialogContent className="max-h-[80vh] sm:max-w-3xl">
+          <AlertDialogHeader className="place-items-start text-left">
+            <AlertDialogTitle>Preview</AlertDialogTitle>
+            <AlertDialogDescription className="break-words">
+              {previewFileName ?? decryptedName}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <pre className="max-h-[60vh] overflow-auto rounded-md border bg-muted/20 p-4 font-mono text-sm leading-relaxed text-foreground whitespace-pre-wrap break-words">
+            {previewContent ?? "No preview available."}
+          </pre>
+          <AlertDialogFooter>
+            <AlertDialogCancel variant="outline">Close</AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={unsupportedDialogOpen} onOpenChange={setUnsupportedDialogOpen}>
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogMedia className="bg-muted text-muted-foreground">
+              <Eye className="size-5" />
+            </AlertDialogMedia>
+            <AlertDialogTitle>Preview not available</AlertDialogTitle>
+            <AlertDialogDescription>
+              Preview currently supports {supportedPreviewLabels.join(", ")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel variant="outline">Close</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
