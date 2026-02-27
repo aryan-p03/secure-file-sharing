@@ -1,4 +1,4 @@
-const supportedPreviewExtensions = ["txt"] as const
+const supportedPreviewExtensions = ["txt", "csv", "png", "jpg", "jpeg"] as const
 
 const supportedPreviewLabels = supportedPreviewExtensions.map((ext) => `.${ext}`)
 
