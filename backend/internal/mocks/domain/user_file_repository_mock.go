@@ -65,6 +65,21 @@ func (mr *MockUserFileRepositoryMockRecorder) CreateUserFile(ctx, userFile inter
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateUserFile", reflect.TypeOf((*MockUserFileRepository)(nil).CreateUserFile), ctx, userFile)
 }
 
+// DeleteUserFile mocks base method.
+func (m *MockUserFileRepository) DeleteUserFile(ctx context.Context, userID, fileID string) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteUserFile", ctx, userID, fileID)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DeleteUserFile indicates an expected call of DeleteUserFile.
+func (mr *MockUserFileRepositoryMockRecorder) DeleteUserFile(ctx, userID, fileID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteUserFile", reflect.TypeOf((*MockUserFileRepository)(nil).DeleteUserFile), ctx, userID, fileID)
+}
+
 // GetFileWithKeyForUser mocks base method.
 func (m *MockUserFileRepository) GetFileWithKeyForUser(ctx context.Context, userID, fileID string) (*models.File, string, time.Time, error) {
 	m.ctrl.T.Helper()

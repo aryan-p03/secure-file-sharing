@@ -211,3 +211,19 @@ func (r *userFileRepository) GetSharesForFile(ctx context.Context, fileID string
 
 	return shares, totalCount, nil
 }
+
+// DeleteUserFile deletes a user_file record for the given userID and fileID.
+// Returns true if a record was deleted, false if no record was found to delete.
+func (r *userFileRepository) DeleteUserFile(ctx context.Context, userID, fileID string) (bool, error) {
+	query := `
+		DELETE FROM user_files
+		WHERE user_id = $1 AND file_id = $2
+		`
+
+	cmdTag, err := r.db.pool.Exec(ctx, query, userID, fileID)
+	if err != nil {
+		return false, err
+	}
+
+	return cmdTag.RowsAffected() > 0, nil
+}
