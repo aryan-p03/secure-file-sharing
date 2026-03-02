@@ -170,3 +170,44 @@ func (r *userFileRepository) GetFilesWithKeysForUser(ctx context.Context, userID
 
 	return files, encryptedFileKeys, sharedAts, totalCount, nil
 }
+
+// GetSharesForFile retrieves a paginated list of users with whom a file is shared, excluding the owner.
+func (r *userFileRepository) GetSharesForFile(ctx context.Context, fileID string, limit, offset int) ([]*models.FileShare, int, error) {
+	query := `
+		SELECT u.id, u.username, u.email, uf.shared_at,
+			COUNT(*) OVER() AS total_count
+		FROM user_files uf
+		JOIN users u ON u.id = uf.user_id
+		JOIN files f ON f.id = uf.file_id
+		WHERE uf.file_id = $1
+			AND f.deleted = FALSE
+			AND u.id != f.owner_id
+		ORDER BY uf.shared_at DESC
+		LIMIT $2 OFFSET $3;
+	`
+
+	rows, err := r.db.pool.Query(ctx, query, fileID, limit, offset)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+
+	var shares []*models.FileShare
+	var totalCount int
+	for rows.Next() {
+		var share models.FileShare
+		var count int
+		err := rows.Scan(&share.UserID, &share.Username, &share.Email, &share.SharedAt, &count)
+		if err != nil {
+			return nil, 0, err
+		}
+		shares = append(shares, &share)
+		totalCount = count
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, 0, err
+	}
+
+	return shares, totalCount, nil
+}

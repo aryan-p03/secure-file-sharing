@@ -99,3 +99,19 @@ func (mr *MockUserFileRepositoryMockRecorder) GetFilesWithKeysForUser(ctx, userI
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFilesWithKeysForUser", reflect.TypeOf((*MockUserFileRepository)(nil).GetFilesWithKeysForUser), ctx, userID, scope, limit, offset)
 }
+
+// GetSharesForFile mocks base method.
+func (m *MockUserFileRepository) GetSharesForFile(ctx context.Context, fileID string, limit, offset int) ([]*models.FileShare, int, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetSharesForFile", ctx, fileID, limit, offset)
+	ret0, _ := ret[0].([]*models.FileShare)
+	ret1, _ := ret[1].(int)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// GetSharesForFile indicates an expected call of GetSharesForFile.
+func (mr *MockUserFileRepositoryMockRecorder) GetSharesForFile(ctx, fileID, limit, offset interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetSharesForFile", reflect.TypeOf((*MockUserFileRepository)(nil).GetSharesForFile), ctx, fileID, limit, offset)
+}
