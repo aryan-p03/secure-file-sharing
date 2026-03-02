@@ -33,6 +33,7 @@ func TestSetupRouter(t *testing.T) {
 				{"DELETE", "/api/v1/files/{fileId}"},
 				{"GET", "/api/v1/files/{fileId}/content"},
 				{"POST", "/api/v1/files/{fileId}/restore"},
+				{"GET", "/api/v1/files/{fileId}/shares"},
 				{"POST", "/api/v1/files/{fileId}/shares"},
 			}
 
