@@ -46,6 +46,13 @@ var (
 		SharedAt:         time.Now(),
 	}
 
+	testFileShare = &models.FileShare{
+		UserID:   exampleUser.ID,
+		Username: exampleUsername,
+		Email:    exampleUser.Email,
+		SharedAt: time.Now(),
+	}
+
 	errExample = errors.New("example error")
 )
 
@@ -373,6 +380,78 @@ func TestFileService_GetFiles(t *testing.T) {
 
 			Convey("Then an error is returned", func() {
 				_, _, err := fileService.GetFiles(ctx, testUserID, models.FileScopeOwned, 10, 0)
+				So(err.Error(), ShouldContainSubstring, errExample.Error())
+			})
+		})
+	})
+}
+
+func TestFileService_GetFileShares(t *testing.T) {
+	Convey("Given a FileService with mocked dependencies", t, func() {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		ctx := context.Background()
+		mockFileRepo := domainmocks.NewMockFileRepository(ctrl)
+		mockUserRepo := domainmocks.NewMockUserRepository(ctrl)
+		mockUserFileRepo := domainmocks.NewMockUserFileRepository(ctrl)
+		mockFileAuditLogRepo := domainmocks.NewMockFileAuditLogRepository(ctrl)
+		mockFileStorage := domainmocks.NewMockFileStorage(ctrl)
+
+		fileService := NewFileService(mockFileRepo, mockUserRepo, mockUserFileRepo, mockFileAuditLogRepo, mockFileStorage, testFilesBucketName)
+
+		Convey("When GetFileShares is called with valid parameters", func() {
+			mockFileRepo.EXPECT().
+				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
+				Return(true, nil)
+
+			mockUserFileRepo.EXPECT().
+				GetSharesForFile(ctx, testFileID.String(), 10, 0).
+				Return([]*models.FileShare{testFileShare}, 1, nil)
+
+			Convey("Then the list of file shares is retrieved successfully", func() {
+				fileShares, totalCount, err := fileService.GetFileShares(ctx, testUserID, testFileID, 10, 0)
+				So(err, ShouldBeNil)
+				So(totalCount, ShouldEqual, 1)
+				So(fileShares, ShouldHaveLength, 1)
+				So(fileShares[0], ShouldResemble, testFileShare)
+			})
+		})
+
+		Convey("When GetFileShares fails to check file ownership", func() {
+			mockFileRepo.EXPECT().
+				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
+				Return(false, errExample)
+
+			Convey("Then an error is returned", func() {
+				_, _, err := fileService.GetFileShares(ctx, testUserID, testFileID, 10, 0)
+				So(err.Error(), ShouldContainSubstring, errExample.Error())
+			})
+		})
+
+		Convey("When GetFileShares is called for a file the user does not own", func() {
+			mockFileRepo.EXPECT().
+				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
+				Return(false, nil)
+
+			Convey("Then a file access denied error is returned", func() {
+				_, _, err := fileService.GetFileShares(ctx, testUserID, testFileID, 10, 0)
+				So(err, ShouldNotBeNil)
+				So(err, ShouldEqual, domainerrors.ErrFileAccessDenied)
+			})
+		})
+
+		Convey("When GetFileShares fails to get the file shares", func() {
+			mockFileRepo.EXPECT().
+				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
+				Return(true, nil)
+
+			mockUserFileRepo.EXPECT().
+				GetSharesForFile(ctx, testFileID.String(), 10, 0).
+				Return(nil, 0, errExample)
+
+			Convey("Then an error is returned", func() {
+				_, _, err := fileService.GetFileShares(ctx, testUserID, testFileID, 10, 0)
 				So(err.Error(), ShouldContainSubstring, errExample.Error())
 			})
 		})

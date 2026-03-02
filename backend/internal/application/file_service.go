@@ -20,6 +20,7 @@ type FileService interface {
 	DownloadFile(ctx context.Context, userID, fileID uuid.UUID) (string, int64, io.ReadCloser, error)
 	GetFile(ctx context.Context, userID, fileID uuid.UUID) (*dto.FileWithKey, error)
 	GetFiles(ctx context.Context, userID uuid.UUID, scope models.FileScope, limit, offset int) ([]*dto.FileWithKey, int, error)
+	GetFileShares(ctx context.Context, userID, fileID uuid.UUID, limit, offset int) ([]*models.FileShare, int, error)
 	ShareFile(ctx context.Context, userID, fileID, recipientUserID uuid.UUID, encryptedFileKey string) error
 	DeleteFile(ctx context.Context, userID, fileID uuid.UUID) error
 	RestoreFile(ctx context.Context, userID, fileID uuid.UUID) error
@@ -168,6 +169,24 @@ func (s *fileService) GetFiles(ctx context.Context, userID uuid.UUID, scope mode
 	}
 
 	return filesWithKeys, totalCount, nil
+}
+
+// GetFileShares retrieves a list of users with whom a file is shared with, excluding the owner.
+func (s *fileService) GetFileShares(ctx context.Context, userID, fileID uuid.UUID, limit, offset int) ([]*models.FileShare, int, error) {
+	isFileOwner, err := s.fileRepo.CheckUserOwnsFile(ctx, userID.String(), fileID.String())
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to check file ownership: %w", err)
+	}
+	if !isFileOwner {
+		return nil, 0, domainerrors.ErrFileAccessDenied
+	}
+
+	fileShares, totalCount, err := s.userFileRepo.GetSharesForFile(ctx, fileID.String(), limit, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to get file shares: %w", err)
+	}
+
+	return fileShares, totalCount, nil
 }
 
 // ShareFile shares a file with another user
