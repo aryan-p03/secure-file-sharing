@@ -237,6 +237,54 @@ func (h *FileHandler) GetFiles(w http.ResponseWriter, r *http.Request) {
 	response.WriteJSONResponse(w, http.StatusOK, fileMetadataListResponse, h.logger)
 }
 
+func (h *FileHandler) GetFileShares(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	claims, err := middleware.GetClaimsFromContext(ctx)
+	if err != nil {
+		h.logger.Error("failed to get user claims from context", zap.Error(err))
+		response.WriteErrorResponse(w, err, h.logger)
+		return
+	}
+
+	fileID, err := uuid.Parse(chi.URLParam(r, "fileId"))
+	if err != nil {
+		h.logger.Error("invalid file id", zap.Error(err))
+		response.WriteErrorResponse(w, domainerrors.ErrFileIDInvalid, h.logger)
+		return
+	}
+
+	paginationParams, err := pagination.GetParamsFromRequest(r)
+	if err != nil {
+		h.logger.Error("invalid pagination parameters", zap.Error(err))
+		response.WriteErrorResponse(w, err, h.logger)
+		return
+	}
+
+	fileShares, totalCount, err := h.fileService.GetFileShares(ctx, claims.UserID, fileID, paginationParams.PageSize, paginationParams.Offset())
+	if err != nil {
+		h.logger.Error("failed to get file shares", zap.Error(err))
+		response.WriteErrorResponse(w, err, h.logger)
+		return
+	}
+
+	fileShareResponseList := make([]*dto.FileShareResponse, 0, len(fileShares))
+	for _, fileShare := range fileShares {
+		fileShareResponseList = append(fileShareResponseList, &dto.FileShareResponse{
+			UserID:   fileShare.UserID,
+			Username: fileShare.Username,
+			Email:    fileShare.Email,
+			SharedAt: fileShare.SharedAt,
+		})
+	}
+
+	fileShareListResponse := &dto.FileShareListResponse{
+		Items:      fileShareResponseList,
+		Pagination: pagination.GetPaginationResponse(paginationParams, totalCount),
+	}
+
+	response.WriteJSONResponse(w, http.StatusOK, fileShareListResponse, h.logger)
+}
+
 func (h *FileHandler) ShareFile(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	claims, err := middleware.GetClaimsFromContext(ctx)
