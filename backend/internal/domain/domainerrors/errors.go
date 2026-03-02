@@ -15,8 +15,9 @@ var (
 	ErrUsernameNotFound      = errors.New("username not found")
 	ErrUsernameFormatInvalid = errors.New("username format is invalid")
 
-	ErrRecipientNotFound = errors.New("recipient not found")
-	ErrRecipientMissing  = errors.New("recipient user ID is missing")
+	ErrRecipientNotFound      = errors.New("recipient not found")
+	ErrRecipientMissing       = errors.New("recipient user ID is missing")
+	ErrRecipientUserIDInvalid = errors.New("invalid recipient user id")
 
 	ErrEmailAlreadyInUse  = errors.New("email already in use")
 	ErrEmailFormatInvalid = errors.New("email format is invalid")
@@ -38,13 +39,15 @@ var (
 	ErrFileIDInvalid             = errors.New("invalid file Id")
 	ErrCannotShareFileWithSelf   = errors.New("cannot share file with yourself")
 	ErrFileAlreadySharedWithUser = errors.New("file already shared with user")
+	ErrFileNotSharedWithUser     = errors.New("file is not shared with the specified user")
+	ErrCannotUnshareFileWithSelf = errors.New("cannot unshare file with yourself")
 
-	ErrUsersNotFound = errors.New("no users found matching the search criteria")
+	ErrUsersNotFound  = errors.New("no users found matching the search criteria")
+	ErrUserIDNotFound = errors.New("user not found")
+	ErrUserIDInvalid  = errors.New("invalid user id")
 
 	// Errors for internal use (no descriptions or API exposure)
 	ErrUserFileNotFound = errors.New("user file record not found")
-	ErrUserIDNotFound   = errors.New("user not found")
-	ErrUserIDInvalid    = errors.New("invalid user id")
 )
 
 // Map of error descriptions
@@ -60,8 +63,9 @@ var errorDescriptions = map[error]string{
 	ErrUsernameNotFound:      "The username does not exist.",
 	ErrUsernameFormatInvalid: "The username format is invalid. It must be 3-32 characters long and can only contain alphanumeric characters and underscores.",
 
-	ErrRecipientNotFound: "The specified recipient user was not found.",
-	ErrRecipientMissing:  "The recipient user ID is required.",
+	ErrRecipientNotFound:      "The specified recipient user was not found.",
+	ErrRecipientMissing:       "The recipient user ID is required.",
+	ErrRecipientUserIDInvalid: "The provided recipient user ID is not valid.",
 
 	ErrEmailAlreadyInUse:  "The email address is already registered.",
 	ErrEmailFormatInvalid: "The email format is invalid. Please provide a valid email address.",
@@ -83,6 +87,8 @@ var errorDescriptions = map[error]string{
 	ErrFileIDInvalid:             "The provided file Id is not valid.",
 	ErrCannotShareFileWithSelf:   "You cannot share a file with yourself.",
 	ErrFileAlreadySharedWithUser: "This file has already been shared with the specified user.",
+	ErrFileNotSharedWithUser:     "This file is not shared with the specified user.",
+	ErrCannotUnshareFileWithSelf: "You cannot unshare a file with yourself.",
 
 	ErrUsersNotFound:  "No users were found matching the search criteria.",
 	ErrUserIDNotFound: "The specified user ID was not found.",

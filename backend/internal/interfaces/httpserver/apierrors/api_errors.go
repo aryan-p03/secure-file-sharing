@@ -61,6 +61,8 @@ func GetAPIErrorFromDomainError(err error) *models.APIError {
 		return models.NewAPIError(models.CodeNotFound, domainerrors.GetErrorDescription(err), models.NewFieldSource("recipientUserId"))
 	case domainerrors.ErrRecipientMissing:
 		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("recipientUserId"))
+	case domainerrors.ErrRecipientUserIDInvalid:
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewParamSource("recipientUserId"))
 	case domainerrors.ErrEmailAlreadyInUse:
 		return models.NewAPIError(models.CodeConflict, domainerrors.GetErrorDescription(err), models.NewFieldSource("email"))
 	case domainerrors.ErrEmailFormatInvalid:
@@ -95,6 +97,10 @@ func GetAPIErrorFromDomainError(err error) *models.APIError {
 		return models.NewAPIError(models.CodeUnprocessableEntity, domainerrors.GetErrorDescription(err), models.NewFieldSource("recipientUserId"))
 	case domainerrors.ErrFileAlreadySharedWithUser:
 		return models.NewAPIError(models.CodeConflict, domainerrors.GetErrorDescription(err), models.NewFieldSource("recipientUserId"))
+	case domainerrors.ErrFileNotSharedWithUser:
+		return models.NewAPIError(models.CodeNotFound, domainerrors.GetErrorDescription(err), models.NewFieldSource("recipientUserId"))
+	case domainerrors.ErrCannotUnshareFileWithSelf:
+		return models.NewAPIError(models.CodeUnprocessableEntity, domainerrors.GetErrorDescription(err), models.NewFieldSource("recipientUserId"))
 	case domainerrors.ErrUsersNotFound:
 		return models.NewAPIError(models.CodeNotFound, domainerrors.GetErrorDescription(err), nil)
 	case domainerrors.ErrUserIDNotFound:
