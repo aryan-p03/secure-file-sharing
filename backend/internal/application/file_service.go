@@ -22,6 +22,7 @@ type FileService interface {
 	GetFiles(ctx context.Context, userID uuid.UUID, scope models.FileScope, limit, offset int) ([]*dto.FileWithKey, int, error)
 	GetFileShares(ctx context.Context, userID, fileID uuid.UUID, limit, offset int) ([]*models.FileShare, int, error)
 	ShareFile(ctx context.Context, userID, fileID, recipientUserID uuid.UUID, encryptedFileKey string) error
+	UnshareFile(ctx context.Context, ownerID, fileID, recipientUserID uuid.UUID) error
 	DeleteFile(ctx context.Context, userID, fileID uuid.UUID) error
 	RestoreFile(ctx context.Context, userID, fileID uuid.UUID) error
 }
@@ -236,6 +237,43 @@ func (s *fileService) ShareFile(ctx context.Context, userID, fileID, recipientUs
 		UserID: userID,
 		FileID: fileID,
 		Event:  models.FileAuditEventShared,
+	}
+
+	if err := s.fileAuditLogRepo.CreateEvent(ctx, event); err != nil {
+		return fmt.Errorf("failed to create file audit log event: %w", err)
+	}
+
+	return nil
+}
+
+// UnshareFile removes access to a file for a specific user.
+func (s *fileService) UnshareFile(ctx context.Context, ownerID, fileID, recipientUserID uuid.UUID) error {
+	if ownerID == recipientUserID {
+		return domainerrors.ErrCannotUnshareFileWithSelf
+	}
+
+	isFileOwner, err := s.fileRepo.CheckUserOwnsFile(ctx, ownerID.String(), fileID.String())
+	if err != nil {
+		return fmt.Errorf("failed to check file ownership: %w", err)
+	}
+	if !isFileOwner {
+		return domainerrors.ErrFileAccessDenied
+	}
+
+	deleted, err := s.userFileRepo.DeleteUserFile(ctx, recipientUserID.String(), fileID.String())
+	if err != nil {
+		return fmt.Errorf("failed to delete user file record: %w", err)
+	}
+	if !deleted {
+		return domainerrors.ErrFileNotSharedWithUser
+	}
+
+	// Created_At is set when inserting into the database
+	event := &models.FileAuditLog{
+		ID:     uuid.New(),
+		UserID: ownerID,
+		FileID: fileID,
+		Event:  models.FileAuditEventUnshared,
 	}
 
 	if err := s.fileAuditLogRepo.CreateEvent(ctx, event); err != nil {

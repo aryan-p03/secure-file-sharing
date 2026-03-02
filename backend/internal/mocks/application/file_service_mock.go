@@ -144,6 +144,20 @@ func (mr *MockFileServiceMockRecorder) ShareFile(ctx, userID, fileID, recipientU
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ShareFile", reflect.TypeOf((*MockFileService)(nil).ShareFile), ctx, userID, fileID, recipientUserID, encryptedFileKey)
 }
 
+// UnshareFile mocks base method.
+func (m *MockFileService) UnshareFile(ctx context.Context, ownerID, fileID, recipientUserID uuid.UUID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UnshareFile", ctx, ownerID, fileID, recipientUserID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// UnshareFile indicates an expected call of UnshareFile.
+func (mr *MockFileServiceMockRecorder) UnshareFile(ctx, ownerID, fileID, recipientUserID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UnshareFile", reflect.TypeOf((*MockFileService)(nil).UnshareFile), ctx, ownerID, fileID, recipientUserID)
+}
+
 // UploadFile mocks base method.
 func (m *MockFileService) UploadFile(ctx context.Context, userID uuid.UUID, encryptedFileName, encryptedFileKey, fileHash string, fileSize int64, reader io.Reader) error {
 	m.ctrl.T.Helper()

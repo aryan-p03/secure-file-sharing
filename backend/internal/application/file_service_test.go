@@ -653,6 +653,123 @@ func TestFileService_ShareFile(t *testing.T) {
 	})
 }
 
+func TestFileService_UnshareFile(t *testing.T) {
+	Convey("Given a FileService with mocked dependencies", t, func() {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		ctx := context.Background()
+
+		mockFileRepo := domainmocks.NewMockFileRepository(ctrl)
+		mockUserRepo := domainmocks.NewMockUserRepository(ctrl)
+		mockUserFileRepo := domainmocks.NewMockUserFileRepository(ctrl)
+		mockFileAuditLogRepo := domainmocks.NewMockFileAuditLogRepository(ctrl)
+		mockFileStorage := domainmocks.NewMockFileStorage(ctrl)
+
+		fileService := NewFileService(mockFileRepo, mockUserRepo, mockUserFileRepo, mockFileAuditLogRepo, mockFileStorage, testFilesBucketName)
+
+		Convey("When UnshareFile is called with valid parameters", func() {
+			mockFileRepo.EXPECT().
+				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
+				Return(true, nil)
+
+			mockUserFileRepo.EXPECT().
+				DeleteUserFile(ctx, testRecipientUserID.String(), testFileID.String()).
+				Return(true, nil)
+
+			mockFileAuditLogRepo.EXPECT().
+				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.FileAuditLog{})).
+				Return(nil)
+
+			Convey("Then the file is unshared successfully", func() {
+				err := fileService.UnshareFile(ctx, testUserID, testFileID, testRecipientUserID)
+				So(err, ShouldBeNil)
+			})
+		})
+
+		Convey("When UnshareFile is called with the same user as the recipient", func() {
+			Convey("Then the correct error is returned", func() {
+				err := fileService.UnshareFile(ctx, testUserID, testFileID, testUserID)
+				So(err, ShouldNotBeNil)
+				So(err, ShouldEqual, domainerrors.ErrCannotUnshareFileWithSelf)
+			})
+		})
+
+		Convey("When UnshareFile fails to check file ownership", func() {
+			mockFileRepo.EXPECT().
+				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
+				Return(false, errExample)
+
+			Convey("Then an error is returned", func() {
+				err := fileService.UnshareFile(ctx, testUserID, testFileID, testRecipientUserID)
+				So(err.Error(), ShouldContainSubstring, errExample.Error())
+			})
+		})
+
+		Convey("When UnshareFile is called for a file the user does not own", func() {
+			mockFileRepo.EXPECT().
+				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
+				Return(false, nil)
+
+			Convey("Then a file access denied error is returned", func() {
+				err := fileService.UnshareFile(ctx, testUserID, testFileID, testRecipientUserID)
+				So(err, ShouldNotBeNil)
+				So(err, ShouldEqual, domainerrors.ErrFileAccessDenied)
+			})
+		})
+
+		Convey("When UnshareFile fails to delete the user file record", func() {
+			mockFileRepo.EXPECT().
+				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
+				Return(true, nil)
+
+			mockUserFileRepo.EXPECT().
+				DeleteUserFile(ctx, testRecipientUserID.String(), testFileID.String()).
+				Return(false, errExample)
+
+			Convey("Then an error is returned", func() {
+				err := fileService.UnshareFile(ctx, testUserID, testFileID, testRecipientUserID)
+				So(err.Error(), ShouldContainSubstring, errExample.Error())
+			})
+		})
+
+		Convey("When UnshareFile is called for a file that is not shared with the recipient", func() {
+			mockFileRepo.EXPECT().
+				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
+				Return(true, nil)
+
+			mockUserFileRepo.EXPECT().
+				DeleteUserFile(ctx, testRecipientUserID.String(), testFileID.String()).
+				Return(false, nil)
+
+			Convey("Then the correct error is returned", func() {
+				err := fileService.UnshareFile(ctx, testUserID, testFileID, testRecipientUserID)
+				So(err, ShouldNotBeNil)
+				So(err, ShouldEqual, domainerrors.ErrFileNotSharedWithUser)
+			})
+		})
+
+		Convey("When UnshareFile fails to create the file audit log event", func() {
+			mockFileRepo.EXPECT().
+				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
+				Return(true, nil)
+
+			mockUserFileRepo.EXPECT().
+				DeleteUserFile(ctx, testRecipientUserID.String(), testFileID.String()).
+				Return(true, nil)
+
+			mockFileAuditLogRepo.EXPECT().
+				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.FileAuditLog{})).
+				Return(errExample)
+
+			Convey("Then an error is returned", func() {
+				err := fileService.UnshareFile(ctx, testUserID, testFileID, testRecipientUserID)
+				So(err.Error(), ShouldContainSubstring, errExample.Error())
+			})
+		})
+	})
+}
+
 func TestFileService_DeleteFile(t *testing.T) {
 	Convey("Given a FileService with mocked dependencies", t, func() {
 		ctrl := gomock.NewController(t)
