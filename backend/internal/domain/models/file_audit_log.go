@@ -22,4 +22,5 @@ const (
 	FileAuditEventDeleted    FileAuditEvent = "DELETED"
 	FileAuditEventShared     FileAuditEvent = "SHARED"
 	FileAuditEventRestored   FileAuditEvent = "RESTORED"
+	FileAuditEventUnshared   FileAuditEvent = "UNSHARED"
 )
