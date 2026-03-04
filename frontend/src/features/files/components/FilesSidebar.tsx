@@ -66,7 +66,7 @@ export function FilesSidebar() {
               <SidebarMenuButton asChild isActive={isActivePath("/files/shared")}>
                 <Link to="/files/shared">
                   <Share2 />
-                  <span>Shared</span>
+                  <span>Shared With Me</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
