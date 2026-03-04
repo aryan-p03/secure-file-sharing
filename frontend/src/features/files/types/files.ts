@@ -29,6 +29,11 @@ export interface GetFilesParams {
   scope?: "owned" | "shared_with_me" | "deleted"
 }
 
+export interface GetFileSharesParams {
+  page?: number
+  pageSize?: number
+}
+
 export interface UploadFileRequest {
   file: File
   encryptedFileName: string
@@ -39,4 +44,16 @@ export interface UploadFileRequest {
 export interface ShareFileRequest {
   recipientUserId: string
   encryptedFileKey: string
+}
+
+export interface FileShareResponse {
+  userId: string
+  username: string
+  email: string
+  sharedAt: string
+}
+
+export interface FileShareListResponse {
+  items: FileShareResponse[]
+  pagination: PaginationResponse
 }

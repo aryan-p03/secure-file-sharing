@@ -1,8 +1,10 @@
 import { del, get, post, request } from "@/lib/api"
 import type {
+  FileShareListResponse,
   FileMetadataListResponse,
   FileMetadataResponse,
   GetFilesParams,
+  GetFileSharesParams,
   ShareFileRequest,
   UploadFileRequest,
 } from "@/features/files/types/files"
@@ -35,6 +37,14 @@ export function uploadFile(data: UploadFileRequest) {
 
 export function shareFile(fileId: string, data: ShareFileRequest) {
   return post<void, ShareFileRequest>(`/files/${fileId}/shares`, data)
+}
+
+export function getFileShares(fileId: string, params?: GetFileSharesParams) {
+  return get<FileShareListResponse>(`/files/${fileId}/shares`, { params })
+}
+
+export function unshareFile(fileId: string, recipientUserId: string) {
+  return del<void>(`/files/${fileId}/shares/${recipientUserId}`)
 }
 
 export function deleteFile(fileId: string) {
