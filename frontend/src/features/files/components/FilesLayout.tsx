@@ -20,7 +20,7 @@ export function FilesLayout({ scope, title, showUpload = true }: FilesLayoutProp
   const { files, isLoading, error, refresh } = useFiles(params)
   const [shareOpen, setShareOpen] = useState(false)
   const [shareFile, setShareFile] = useState<FileMetadataResponse | null>(null)
-  const canShare = scope === "owned"
+  const canShare = scope === "owned" || scope === "shared_with_others"
   const canDelete = scope === "owned"
   const canRestore = scope === "deleted"
   const columns =

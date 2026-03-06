@@ -7,7 +7,8 @@ import { CryptoProvider } from "@/features/crypto/context/crypto-context"
 
 import Login from "@/features/auth/pages/Login"
 import Register from "@/features/auth/pages/Register"
-import SharedFiles from "@/features/files/pages/SharedFiles"
+import SharedWithMeFiles from "@/features/files/pages/SharedWithMeFiles"
+import SharedWithOthersFiles from "@/features/files/pages/SharedWithOthersFiles"
 import DeletedFiles from "@/features/files/pages/DeletedFiles"
 import MyFiles from "@/features/files/pages/MyFiles"
 
@@ -27,7 +28,8 @@ function App() {
               {/* protected routes */}
               <Route element={<RequireCrypto />}>
                 <Route path="/files" element={<MyFiles />} />
-                <Route path="/files/shared" element={<SharedFiles />} />
+                <Route path="/files/shared" element={<SharedWithMeFiles />} />
+                <Route path="/files/shared-with-others" element={<SharedWithOthersFiles />} />
                 <Route path="/files/deleted" element={<DeletedFiles />} />
               </Route>
             </Routes>

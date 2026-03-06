@@ -26,7 +26,7 @@ export interface FileMetadataListResponse {
 export interface GetFilesParams {
   page?: number
   pageSize?: number
-  scope?: "owned" | "shared_with_me" | "deleted"
+  scope?: "owned" | "shared_with_me" | "shared_with_others" | "deleted"
 }
 
 export interface GetFileSharesParams {

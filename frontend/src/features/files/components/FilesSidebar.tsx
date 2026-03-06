@@ -72,6 +72,15 @@ export function FilesSidebar() {
             </SidebarMenuItem>
 
             <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive={isActivePath("/files/shared-with-others")}>
+                <Link to="/files/shared-with-others">
+                  <Share2 />
+                  <span>Shared With Others</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+
+            <SidebarMenuItem>
               <SidebarMenuButton asChild isActive={isActivePath("/files/deleted")}>
                 <Link to="/files/deleted">
                   <Trash2 />
