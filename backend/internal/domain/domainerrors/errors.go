@@ -57,7 +57,7 @@ var errorDescriptions = map[error]string{
 
 	ErrInvalidPageParam:     "The 'page' parameter must be a positive integer.",
 	ErrInvalidPageSizeParam: "The 'pageSize' parameter must be a positive integer within the allowed range.",
-	ErrInvalidScopeParam:    "The 'scope' parameter is invalid. Allowed values are 'owned', 'shared_with_me' and 'deleted'.",
+	ErrInvalidScopeParam:    "The 'scope' parameter is invalid. Allowed values are 'owned', 'shared_with_me', 'shared_with_others' and 'deleted'.",
 
 	ErrUsernameAlreadyExists: "The username is already taken.",
 	ErrUsernameNotFound:      "The username does not exist.",

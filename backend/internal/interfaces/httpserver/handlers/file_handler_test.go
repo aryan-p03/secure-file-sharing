@@ -651,7 +651,7 @@ func TestFileHandler_GetFiles(t *testing.T) {
 			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
 				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
 
-				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The 'scope' parameter is invalid. Allowed values are 'owned', 'shared_with_me' and 'deleted'.", models.NewParamSource("scope"))
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The 'scope' parameter is invalid. Allowed values are 'owned', 'shared_with_me', 'shared_with_others' and 'deleted'.", models.NewParamSource("scope"))
 
 				var apiError models.APIError
 				err := json.NewDecoder(res.Body).Decode(&apiError)
