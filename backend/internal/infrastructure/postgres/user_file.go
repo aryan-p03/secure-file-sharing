@@ -105,6 +105,8 @@ func (r *userFileRepository) GetFilesWithKeysForUser(ctx context.Context, userID
 		whereClause += "f.deleted = FALSE AND f.owner_id = $1 AND uf.user_id = $1"
 	case models.FileScopeSharedWithMe:
 		whereClause += "f.deleted = FALSE AND uf.user_id = $1 AND f.owner_id != $1"
+	case models.FileScopeSharedWithOthers:
+		whereClause += "f.deleted = FALSE AND f.owner_id = $1 AND uf.user_id = $1 AND EXISTS (SELECT 1 FROM user_files uf2 WHERE uf2.file_id = f.id AND uf2.user_id <> $1)"
 	case models.FileScopeDeleted:
 		whereClause += "f.deleted = TRUE AND f.owner_id = $1"
 	default:
