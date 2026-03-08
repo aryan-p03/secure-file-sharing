@@ -39,14 +39,13 @@ var (
 		UpdatedAt:         time.Now(),
 	}
 
-	testUserFile = &models.UserFile{
-		UserID:           testUserID,
-		FileID:           testFileID,
-		EncryptedFileKey: testEncryptedFileKey,
-		SharedAt:         time.Now(),
+	testSharedFile = &models.SharedFile{
+		File:         testFile,
+		EncryptedKey: testEncryptedFileKey,
+		SharedAt:     time.Now(),
 	}
 
-	testFileShare = &models.FileShare{
+	testSharedUser = &models.SharedUser{
 		UserID:   exampleUser.ID,
 		Username: exampleUsername,
 		Email:    exampleUser.Email,
@@ -65,11 +64,11 @@ func TestFileService_UploadFile(t *testing.T) {
 
 		mockFileRepo := domainmocks.NewMockFileRepository(ctrl)
 		mockUserRepo := domainmocks.NewMockUserRepository(ctrl)
-		mockUserFileRepo := domainmocks.NewMockUserFileRepository(ctrl)
-		mockFileAuditLogRepo := domainmocks.NewMockFileAuditLogRepository(ctrl)
+		mockShareRepo := domainmocks.NewMockShareRepository(ctrl)
+		mockAuditLogRepo := domainmocks.NewMockAuditLogRepository(ctrl)
 		mockFileStorage := domainmocks.NewMockFileStorage(ctrl)
 
-		fileService := NewFileService(mockFileRepo, mockUserRepo, mockUserFileRepo, mockFileAuditLogRepo, mockFileStorage, testFilesBucketName)
+		fileService := NewFileService(mockFileRepo, mockUserRepo, mockShareRepo, mockAuditLogRepo, mockFileStorage, testFilesBucketName)
 
 		Convey("When UploadFile is called with valid parameters", func() {
 			mockFileStorage.EXPECT().
@@ -80,12 +79,12 @@ func TestFileService_UploadFile(t *testing.T) {
 				CreateFile(ctx, gomock.AssignableToTypeOf(&models.File{})).
 				Return(nil)
 
-			mockUserFileRepo.EXPECT().
-				CreateUserFile(ctx, gomock.AssignableToTypeOf(&models.UserFile{})).
+			mockShareRepo.EXPECT().
+				CreateShare(ctx, gomock.AssignableToTypeOf(&models.Share{})).
 				Return(nil)
 
-			mockFileAuditLogRepo.EXPECT().
-				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.FileAuditLog{})).
+			mockAuditLogRepo.EXPECT().
+				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.AuditLog{})).
 				Return(nil)
 
 			Convey("Then the file is uploaded and metadata is stored successfully", func() {
@@ -120,7 +119,7 @@ func TestFileService_UploadFile(t *testing.T) {
 			})
 		})
 
-		Convey("When UploadFile fails to create the user file record", func() {
+		Convey("When UploadFile fails to create the share record", func() {
 			mockFileStorage.EXPECT().
 				UploadFile(ctx, testFilesBucketName, gomock.AssignableToTypeOf(""), testFileReader, testFileSize).
 				Return(nil)
@@ -129,8 +128,8 @@ func TestFileService_UploadFile(t *testing.T) {
 				CreateFile(ctx, gomock.AssignableToTypeOf(&models.File{})).
 				Return(nil)
 
-			mockUserFileRepo.EXPECT().
-				CreateUserFile(ctx, gomock.AssignableToTypeOf(&models.UserFile{})).
+			mockShareRepo.EXPECT().
+				CreateShare(ctx, gomock.AssignableToTypeOf(&models.Share{})).
 				Return(errExample)
 
 			Convey("Then an error is returned", func() {
@@ -148,12 +147,12 @@ func TestFileService_UploadFile(t *testing.T) {
 				CreateFile(ctx, gomock.AssignableToTypeOf(&models.File{})).
 				Return(nil)
 
-			mockUserFileRepo.EXPECT().
-				CreateUserFile(ctx, gomock.AssignableToTypeOf(&models.UserFile{})).
+			mockShareRepo.EXPECT().
+				CreateShare(ctx, gomock.AssignableToTypeOf(&models.Share{})).
 				Return(nil)
 
-			mockFileAuditLogRepo.EXPECT().
-				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.FileAuditLog{})).
+			mockAuditLogRepo.EXPECT().
+				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.AuditLog{})).
 				Return(errExample)
 
 			Convey("Then an error is returned", func() {
@@ -173,15 +172,15 @@ func TestFileService_DownloadFile(t *testing.T) {
 
 		mockFileRepo := domainmocks.NewMockFileRepository(ctrl)
 		mockUserRepo := domainmocks.NewMockUserRepository(ctrl)
-		mockUserFileRepo := domainmocks.NewMockUserFileRepository(ctrl)
-		mockFileAuditLogRepo := domainmocks.NewMockFileAuditLogRepository(ctrl)
+		mockShareRepo := domainmocks.NewMockShareRepository(ctrl)
+		mockAuditLogRepo := domainmocks.NewMockAuditLogRepository(ctrl)
 		mockFileStorage := domainmocks.NewMockFileStorage(ctrl)
 
-		fileService := NewFileService(mockFileRepo, mockUserRepo, mockUserFileRepo, mockFileAuditLogRepo, mockFileStorage, testFilesBucketName)
+		fileService := NewFileService(mockFileRepo, mockUserRepo, mockShareRepo, mockAuditLogRepo, mockFileStorage, testFilesBucketName)
 
 		Convey("When DownloadFile is called with valid parameters", func() {
-			mockUserFileRepo.EXPECT().
-				CheckUserFileExists(ctx, testUserID.String(), testFileID.String()).
+			mockShareRepo.EXPECT().
+				CheckShareExists(ctx, testUserID.String(), testFileID.String()).
 				Return(true, nil)
 
 			mockFileRepo.EXPECT().
@@ -192,8 +191,8 @@ func TestFileService_DownloadFile(t *testing.T) {
 				DownloadFile(ctx, testFilesBucketName, testFileID.String()).
 				Return(testFileReadCloser, nil)
 
-			mockFileAuditLogRepo.EXPECT().
-				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.FileAuditLog{})).
+			mockAuditLogRepo.EXPECT().
+				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.AuditLog{})).
 				Return(nil)
 
 			Convey("Then the file is downloaded successfully", func() {
@@ -205,9 +204,9 @@ func TestFileService_DownloadFile(t *testing.T) {
 			})
 		})
 
-		Convey("When DownloadFile fails to check user file access", func() {
-			mockUserFileRepo.EXPECT().
-				CheckUserFileExists(ctx, testUserID.String(), testFileID.String()).
+		Convey("When DownloadFile fails to check share exists", func() {
+			mockShareRepo.EXPECT().
+				CheckShareExists(ctx, testUserID.String(), testFileID.String()).
 				Return(false, errExample)
 
 			Convey("Then an error is returned", func() {
@@ -217,8 +216,8 @@ func TestFileService_DownloadFile(t *testing.T) {
 		})
 
 		Convey("When DownloadFile is called for a file the user does not have access to", func() {
-			mockUserFileRepo.EXPECT().
-				CheckUserFileExists(ctx, testUserID.String(), testFileID.String()).
+			mockShareRepo.EXPECT().
+				CheckShareExists(ctx, testUserID.String(), testFileID.String()).
 				Return(false, nil)
 
 			Convey("Then a file access denied error is returned", func() {
@@ -229,8 +228,8 @@ func TestFileService_DownloadFile(t *testing.T) {
 		})
 
 		Convey("When DownloadFile fails to get file metadata", func() {
-			mockUserFileRepo.EXPECT().
-				CheckUserFileExists(ctx, testUserID.String(), testFileID.String()).
+			mockShareRepo.EXPECT().
+				CheckShareExists(ctx, testUserID.String(), testFileID.String()).
 				Return(true, nil)
 
 			mockFileRepo.EXPECT().
@@ -244,8 +243,8 @@ func TestFileService_DownloadFile(t *testing.T) {
 		})
 
 		Convey("When DownloadFile fails to download the file from storage", func() {
-			mockUserFileRepo.EXPECT().
-				CheckUserFileExists(ctx, testUserID.String(), testFileID.String()).
+			mockShareRepo.EXPECT().
+				CheckShareExists(ctx, testUserID.String(), testFileID.String()).
 				Return(true, nil)
 
 			mockFileRepo.EXPECT().
@@ -262,9 +261,9 @@ func TestFileService_DownloadFile(t *testing.T) {
 			})
 		})
 
-		Convey("When DownloadFile fails to create the file audit log event", func() {
-			mockUserFileRepo.EXPECT().
-				CheckUserFileExists(ctx, testUserID.String(), testFileID.String()).
+		Convey("When DownloadFile fails to create the audit log event", func() {
+			mockShareRepo.EXPECT().
+				CheckShareExists(ctx, testUserID.String(), testFileID.String()).
 				Return(true, nil)
 
 			mockFileRepo.EXPECT().
@@ -275,8 +274,8 @@ func TestFileService_DownloadFile(t *testing.T) {
 				DownloadFile(ctx, testFilesBucketName, testFileID.String()).
 				Return(testFileReadCloser, nil)
 
-			mockFileAuditLogRepo.EXPECT().
-				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.FileAuditLog{})).
+			mockAuditLogRepo.EXPECT().
+				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.AuditLog{})).
 				Return(errExample)
 
 			Convey("Then an error is returned", func() {
@@ -296,31 +295,28 @@ func TestFileService_GetFile(t *testing.T) {
 
 		mockFileRepo := domainmocks.NewMockFileRepository(ctrl)
 		mockUserRepo := domainmocks.NewMockUserRepository(ctrl)
-		mockUserFileRepo := domainmocks.NewMockUserFileRepository(ctrl)
-		mockFileAuditLogRepo := domainmocks.NewMockFileAuditLogRepository(ctrl)
+		mockShareRepo := domainmocks.NewMockShareRepository(ctrl)
+		mockAuditLogRepo := domainmocks.NewMockAuditLogRepository(ctrl)
 		mockFileStorage := domainmocks.NewMockFileStorage(ctrl)
 
-		fileService := NewFileService(mockFileRepo, mockUserRepo, mockUserFileRepo, mockFileAuditLogRepo, mockFileStorage, testFilesBucketName)
+		fileService := NewFileService(mockFileRepo, mockUserRepo, mockShareRepo, mockAuditLogRepo, mockFileStorage, testFilesBucketName)
 
 		Convey("When GetFile is called with valid parameters", func() {
-			mockUserFileRepo.EXPECT().
-				GetFileWithKeyForUser(ctx, testUserID.String(), testFileID.String()).
-				Return(testFile, testEncryptedFileKey, testUserFile.SharedAt, nil)
+			mockShareRepo.EXPECT().
+				GetSharedFile(ctx, testUserID.String(), testFileID.String()).
+				Return(testSharedFile, nil)
 
 			Convey("Then the file metadata and encrypted file key are retrieved successfully", func() {
-				fileWithKey, err := fileService.GetFile(ctx, testUserID, testFileID)
+				sharedFile, err := fileService.GetFile(ctx, testUserID, testFileID)
 				So(err, ShouldBeNil)
-				So(fileWithKey, ShouldNotBeNil)
-				So(fileWithKey.File, ShouldResemble, testFile)
-				So(fileWithKey.EncryptedFileKey, ShouldEqual, testUserFile.EncryptedFileKey)
-				So(fileWithKey.SharedAt, ShouldResemble, testUserFile.SharedAt)
+				So(sharedFile, ShouldResemble, testSharedFile)
 			})
 		})
 
-		Convey("When GetFile fails to get the user file record", func() {
-			mockUserFileRepo.EXPECT().
-				GetFileWithKeyForUser(ctx, testUserID.String(), testFileID.String()).
-				Return(nil, "", time.Time{}, errExample)
+		Convey("When GetFile fails to get shared file record", func() {
+			mockShareRepo.EXPECT().
+				GetSharedFile(ctx, testUserID.String(), testFileID.String()).
+				Return(nil, errExample)
 
 			Convey("Then an error is returned", func() {
 				_, err := fileService.GetFile(ctx, testUserID, testFileID)
@@ -329,9 +325,9 @@ func TestFileService_GetFile(t *testing.T) {
 		})
 
 		Convey("When GetFile is called for a file the user does not have access to", func() {
-			mockUserFileRepo.EXPECT().
-				GetFileWithKeyForUser(ctx, testUserID.String(), testFileID.String()).
-				Return(nil, "", time.Time{}, domainerrors.ErrUserFileNotFound)
+			mockShareRepo.EXPECT().
+				GetSharedFile(ctx, testUserID.String(), testFileID.String()).
+				Return(nil, domainerrors.ErrShareNotFound)
 
 			Convey("Then a file access denied error is returned", func() {
 				_, err := fileService.GetFile(ctx, testUserID, testFileID)
@@ -351,35 +347,33 @@ func TestFileService_GetFiles(t *testing.T) {
 
 		mockFileRepo := domainmocks.NewMockFileRepository(ctrl)
 		mockUserRepo := domainmocks.NewMockUserRepository(ctrl)
-		mockUserFileRepo := domainmocks.NewMockUserFileRepository(ctrl)
-		mockFileAuditLogRepo := domainmocks.NewMockFileAuditLogRepository(ctrl)
+		mockShareRepo := domainmocks.NewMockShareRepository(ctrl)
+		mockAuditLogRepo := domainmocks.NewMockAuditLogRepository(ctrl)
 		mockFileStorage := domainmocks.NewMockFileStorage(ctrl)
 
-		fileService := NewFileService(mockFileRepo, mockUserRepo, mockUserFileRepo, mockFileAuditLogRepo, mockFileStorage, testFilesBucketName)
+		fileService := NewFileService(mockFileRepo, mockUserRepo, mockShareRepo, mockAuditLogRepo, mockFileStorage, testFilesBucketName)
 
 		Convey("When GetFiles is called with valid parameters", func() {
-			mockUserFileRepo.EXPECT().
-				GetFilesWithKeysForUser(ctx, testUserID.String(), models.FileScopeOwned, 10, 0).
-				Return([]*models.File{testFile}, []string{testEncryptedFileKey}, []time.Time{testUserFile.SharedAt}, 1, nil)
+			mockShareRepo.EXPECT().
+				GetSharedFiles(ctx, testUserID.String(), models.ScopeOwned, 10, 0).
+				Return([]*models.SharedFile{testSharedFile}, 1, nil)
 
 			Convey("Then the list of file metadata and encrypted file keys are retrieved successfully", func() {
-				filesWithKeys, totalCount, err := fileService.GetFiles(ctx, testUserID, models.FileScopeOwned, 10, 0)
+				sharedFiles, totalCount, err := fileService.GetFiles(ctx, testUserID, models.ScopeOwned, 10, 0)
 				So(err, ShouldBeNil)
 				So(totalCount, ShouldEqual, 1)
-				So(filesWithKeys, ShouldHaveLength, 1)
-				So(filesWithKeys[0].File, ShouldResemble, testFile)
-				So(filesWithKeys[0].EncryptedFileKey, ShouldEqual, testEncryptedFileKey)
-				So(filesWithKeys[0].SharedAt, ShouldResemble, testUserFile.SharedAt)
+				So(sharedFiles, ShouldHaveLength, 1)
+				So(sharedFiles[0], ShouldResemble, testSharedFile)
 			})
 		})
 
-		Convey("When GetFiles fails to get the user files", func() {
-			mockUserFileRepo.EXPECT().
-				GetFilesWithKeysForUser(ctx, testUserID.String(), models.FileScopeOwned, 10, 0).
-				Return(nil, nil, nil, 0, errExample)
+		Convey("When GetFiles fails to get the shared files", func() {
+			mockShareRepo.EXPECT().
+				GetSharedFiles(ctx, testUserID.String(), models.ScopeOwned, 10, 0).
+				Return(nil, 0, errExample)
 
 			Convey("Then an error is returned", func() {
-				_, _, err := fileService.GetFiles(ctx, testUserID, models.FileScopeOwned, 10, 0)
+				_, _, err := fileService.GetFiles(ctx, testUserID, models.ScopeOwned, 10, 0)
 				So(err.Error(), ShouldContainSubstring, errExample.Error())
 			})
 		})
@@ -394,27 +388,27 @@ func TestFileService_GetFileShares(t *testing.T) {
 		ctx := context.Background()
 		mockFileRepo := domainmocks.NewMockFileRepository(ctrl)
 		mockUserRepo := domainmocks.NewMockUserRepository(ctrl)
-		mockUserFileRepo := domainmocks.NewMockUserFileRepository(ctrl)
-		mockFileAuditLogRepo := domainmocks.NewMockFileAuditLogRepository(ctrl)
+		mockShareRepo := domainmocks.NewMockShareRepository(ctrl)
+		mockAuditLogRepo := domainmocks.NewMockAuditLogRepository(ctrl)
 		mockFileStorage := domainmocks.NewMockFileStorage(ctrl)
 
-		fileService := NewFileService(mockFileRepo, mockUserRepo, mockUserFileRepo, mockFileAuditLogRepo, mockFileStorage, testFilesBucketName)
+		fileService := NewFileService(mockFileRepo, mockUserRepo, mockShareRepo, mockAuditLogRepo, mockFileStorage, testFilesBucketName)
 
 		Convey("When GetFileShares is called with valid parameters", func() {
 			mockFileRepo.EXPECT().
 				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
 				Return(true, nil)
 
-			mockUserFileRepo.EXPECT().
-				GetSharesForFile(ctx, testFileID.String(), 10, 0).
-				Return([]*models.FileShare{testFileShare}, 1, nil)
+			mockShareRepo.EXPECT().
+				GetSharedUsers(ctx, testFileID.String(), 10, 0).
+				Return([]*models.SharedUser{testSharedUser}, 1, nil)
 
-			Convey("Then the list of file shares is retrieved successfully", func() {
-				fileShares, totalCount, err := fileService.GetFileShares(ctx, testUserID, testFileID, 10, 0)
+			Convey("Then the list of shared users is retrieved successfully", func() {
+				sharedUsers, totalCount, err := fileService.GetFileShares(ctx, testUserID, testFileID, 10, 0)
 				So(err, ShouldBeNil)
 				So(totalCount, ShouldEqual, 1)
-				So(fileShares, ShouldHaveLength, 1)
-				So(fileShares[0], ShouldResemble, testFileShare)
+				So(sharedUsers, ShouldHaveLength, 1)
+				So(sharedUsers[0], ShouldResemble, testSharedUser)
 			})
 		})
 
@@ -441,13 +435,13 @@ func TestFileService_GetFileShares(t *testing.T) {
 			})
 		})
 
-		Convey("When GetFileShares fails to get the file shares", func() {
+		Convey("When GetFileShares fails to get the shared users", func() {
 			mockFileRepo.EXPECT().
 				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
 				Return(true, nil)
 
-			mockUserFileRepo.EXPECT().
-				GetSharesForFile(ctx, testFileID.String(), 10, 0).
+			mockShareRepo.EXPECT().
+				GetSharedUsers(ctx, testFileID.String(), 10, 0).
 				Return(nil, 0, errExample)
 
 			Convey("Then an error is returned", func() {
@@ -467,11 +461,11 @@ func TestFileService_ShareFile(t *testing.T) {
 
 		mockFileRepo := domainmocks.NewMockFileRepository(ctrl)
 		mockUserRepo := domainmocks.NewMockUserRepository(ctrl)
-		mockUserFileRepo := domainmocks.NewMockUserFileRepository(ctrl)
-		mockFileAuditLogRepo := domainmocks.NewMockFileAuditLogRepository(ctrl)
+		mockShareRepo := domainmocks.NewMockShareRepository(ctrl)
+		mockAuditLogRepo := domainmocks.NewMockAuditLogRepository(ctrl)
 		mockFileStorage := domainmocks.NewMockFileStorage(ctrl)
 
-		fileService := NewFileService(mockFileRepo, mockUserRepo, mockUserFileRepo, mockFileAuditLogRepo, mockFileStorage, testFilesBucketName)
+		fileService := NewFileService(mockFileRepo, mockUserRepo, mockShareRepo, mockAuditLogRepo, mockFileStorage, testFilesBucketName)
 
 		Convey("When ShareFile is called with valid parameters", func() {
 			mockFileRepo.EXPECT().
@@ -482,16 +476,16 @@ func TestFileService_ShareFile(t *testing.T) {
 				CheckUserIDExists(ctx, testRecipientUserID.String()).
 				Return(true, nil)
 
-			mockUserFileRepo.EXPECT().
-				CheckUserFileExists(ctx, testRecipientUserID.String(), testFileID.String()).
+			mockShareRepo.EXPECT().
+				CheckShareExists(ctx, testRecipientUserID.String(), testFileID.String()).
 				Return(false, nil)
 
-			mockUserFileRepo.EXPECT().
-				CreateUserFile(ctx, gomock.AssignableToTypeOf(&models.UserFile{})).
+			mockShareRepo.EXPECT().
+				CreateShare(ctx, gomock.AssignableToTypeOf(&models.Share{})).
 				Return(nil)
 
-			mockFileAuditLogRepo.EXPECT().
-				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.FileAuditLog{})).
+			mockAuditLogRepo.EXPECT().
+				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.AuditLog{})).
 				Return(nil)
 
 			Convey("Then the file is shared successfully", func() {
@@ -571,8 +565,8 @@ func TestFileService_ShareFile(t *testing.T) {
 				CheckUserIDExists(ctx, testRecipientUserID.String()).
 				Return(true, nil)
 
-			mockUserFileRepo.EXPECT().
-				CheckUserFileExists(ctx, testRecipientUserID.String(), testFileID.String()).
+			mockShareRepo.EXPECT().
+				CheckShareExists(ctx, testRecipientUserID.String(), testFileID.String()).
 				Return(false, errExample)
 
 			Convey("Then an error is returned", func() {
@@ -590,8 +584,8 @@ func TestFileService_ShareFile(t *testing.T) {
 				CheckUserIDExists(ctx, testRecipientUserID.String()).
 				Return(true, nil)
 
-			mockUserFileRepo.EXPECT().
-				CheckUserFileExists(ctx, testRecipientUserID.String(), testFileID.String()).
+			mockShareRepo.EXPECT().
+				CheckShareExists(ctx, testRecipientUserID.String(), testFileID.String()).
 				Return(true, nil)
 
 			Convey("Then a file already shared error is returned", func() {
@@ -601,7 +595,7 @@ func TestFileService_ShareFile(t *testing.T) {
 			})
 		})
 
-		Convey("When ShareFile fails to create the user file record", func() {
+		Convey("When ShareFile fails to create the share record", func() {
 			mockFileRepo.EXPECT().
 				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
 				Return(true, nil)
@@ -610,12 +604,12 @@ func TestFileService_ShareFile(t *testing.T) {
 				CheckUserIDExists(ctx, testRecipientUserID.String()).
 				Return(true, nil)
 
-			mockUserFileRepo.EXPECT().
-				CheckUserFileExists(ctx, testRecipientUserID.String(), testFileID.String()).
+			mockShareRepo.EXPECT().
+				CheckShareExists(ctx, testRecipientUserID.String(), testFileID.String()).
 				Return(false, nil)
 
-			mockUserFileRepo.EXPECT().
-				CreateUserFile(ctx, gomock.AssignableToTypeOf(&models.UserFile{})).
+			mockShareRepo.EXPECT().
+				CreateShare(ctx, gomock.AssignableToTypeOf(&models.Share{})).
 				Return(errExample)
 
 			Convey("Then an error is returned", func() {
@@ -624,7 +618,7 @@ func TestFileService_ShareFile(t *testing.T) {
 			})
 		})
 
-		Convey("When ShareFile fails to create the file audit log event", func() {
+		Convey("When ShareFile fails to create the audit log event", func() {
 			mockFileRepo.EXPECT().
 				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
 				Return(true, nil)
@@ -633,16 +627,16 @@ func TestFileService_ShareFile(t *testing.T) {
 				CheckUserIDExists(ctx, testRecipientUserID.String()).
 				Return(true, nil)
 
-			mockUserFileRepo.EXPECT().
-				CheckUserFileExists(ctx, testRecipientUserID.String(), testFileID.String()).
+			mockShareRepo.EXPECT().
+				CheckShareExists(ctx, testRecipientUserID.String(), testFileID.String()).
 				Return(false, nil)
 
-			mockUserFileRepo.EXPECT().
-				CreateUserFile(ctx, gomock.AssignableToTypeOf(&models.UserFile{})).
+			mockShareRepo.EXPECT().
+				CreateShare(ctx, gomock.AssignableToTypeOf(&models.Share{})).
 				Return(nil)
 
-			mockFileAuditLogRepo.EXPECT().
-				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.FileAuditLog{})).
+			mockAuditLogRepo.EXPECT().
+				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.AuditLog{})).
 				Return(errExample)
 
 			Convey("Then an error is returned", func() {
@@ -662,23 +656,23 @@ func TestFileService_UnshareFile(t *testing.T) {
 
 		mockFileRepo := domainmocks.NewMockFileRepository(ctrl)
 		mockUserRepo := domainmocks.NewMockUserRepository(ctrl)
-		mockUserFileRepo := domainmocks.NewMockUserFileRepository(ctrl)
-		mockFileAuditLogRepo := domainmocks.NewMockFileAuditLogRepository(ctrl)
+		mockShareRepo := domainmocks.NewMockShareRepository(ctrl)
+		mockAuditLogRepo := domainmocks.NewMockAuditLogRepository(ctrl)
 		mockFileStorage := domainmocks.NewMockFileStorage(ctrl)
 
-		fileService := NewFileService(mockFileRepo, mockUserRepo, mockUserFileRepo, mockFileAuditLogRepo, mockFileStorage, testFilesBucketName)
+		fileService := NewFileService(mockFileRepo, mockUserRepo, mockShareRepo, mockAuditLogRepo, mockFileStorage, testFilesBucketName)
 
 		Convey("When UnshareFile is called with valid parameters", func() {
 			mockFileRepo.EXPECT().
 				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
 				Return(true, nil)
 
-			mockUserFileRepo.EXPECT().
-				DeleteUserFile(ctx, testRecipientUserID.String(), testFileID.String()).
+			mockShareRepo.EXPECT().
+				DeleteShare(ctx, testRecipientUserID.String(), testFileID.String()).
 				Return(true, nil)
 
-			mockFileAuditLogRepo.EXPECT().
-				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.FileAuditLog{})).
+			mockAuditLogRepo.EXPECT().
+				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.AuditLog{})).
 				Return(nil)
 
 			Convey("Then the file is unshared successfully", func() {
@@ -718,13 +712,13 @@ func TestFileService_UnshareFile(t *testing.T) {
 			})
 		})
 
-		Convey("When UnshareFile fails to delete the user file record", func() {
+		Convey("When UnshareFile fails to delete the share record", func() {
 			mockFileRepo.EXPECT().
 				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
 				Return(true, nil)
 
-			mockUserFileRepo.EXPECT().
-				DeleteUserFile(ctx, testRecipientUserID.String(), testFileID.String()).
+			mockShareRepo.EXPECT().
+				DeleteShare(ctx, testRecipientUserID.String(), testFileID.String()).
 				Return(false, errExample)
 
 			Convey("Then an error is returned", func() {
@@ -738,8 +732,8 @@ func TestFileService_UnshareFile(t *testing.T) {
 				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
 				Return(true, nil)
 
-			mockUserFileRepo.EXPECT().
-				DeleteUserFile(ctx, testRecipientUserID.String(), testFileID.String()).
+			mockShareRepo.EXPECT().
+				DeleteShare(ctx, testRecipientUserID.String(), testFileID.String()).
 				Return(false, nil)
 
 			Convey("Then the correct error is returned", func() {
@@ -749,17 +743,17 @@ func TestFileService_UnshareFile(t *testing.T) {
 			})
 		})
 
-		Convey("When UnshareFile fails to create the file audit log event", func() {
+		Convey("When UnshareFile fails to create the audit log event", func() {
 			mockFileRepo.EXPECT().
 				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
 				Return(true, nil)
 
-			mockUserFileRepo.EXPECT().
-				DeleteUserFile(ctx, testRecipientUserID.String(), testFileID.String()).
+			mockShareRepo.EXPECT().
+				DeleteShare(ctx, testRecipientUserID.String(), testFileID.String()).
 				Return(true, nil)
 
-			mockFileAuditLogRepo.EXPECT().
-				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.FileAuditLog{})).
+			mockAuditLogRepo.EXPECT().
+				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.AuditLog{})).
 				Return(errExample)
 
 			Convey("Then an error is returned", func() {
@@ -779,11 +773,11 @@ func TestFileService_DeleteFile(t *testing.T) {
 
 		mockFileRepo := domainmocks.NewMockFileRepository(ctrl)
 		mockUserRepo := domainmocks.NewMockUserRepository(ctrl)
-		mockUserFileRepo := domainmocks.NewMockUserFileRepository(ctrl)
-		mockFileAuditLogRepo := domainmocks.NewMockFileAuditLogRepository(ctrl)
+		mockShareRepo := domainmocks.NewMockShareRepository(ctrl)
+		mockAuditLogRepo := domainmocks.NewMockAuditLogRepository(ctrl)
 		mockFileStorage := domainmocks.NewMockFileStorage(ctrl)
 
-		fileService := NewFileService(mockFileRepo, mockUserRepo, mockUserFileRepo, mockFileAuditLogRepo, mockFileStorage, testFilesBucketName)
+		fileService := NewFileService(mockFileRepo, mockUserRepo, mockShareRepo, mockAuditLogRepo, mockFileStorage, testFilesBucketName)
 
 		Convey("When DeleteFile is called with valid parameters", func() {
 			mockFileRepo.EXPECT().
@@ -794,8 +788,8 @@ func TestFileService_DeleteFile(t *testing.T) {
 				DeleteFile(ctx, testFileID.String()).
 				Return(true, nil)
 
-			mockFileAuditLogRepo.EXPECT().
-				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.FileAuditLog{})).
+			mockAuditLogRepo.EXPECT().
+				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.AuditLog{})).
 				Return(nil)
 
 			Convey("Then the file is marked as deleted successfully", func() {
@@ -857,7 +851,7 @@ func TestFileService_DeleteFile(t *testing.T) {
 			})
 		})
 
-		Convey("When DeleteFile fails to create the file audit log event", func() {
+		Convey("When DeleteFile fails to create the audit log event", func() {
 			mockFileRepo.EXPECT().
 				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
 				Return(true, nil)
@@ -866,8 +860,8 @@ func TestFileService_DeleteFile(t *testing.T) {
 				DeleteFile(ctx, testFileID.String()).
 				Return(true, nil)
 
-			mockFileAuditLogRepo.EXPECT().
-				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.FileAuditLog{})).
+			mockAuditLogRepo.EXPECT().
+				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.AuditLog{})).
 				Return(errExample)
 
 			Convey("Then an error is returned", func() {
@@ -887,11 +881,11 @@ func TestFileService_RestoreFile(t *testing.T) {
 
 		mockFileRepo := domainmocks.NewMockFileRepository(ctrl)
 		mockUserRepo := domainmocks.NewMockUserRepository(ctrl)
-		mockUserFileRepo := domainmocks.NewMockUserFileRepository(ctrl)
-		mockFileAuditLogRepo := domainmocks.NewMockFileAuditLogRepository(ctrl)
+		mockShareRepo := domainmocks.NewMockShareRepository(ctrl)
+		mockAuditLogRepo := domainmocks.NewMockAuditLogRepository(ctrl)
 		mockFileStorage := domainmocks.NewMockFileStorage(ctrl)
 
-		fileService := NewFileService(mockFileRepo, mockUserRepo, mockUserFileRepo, mockFileAuditLogRepo, mockFileStorage, testFilesBucketName)
+		fileService := NewFileService(mockFileRepo, mockUserRepo, mockShareRepo, mockAuditLogRepo, mockFileStorage, testFilesBucketName)
 
 		Convey("When RestoreFile is called with valid parameters", func() {
 			mockFileRepo.EXPECT().
@@ -902,8 +896,8 @@ func TestFileService_RestoreFile(t *testing.T) {
 				RestoreFile(ctx, testFileID.String()).
 				Return(true, nil)
 
-			mockFileAuditLogRepo.EXPECT().
-				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.FileAuditLog{})).
+			mockAuditLogRepo.EXPECT().
+				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.AuditLog{})).
 				Return(nil)
 
 			Convey("Then the file is restored successfully", func() {
@@ -965,7 +959,7 @@ func TestFileService_RestoreFile(t *testing.T) {
 			})
 		})
 
-		Convey("When RestoreFile fails to create the file audit log event", func() {
+		Convey("When RestoreFile fails to create the audit log event", func() {
 			mockFileRepo.EXPECT().
 				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
 				Return(true, nil)
@@ -974,8 +968,8 @@ func TestFileService_RestoreFile(t *testing.T) {
 				RestoreFile(ctx, testFileID.String()).
 				Return(true, nil)
 
-			mockFileAuditLogRepo.EXPECT().
-				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.FileAuditLog{})).
+			mockAuditLogRepo.EXPECT().
+				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.AuditLog{})).
 				Return(errExample)
 
 			Convey("Then an error is returned", func() {

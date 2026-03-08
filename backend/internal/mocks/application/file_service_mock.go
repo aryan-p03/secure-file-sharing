@@ -8,7 +8,6 @@ import (
 	context "context"
 	io "io"
 	reflect "reflect"
-	dto "secure-file-sharing/backend/internal/application/dto"
 	models "secure-file-sharing/backend/internal/domain/models"
 
 	gomock "github.com/golang/mock/gomock"
@@ -70,10 +69,10 @@ func (mr *MockFileServiceMockRecorder) DownloadFile(ctx, userID, fileID interfac
 }
 
 // GetFile mocks base method.
-func (m *MockFileService) GetFile(ctx context.Context, userID, fileID uuid.UUID) (*dto.FileWithKey, error) {
+func (m *MockFileService) GetFile(ctx context.Context, userID, fileID uuid.UUID) (*models.SharedFile, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetFile", ctx, userID, fileID)
-	ret0, _ := ret[0].(*dto.FileWithKey)
+	ret0, _ := ret[0].(*models.SharedFile)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -85,10 +84,10 @@ func (mr *MockFileServiceMockRecorder) GetFile(ctx, userID, fileID interface{}) 
 }
 
 // GetFileShares mocks base method.
-func (m *MockFileService) GetFileShares(ctx context.Context, userID, fileID uuid.UUID, limit, offset int) ([]*models.FileShare, int, error) {
+func (m *MockFileService) GetFileShares(ctx context.Context, userID, fileID uuid.UUID, limit, offset int) ([]*models.SharedUser, int, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetFileShares", ctx, userID, fileID, limit, offset)
-	ret0, _ := ret[0].([]*models.FileShare)
+	ret0, _ := ret[0].([]*models.SharedUser)
 	ret1, _ := ret[1].(int)
 	ret2, _ := ret[2].(error)
 	return ret0, ret1, ret2
@@ -101,10 +100,10 @@ func (mr *MockFileServiceMockRecorder) GetFileShares(ctx, userID, fileID, limit,
 }
 
 // GetFiles mocks base method.
-func (m *MockFileService) GetFiles(ctx context.Context, userID uuid.UUID, scope models.FileScope, limit, offset int) ([]*dto.FileWithKey, int, error) {
+func (m *MockFileService) GetFiles(ctx context.Context, userID uuid.UUID, scope models.Scope, limit, offset int) ([]*models.SharedFile, int, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetFiles", ctx, userID, scope, limit, offset)
-	ret0, _ := ret[0].([]*dto.FileWithKey)
+	ret0, _ := ret[0].([]*models.SharedFile)
 	ret1, _ := ret[1].(int)
 	ret2, _ := ret[2].(error)
 	return ret0, ret1, ret2

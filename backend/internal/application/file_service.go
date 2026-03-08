@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"secure-file-sharing/backend/internal/application/dto"
 	"secure-file-sharing/backend/internal/domain"
 	"secure-file-sharing/backend/internal/domain/domainerrors"
 	"secure-file-sharing/backend/internal/domain/models"
@@ -18,9 +17,9 @@ import (
 type FileService interface {
 	UploadFile(ctx context.Context, userID uuid.UUID, encryptedFileName, encryptedFileKey, fileHash string, fileSize int64, reader io.Reader) error
 	DownloadFile(ctx context.Context, userID, fileID uuid.UUID) (string, int64, io.ReadCloser, error)
-	GetFile(ctx context.Context, userID, fileID uuid.UUID) (*dto.FileWithKey, error)
-	GetFiles(ctx context.Context, userID uuid.UUID, scope models.FileScope, limit, offset int) ([]*dto.FileWithKey, int, error)
-	GetFileShares(ctx context.Context, userID, fileID uuid.UUID, limit, offset int) ([]*models.FileShare, int, error)
+	GetFile(ctx context.Context, userID, fileID uuid.UUID) (*models.SharedFile, error)
+	GetFiles(ctx context.Context, userID uuid.UUID, scope models.Scope, limit, offset int) ([]*models.SharedFile, int, error)
+	GetFileShares(ctx context.Context, userID, fileID uuid.UUID, limit, offset int) ([]*models.SharedUser, int, error)
 	ShareFile(ctx context.Context, userID, fileID, recipientUserID uuid.UUID, encryptedFileKey string) error
 	UnshareFile(ctx context.Context, ownerID, fileID, recipientUserID uuid.UUID) error
 	DeleteFile(ctx context.Context, userID, fileID uuid.UUID) error
@@ -29,23 +28,23 @@ type FileService interface {
 
 // fileService provides file related operations
 type fileService struct {
-	fileRepo         domain.FileRepository
-	userRepo         domain.UserRepository
-	userFileRepo     domain.UserFileRepository
-	fileAuditLogRepo domain.FileAuditLogRepository
-	fileStorage      domain.FileStorage
-	filesBucketName  string
+	fileRepo        domain.FileRepository
+	userRepo        domain.UserRepository
+	shareRepo       domain.ShareRepository
+	auditLogRepo    domain.AuditLogRepository
+	fileStorage     domain.FileStorage
+	filesBucketName string
 }
 
 // NewFileService creates a new instance of fileService
-func NewFileService(fileRepo domain.FileRepository, userRepo domain.UserRepository, userFileRepo domain.UserFileRepository, fileAuditLogRepo domain.FileAuditLogRepository, fileStorage domain.FileStorage, filesBucketName string) FileService {
+func NewFileService(fileRepo domain.FileRepository, userRepo domain.UserRepository, shareRepo domain.ShareRepository, auditLogRepo domain.AuditLogRepository, fileStorage domain.FileStorage, filesBucketName string) FileService {
 	return &fileService{
-		fileRepo:         fileRepo,
-		userRepo:         userRepo,
-		userFileRepo:     userFileRepo,
-		fileAuditLogRepo: fileAuditLogRepo,
-		fileStorage:      fileStorage,
-		filesBucketName:  filesBucketName,
+		fileRepo:        fileRepo,
+		userRepo:        userRepo,
+		shareRepo:       shareRepo,
+		auditLogRepo:    auditLogRepo,
+		fileStorage:     fileStorage,
+		filesBucketName: filesBucketName,
 	}
 }
 
@@ -74,27 +73,29 @@ func (s *fileService) UploadFile(ctx context.Context, userID uuid.UUID, encrypte
 	}
 
 	// Shared_At is set when inserting into the database
-	userFile := &models.UserFile{
-		UserID:           userID,
-		FileID:           fileID,
-		EncryptedFileKey: encryptedFileKey,
+	share := &models.Share{
+		ID:           uuid.New(),
+		UserID:       userID,
+		FileID:       &fileID,
+		EncryptedKey: encryptedFileKey,
 	}
 
 	// File must be shared with the owner upon upload
-	if err := s.userFileRepo.CreateUserFile(ctx, userFile); err != nil {
-		return fmt.Errorf("failed to create user file record: %w", err)
+	if err := s.shareRepo.CreateShare(ctx, share); err != nil {
+		return fmt.Errorf("failed to create share record: %w", err)
 	}
 
 	// Created_At is set when inserting into the database
-	event := &models.FileAuditLog{
-		ID:     uuid.New(),
-		UserID: userID,
-		FileID: fileID,
-		Event:  models.FileAuditEventUploaded,
+	event := &models.AuditLog{
+		ID:           uuid.New(),
+		UserID:       userID,
+		ResourceID:   fileID,
+		ResourceType: models.ResourceTypeFile,
+		Event:        models.AuditEventUploaded,
 	}
 
-	if err := s.fileAuditLogRepo.CreateEvent(ctx, event); err != nil {
-		return fmt.Errorf("failed to create file audit log event: %w", err)
+	if err := s.auditLogRepo.CreateEvent(ctx, event); err != nil {
+		return fmt.Errorf("failed to create audit log event: %w", err)
 	}
 
 	return nil
@@ -102,9 +103,9 @@ func (s *fileService) UploadFile(ctx context.Context, userID uuid.UUID, encrypte
 
 // DownloadFile handles the downloading of a file
 func (s *fileService) DownloadFile(ctx context.Context, userID, fileID uuid.UUID) (string, int64, io.ReadCloser, error) {
-	userAccess, err := s.userFileRepo.CheckUserFileExists(ctx, userID.String(), fileID.String())
+	userAccess, err := s.shareRepo.CheckShareExists(ctx, userID.String(), fileID.String())
 	if err != nil {
-		return "", 0, nil, fmt.Errorf("failed to check user file access: %w", err)
+		return "", 0, nil, fmt.Errorf("failed to check share exists: %w", err)
 	}
 	if !userAccess {
 		return "", 0, nil, domainerrors.ErrFileAccessDenied
@@ -121,59 +122,47 @@ func (s *fileService) DownloadFile(ctx context.Context, userID, fileID uuid.UUID
 	}
 
 	// Created_At is set when inserting into the database
-	event := &models.FileAuditLog{
-		ID:     uuid.New(),
-		UserID: userID,
-		FileID: fileID,
-		Event:  models.FileAuditEventDownloaded,
+	event := &models.AuditLog{
+		ID:           uuid.New(),
+		UserID:       userID,
+		ResourceID:   fileID,
+		ResourceType: models.ResourceTypeFile,
+		Event:        models.AuditEventDownloaded,
 	}
 
-	if err := s.fileAuditLogRepo.CreateEvent(ctx, event); err != nil {
-		return "", 0, nil, fmt.Errorf("failed to create file audit log event: %w", err)
+	if err := s.auditLogRepo.CreateEvent(ctx, event); err != nil {
+		return "", 0, nil, fmt.Errorf("failed to create audit log event: %w", err)
 	}
 
 	return encryptedFileName, sizeInBytes, fileReader, nil
 }
 
 // GetFile retrieves a file's metadata and the encrypted file key for a user
-func (s *fileService) GetFile(ctx context.Context, userID, fileID uuid.UUID) (*dto.FileWithKey, error) {
-	file, encryptedFileKey, sharedAt, err := s.userFileRepo.GetFileWithKeyForUser(ctx, userID.String(), fileID.String())
+func (s *fileService) GetFile(ctx context.Context, userID, fileID uuid.UUID) (*models.SharedFile, error) {
+	sharedFile, err := s.shareRepo.GetSharedFile(ctx, userID.String(), fileID.String())
 	if err != nil {
-		if err == domainerrors.ErrUserFileNotFound {
+		if err == domainerrors.ErrShareNotFound {
 			return nil, domainerrors.ErrFileAccessDenied
 		}
-		return nil, fmt.Errorf("failed to get user file with key: %w", err)
+		return nil, fmt.Errorf("failed to get shared file: %w", err)
 	}
 
-	return &dto.FileWithKey{
-		File:             file,
-		EncryptedFileKey: encryptedFileKey,
-		SharedAt:         sharedAt,
-	}, nil
+	return sharedFile, nil
 }
 
 // GetFiles retrieves a list of files' metadata and their encrypted file keys for a user.
 // The scope parameter determines whether to retrieve owned, shared, or deleted files.
-func (s *fileService) GetFiles(ctx context.Context, userID uuid.UUID, scope models.FileScope, limit, offset int) ([]*dto.FileWithKey, int, error) {
-	files, encryptedFileKeys, sharedAts, totalCount, err := s.userFileRepo.GetFilesWithKeysForUser(ctx, userID.String(), scope, limit, offset)
+func (s *fileService) GetFiles(ctx context.Context, userID uuid.UUID, scope models.Scope, limit, offset int) ([]*models.SharedFile, int, error) {
+	sharedFiles, totalCount, err := s.shareRepo.GetSharedFiles(ctx, userID.String(), scope, limit, offset)
 	if err != nil {
-		return nil, 0, fmt.Errorf("failed to get user files with keys: %w", err)
+		return nil, 0, fmt.Errorf("failed to get shared files: %w", err)
 	}
 
-	var filesWithKeys []*dto.FileWithKey
-	for i, file := range files {
-		filesWithKeys = append(filesWithKeys, &dto.FileWithKey{
-			File:             file,
-			EncryptedFileKey: encryptedFileKeys[i],
-			SharedAt:         sharedAts[i],
-		})
-	}
-
-	return filesWithKeys, totalCount, nil
+	return sharedFiles, totalCount, nil
 }
 
 // GetFileShares retrieves a list of users with whom a file is shared with, excluding the owner.
-func (s *fileService) GetFileShares(ctx context.Context, userID, fileID uuid.UUID, limit, offset int) ([]*models.FileShare, int, error) {
+func (s *fileService) GetFileShares(ctx context.Context, userID, fileID uuid.UUID, limit, offset int) ([]*models.SharedUser, int, error) {
 	isFileOwner, err := s.fileRepo.CheckUserOwnsFile(ctx, userID.String(), fileID.String())
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to check file ownership: %w", err)
@@ -182,12 +171,12 @@ func (s *fileService) GetFileShares(ctx context.Context, userID, fileID uuid.UUI
 		return nil, 0, domainerrors.ErrFileAccessDenied
 	}
 
-	fileShares, totalCount, err := s.userFileRepo.GetSharesForFile(ctx, fileID.String(), limit, offset)
+	sharedUsers, totalCount, err := s.shareRepo.GetSharedUsers(ctx, fileID.String(), limit, offset)
 	if err != nil {
-		return nil, 0, fmt.Errorf("failed to get file shares: %w", err)
+		return nil, 0, fmt.Errorf("failed to get shared users: %w", err)
 	}
 
-	return fileShares, totalCount, nil
+	return sharedUsers, totalCount, nil
 }
 
 // ShareFile shares a file with another user
@@ -212,35 +201,37 @@ func (s *fileService) ShareFile(ctx context.Context, userID, fileID, recipientUs
 		return domainerrors.ErrRecipientNotFound
 	}
 
-	alreadyShared, err := s.userFileRepo.CheckUserFileExists(ctx, recipientUserID.String(), fileID.String())
+	alreadyShared, err := s.shareRepo.CheckShareExists(ctx, recipientUserID.String(), fileID.String())
 	if err != nil {
-		return fmt.Errorf("failed to check if file already shared: %w", err)
+		return fmt.Errorf("failed to check if file is already shared: %w", err)
 	}
 	if alreadyShared {
 		return domainerrors.ErrFileAlreadySharedWithUser
 	}
 
 	// Shared_At is set when inserting into the database
-	userFile := &models.UserFile{
-		UserID:           recipientUserID,
-		FileID:           fileID,
-		EncryptedFileKey: encryptedFileKey,
+	share := &models.Share{
+		ID:           uuid.New(),
+		UserID:       recipientUserID,
+		FileID:       &fileID,
+		EncryptedKey: encryptedFileKey,
 	}
 
-	if err := s.userFileRepo.CreateUserFile(ctx, userFile); err != nil {
-		return fmt.Errorf("failed to create user file record: %w", err)
+	if err := s.shareRepo.CreateShare(ctx, share); err != nil {
+		return fmt.Errorf("failed to create share record: %w", err)
 	}
 
 	// Created_At is set when inserting into the database
-	event := &models.FileAuditLog{
-		ID:     uuid.New(),
-		UserID: userID,
-		FileID: fileID,
-		Event:  models.FileAuditEventShared,
+	event := &models.AuditLog{
+		ID:           uuid.New(),
+		UserID:       userID,
+		ResourceID:   fileID,
+		ResourceType: models.ResourceTypeFile,
+		Event:        models.AuditEventShared,
 	}
 
-	if err := s.fileAuditLogRepo.CreateEvent(ctx, event); err != nil {
-		return fmt.Errorf("failed to create file audit log event: %w", err)
+	if err := s.auditLogRepo.CreateEvent(ctx, event); err != nil {
+		return fmt.Errorf("failed to create audit log event: %w", err)
 	}
 
 	return nil
@@ -260,24 +251,25 @@ func (s *fileService) UnshareFile(ctx context.Context, ownerID, fileID, recipien
 		return domainerrors.ErrFileAccessDenied
 	}
 
-	deleted, err := s.userFileRepo.DeleteUserFile(ctx, recipientUserID.String(), fileID.String())
+	deleted, err := s.shareRepo.DeleteShare(ctx, recipientUserID.String(), fileID.String())
 	if err != nil {
-		return fmt.Errorf("failed to delete user file record: %w", err)
+		return fmt.Errorf("failed to delete share record: %w", err)
 	}
 	if !deleted {
 		return domainerrors.ErrFileNotSharedWithUser
 	}
 
 	// Created_At is set when inserting into the database
-	event := &models.FileAuditLog{
-		ID:     uuid.New(),
-		UserID: ownerID,
-		FileID: fileID,
-		Event:  models.FileAuditEventUnshared,
+	event := &models.AuditLog{
+		ID:           uuid.New(),
+		UserID:       ownerID,
+		ResourceID:   fileID,
+		ResourceType: models.ResourceTypeFile,
+		Event:        models.AuditEventUnshared,
 	}
 
-	if err := s.fileAuditLogRepo.CreateEvent(ctx, event); err != nil {
-		return fmt.Errorf("failed to create file audit log event: %w", err)
+	if err := s.auditLogRepo.CreateEvent(ctx, event); err != nil {
+		return fmt.Errorf("failed to create audit log event: %w", err)
 	}
 
 	return nil
@@ -300,15 +292,16 @@ func (s *fileService) DeleteFile(ctx context.Context, userID, fileID uuid.UUID) 
 
 	if deleted {
 		// Created_At is set when inserting into the database
-		event := &models.FileAuditLog{
-			ID:     uuid.New(),
-			UserID: userID,
-			FileID: fileID,
-			Event:  models.FileAuditEventDeleted,
+		event := &models.AuditLog{
+			ID:           uuid.New(),
+			UserID:       userID,
+			ResourceID:   fileID,
+			ResourceType: models.ResourceTypeFile,
+			Event:        models.AuditEventDeleted,
 		}
 
-		if err := s.fileAuditLogRepo.CreateEvent(ctx, event); err != nil {
-			return fmt.Errorf("failed to create file audit log event: %w", err)
+		if err := s.auditLogRepo.CreateEvent(ctx, event); err != nil {
+			return fmt.Errorf("failed to create audit log event: %w", err)
 		}
 	}
 
@@ -332,15 +325,16 @@ func (s *fileService) RestoreFile(ctx context.Context, userID, fileID uuid.UUID)
 
 	if restored {
 		// Created_At is set when inserting into the database
-		event := &models.FileAuditLog{
-			ID:     uuid.New(),
-			UserID: userID,
-			FileID: fileID,
-			Event:  models.FileAuditEventRestored,
+		event := &models.AuditLog{
+			ID:           uuid.New(),
+			UserID:       userID,
+			ResourceID:   fileID,
+			ResourceType: models.ResourceTypeFile,
+			Event:        models.AuditEventRestored,
 		}
 
-		if err := s.fileAuditLogRepo.CreateEvent(ctx, event); err != nil {
-			return fmt.Errorf("failed to create file audit log event: %w", err)
+		if err := s.auditLogRepo.CreateEvent(ctx, event); err != nil {
+			return fmt.Errorf("failed to create audit log event: %w", err)
 		}
 	}
 
