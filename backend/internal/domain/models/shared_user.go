@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 )
 
-type FileShare struct {
+type SharedUser struct {
 	UserID   uuid.UUID
 	Username string
 	Email    string

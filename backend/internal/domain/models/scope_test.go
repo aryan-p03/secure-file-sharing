@@ -9,12 +9,12 @@ import (
 func TestFileScope_IsValid(t *testing.T) {
 	testCases := []struct {
 		name     string
-		scope    FileScope
+		scope    Scope
 		expected bool
 	}{
-		{"ValidOwned", FileScopeOwned, true},
-		{"ValidSharedWithMe", FileScopeSharedWithMe, true},
-		{"ValidDeleted", FileScopeDeleted, true},
+		{"ValidOwned", ScopeOwned, true},
+		{"ValidSharedWithMe", ScopeSharedWithMe, true},
+		{"ValidDeleted", ScopeDeleted, true},
 		{"InvalidEmpty", "", false},
 		{"InvalidRandomString", "random", false},
 	}
@@ -30,12 +30,12 @@ func TestFileScope_IsValid(t *testing.T) {
 func TestFileScope_String(t *testing.T) {
 	testCases := []struct {
 		name     string
-		scope    FileScope
+		scope    Scope
 		expected string
 	}{
-		{"Owned", FileScopeOwned, "owned"},
-		{"SharedWithMe", FileScopeSharedWithMe, "shared_with_me"},
-		{"Deleted", FileScopeDeleted, "deleted"},
+		{"Owned", ScopeOwned, "owned"},
+		{"SharedWithMe", ScopeSharedWithMe, "shared_with_me"},
+		{"Deleted", ScopeDeleted, "deleted"},
 	}
 
 	for _, tc := range testCases {
