@@ -1,6 +1,7 @@
 CREATE TABLE IF NOT EXISTS files (
     id UUID PRIMARY KEY,
     owner_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    folder_id UUID REFERENCES folders(id) ON DELETE CASCADE,
     encrypted_file_name TEXT NOT NULL,
     object_name TEXT NOT NULL UNIQUE,
     file_hash TEXT NOT NULL,
