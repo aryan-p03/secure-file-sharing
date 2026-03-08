@@ -1,7 +1,8 @@
-CREATE TABLE IF NOT EXISTS file_audit_logs (
+CREATE TABLE IF NOT EXISTS audit_logs (
     id UUID PRIMARY KEY,
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    file_id UUID NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+    resource_id UUID NOT NULL,
+    resource_type TEXT NOT NULL CHECK (resource_type IN ('FILE', 'FOLDER')),
     event TEXT NOT NULL CHECK (event IN ('UPLOADED', 'DOWNLOADED', 'DELETED', 'SHARED', 'RESTORED', 'UNSHARED')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
