@@ -47,7 +47,7 @@ var (
 	ErrUserIDInvalid  = errors.New("invalid user id")
 
 	// Errors for internal use (no descriptions or API exposure)
-	ErrUserFileNotFound = errors.New("user file record not found")
+	ErrShareNotFound = errors.New("share record not found")
 )
 
 // Map of error descriptions
