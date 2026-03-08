@@ -9,7 +9,6 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
-	applicationdto "secure-file-sharing/backend/internal/application/dto"
 	"secure-file-sharing/backend/internal/domain/models"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/apierrors"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/dto"
@@ -69,20 +68,13 @@ var (
 		DeletedAt:         &testTime,
 	}
 
-	testUserFile = &models.UserFile{
-		UserID:           testUserID,
-		FileID:           testFileID,
-		EncryptedFileKey: testEncryptedFileKey,
-		SharedAt:         testTime,
+	testSharedFile = &models.SharedFile{
+		File:         testFile,
+		EncryptedKey: testEncryptedFileKey,
+		SharedAt:     testTime,
 	}
 
-	testFileWithKey = &applicationdto.FileWithKey{
-		File:             testFile,
-		EncryptedFileKey: testEncryptedFileKey,
-		SharedAt:         testUserFile.SharedAt,
-	}
-
-	testFileShare = &models.FileShare{
+	testSharedUser = &models.SharedUser{
 		UserID:   testRecipientUserID,
 		Username: testRecipientUsername,
 		Email:    testRecipientEmail,
@@ -453,7 +445,7 @@ func TestFileHandler_GetFile(t *testing.T) {
 			rec := httptest.NewRecorder()
 
 			mockFileService.EXPECT().GetFile(req.Context(), testUserID, testFileID).
-				Return(testFileWithKey, nil)
+				Return(testSharedFile, nil)
 
 			handler.GetFile(rec, req)
 
@@ -469,11 +461,11 @@ func TestFileHandler_GetFile(t *testing.T) {
 				expectedResponse := dto.FileMetadataResponse{
 					FileID:            testFile.ID,
 					EncryptedFileName: testFile.EncryptedFileName,
-					EncryptedFileKey:  testFileWithKey.EncryptedFileKey,
+					EncryptedFileKey:  testSharedFile.EncryptedKey,
 					FileHash:          testFile.FileHash,
 					SizeInBytes:       testFile.SizeInBytes,
 					CreatedAt:         testFile.CreatedAt,
-					SharedAt:          testFileWithKey.SharedAt,
+					SharedAt:          testSharedFile.SharedAt,
 					DeletedAt:         testFile.DeletedAt,
 				}
 
@@ -575,8 +567,8 @@ func TestFileHandler_GetFiles(t *testing.T) {
 			req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/files?scope=owned&pageSize=10&page=1", nil)
 			rec := httptest.NewRecorder()
 
-			mockFileService.EXPECT().GetFiles(req.Context(), testUserID, models.FileScopeOwned, 10, 0).
-				Return([]*applicationdto.FileWithKey{testFileWithKey}, 1, nil)
+			mockFileService.EXPECT().GetFiles(req.Context(), testUserID, models.ScopeOwned, 10, 0).
+				Return([]*models.SharedFile{testSharedFile}, 1, nil)
 
 			handler.GetFiles(rec, req)
 
@@ -594,11 +586,11 @@ func TestFileHandler_GetFiles(t *testing.T) {
 						{
 							FileID:            testFile.ID,
 							EncryptedFileName: testFile.EncryptedFileName,
-							EncryptedFileKey:  testFileWithKey.EncryptedFileKey,
+							EncryptedFileKey:  testSharedFile.EncryptedKey,
 							FileHash:          testFile.FileHash,
 							SizeInBytes:       testFile.SizeInBytes,
 							CreatedAt:         testFile.CreatedAt,
-							SharedAt:          testFileWithKey.SharedAt,
+							SharedAt:          testSharedFile.SharedAt,
 							DeletedAt:         testFile.DeletedAt,
 						},
 					},
@@ -686,7 +678,7 @@ func TestFileHandler_GetFiles(t *testing.T) {
 			req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/files?pageSize=10&page=1", nil)
 			rec := httptest.NewRecorder()
 
-			mockFileService.EXPECT().GetFiles(req.Context(), testUserID, models.FileScopeOwned, 10, 0).
+			mockFileService.EXPECT().GetFiles(req.Context(), testUserID, models.ScopeOwned, 10, 0).
 				Return(nil, 0, errors.New("get files error"))
 
 			mockLogger.EXPECT().Error("failed to get files", gomock.Any())
@@ -729,7 +721,7 @@ func TestFileHandler_GetFileShares(t *testing.T) {
 			rec := httptest.NewRecorder()
 
 			mockFileService.EXPECT().GetFileShares(req.Context(), testUserID, testFileID, 20, 0).
-				Return([]*models.FileShare{testFileShare}, 1, nil)
+				Return([]*models.SharedUser{testSharedUser}, 1, nil)
 
 			handler.GetFileShares(rec, req)
 
@@ -745,10 +737,10 @@ func TestFileHandler_GetFileShares(t *testing.T) {
 				expectedResponse := dto.FileShareListResponse{
 					Items: []*dto.FileShareResponse{
 						{
-							UserID:   testFileShare.UserID,
-							Username: testFileShare.Username,
-							Email:    testFileShare.Email,
-							SharedAt: testFileShare.SharedAt,
+							UserID:   testSharedUser.UserID,
+							Username: testSharedUser.Username,
+							Email:    testSharedUser.Email,
+							SharedAt: testSharedUser.SharedAt,
 						},
 					},
 					Pagination: &dto.PaginationResponse{

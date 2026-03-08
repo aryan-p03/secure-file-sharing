@@ -161,7 +161,7 @@ func (h *FileHandler) GetFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fileWithKey, err := h.fileService.GetFile(ctx, claims.UserID, fileID)
+	sharedFile, err := h.fileService.GetFile(ctx, claims.UserID, fileID)
 	if err != nil {
 		h.logger.Error("failed to get file", zap.Error(err))
 		response.WriteErrorResponse(w, err, h.logger)
@@ -169,14 +169,14 @@ func (h *FileHandler) GetFile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	fileMetadataResponse := &dto.FileMetadataResponse{
-		FileID:            fileWithKey.File.ID,
-		EncryptedFileName: fileWithKey.File.EncryptedFileName,
-		EncryptedFileKey:  fileWithKey.EncryptedFileKey,
-		FileHash:          fileWithKey.File.FileHash,
-		SizeInBytes:       fileWithKey.File.SizeInBytes,
-		CreatedAt:         fileWithKey.File.CreatedAt,
-		SharedAt:          fileWithKey.SharedAt,
-		DeletedAt:         fileWithKey.File.DeletedAt,
+		FileID:            sharedFile.File.ID,
+		EncryptedFileName: sharedFile.File.EncryptedFileName,
+		EncryptedFileKey:  sharedFile.EncryptedKey,
+		FileHash:          sharedFile.File.FileHash,
+		SizeInBytes:       sharedFile.File.SizeInBytes,
+		CreatedAt:         sharedFile.File.CreatedAt,
+		SharedAt:          sharedFile.SharedAt,
+		DeletedAt:         sharedFile.File.DeletedAt,
 	}
 
 	response.WriteJSONResponse(w, http.StatusOK, fileMetadataResponse, h.logger)
@@ -191,9 +191,9 @@ func (h *FileHandler) GetFiles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	scopeParam := models.FileScope(r.URL.Query().Get("scope"))
+	scopeParam := models.Scope(r.URL.Query().Get("scope"))
 	if scopeParam == "" {
-		scopeParam = models.FileScopeOwned
+		scopeParam = models.ScopeOwned
 	}
 	if !scopeParam.IsValid() {
 		h.logger.Error("invalid scope parameter", zap.String("scope", scopeParam.String()))
@@ -208,24 +208,24 @@ func (h *FileHandler) GetFiles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	filesWithKeys, totalCount, err := h.fileService.GetFiles(ctx, claims.UserID, scopeParam, paginationParams.PageSize, paginationParams.Offset())
+	sharedFiles, totalCount, err := h.fileService.GetFiles(ctx, claims.UserID, scopeParam, paginationParams.PageSize, paginationParams.Offset())
 	if err != nil {
 		h.logger.Error("failed to get files", zap.Error(err))
 		response.WriteErrorResponse(w, err, h.logger)
 		return
 	}
 
-	fileMetadataList := make([]*dto.FileMetadataResponse, 0, len(filesWithKeys))
-	for _, fileWithKey := range filesWithKeys {
+	fileMetadataList := make([]*dto.FileMetadataResponse, 0, len(sharedFiles))
+	for _, sharedFile := range sharedFiles {
 		fileMetadataList = append(fileMetadataList, &dto.FileMetadataResponse{
-			FileID:            fileWithKey.File.ID,
-			EncryptedFileName: fileWithKey.File.EncryptedFileName,
-			EncryptedFileKey:  fileWithKey.EncryptedFileKey,
-			FileHash:          fileWithKey.File.FileHash,
-			SizeInBytes:       fileWithKey.File.SizeInBytes,
-			CreatedAt:         fileWithKey.File.CreatedAt,
-			SharedAt:          fileWithKey.SharedAt,
-			DeletedAt:         fileWithKey.File.DeletedAt,
+			FileID:            sharedFile.File.ID,
+			EncryptedFileName: sharedFile.File.EncryptedFileName,
+			EncryptedFileKey:  sharedFile.EncryptedKey,
+			FileHash:          sharedFile.File.FileHash,
+			SizeInBytes:       sharedFile.File.SizeInBytes,
+			CreatedAt:         sharedFile.File.CreatedAt,
+			SharedAt:          sharedFile.SharedAt,
+			DeletedAt:         sharedFile.File.DeletedAt,
 		})
 	}
 

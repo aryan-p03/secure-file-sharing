@@ -63,8 +63,8 @@ func main() {
 	// Initialize repositories
 	userRepository := postgres.NewUserRepository(db)
 	fileRepository := postgres.NewFileRepository(db)
-	userFileRepository := postgres.NewUserFileRepository(db)
-	fileAuditLogRepository := postgres.NewFileAuditLogRepository(db)
+	shareRepository := postgres.NewShareRepository(db)
+	auditLogRepository := postgres.NewAuditLogRepository(db)
 
 	// Initialize Minio client
 	minioClient, err := filestorage.New(cfg.MinioConfig.Endpoint, cfg.MinioConfig.AccessKeyID, cfg.MinioConfig.SecretAccessKey, cfg.MinioConfig.UseSSL)
@@ -118,7 +118,7 @@ func main() {
 	userHandler := handlers.NewUserHandler(userService, logger)
 	authHandler := handlers.NewAuthHandler(userService, tokenService, logger)
 
-	fileService := application.NewFileService(fileRepository, userRepository, userFileRepository, fileAuditLogRepository, minioClient, cfg.MinioConfig.Buckets["files"])
+	fileService := application.NewFileService(fileRepository, userRepository, shareRepository, auditLogRepository, minioClient, cfg.MinioConfig.Buckets["files"])
 	fileHandler := handlers.NewFileHandler(fileService, logger)
 
 	// Initialize HTTP server
