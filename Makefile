@@ -16,6 +16,10 @@ restart: ## Restart all containers
 restart-frontend: ## Restart the frontend container only
 	docker compose up --build -d --force-recreate frontend
 
+.PHONY: restart-backend
+restart-backend: ## Restart the backend container only
+	docker compose up --build -d --force-recreate backend
+
 .PHONY: backend-logs
 backend-logs: ## Show logs from the backend container only
 	docker compose logs -f backend
