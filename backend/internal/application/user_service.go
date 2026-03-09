@@ -8,6 +8,7 @@ import (
 	"secure-file-sharing/backend/internal/domain/domainerrors"
 	"secure-file-sharing/backend/internal/domain/models"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/dto"
+	"strings"
 
 	"github.com/google/uuid"
 )
@@ -129,7 +130,8 @@ func (s *userService) LoginUser(ctx context.Context, username, plaintextPassword
 
 // GetUsers retrieves a list of users based on the search criteria and pagination parameters
 func (s *userService) GetUsers(ctx context.Context, userID, search string, limit, offset int) ([]*dto.UserSearchResponse, int, error) {
-	users, totalCount, err := s.userRepo.SearchUsers(ctx, userID, search, limit, offset)
+	normalizedSearch := escapeLikePattern(strings.TrimSpace(search))
+	users, totalCount, err := s.userRepo.SearchUsers(ctx, userID, normalizedSearch, limit, offset)
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to search users: %w", err)
 	}
