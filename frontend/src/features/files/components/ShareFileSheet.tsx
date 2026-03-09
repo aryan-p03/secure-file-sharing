@@ -236,7 +236,7 @@ export function ShareFileSheet({ file, open, onOpenChange }: ShareFileSheetProps
           <div className="space-y-3">
             <div className="text-sm font-medium">Share with user</div>
             <Input
-              placeholder="Search by username or email"
+              placeholder="Search by username"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />

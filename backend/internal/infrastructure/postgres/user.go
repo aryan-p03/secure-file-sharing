@@ -113,7 +113,7 @@ func (r *userRepository) GetUserByUsername(ctx context.Context, username string)
 	return user, nil
 }
 
-// SearchUsers retrieves a list of users where the username or email matches the search term.
+// SearchUsers retrieves a list of users where the username matches the search term.
 // It excludes the user with the specified ID.
 func (r *userRepository) SearchUsers(ctx context.Context, id, search string, limit, offset int) ([]*dto.UserSearchResponse, int, error) {
 	query := `
@@ -124,10 +124,7 @@ func (r *userRepository) SearchUsers(ctx context.Context, id, search string, lim
 			COUNT(*) OVER() AS total_count
 		FROM users
 		WHERE id != $1
-			AND (
-				username ILIKE '%' || $2 || '%'
-				OR email ILIKE '%' || $2 || '%'
-			)
+			AND username ILIKE '%' || $2 || '%' ESCAPE '\'
 		ORDER BY username
 		LIMIT $3 OFFSET $4;
 	`
