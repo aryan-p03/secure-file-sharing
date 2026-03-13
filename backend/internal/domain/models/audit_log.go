@@ -25,6 +25,7 @@ const (
 type AuditEvent string
 
 const (
+	AuditEventCreated    AuditEvent = "CREATED"
 	AuditEventUploaded   AuditEvent = "UPLOADED"
 	AuditEventDownloaded AuditEvent = "DOWNLOADED"
 	AuditEventDeleted    AuditEvent = "DELETED"
