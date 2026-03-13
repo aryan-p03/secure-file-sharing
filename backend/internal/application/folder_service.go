@@ -1,0 +1,98 @@
+package application
+
+import (
+	"context"
+	"fmt"
+	"secure-file-sharing/backend/internal/domain"
+	"secure-file-sharing/backend/internal/domain/domainerrors"
+	"secure-file-sharing/backend/internal/domain/models"
+
+	"github.com/google/uuid"
+)
+
+//go:generate mockgen -source=folder_service.go -destination=../mocks/application/folder_service_mock.go -package=applicationmocks
+
+// FolderService defines the interface for folder-related operations
+type FolderService interface {
+	CreateFolder(ctx context.Context, userID uuid.UUID, encryptedFolderName, encryptedFolderKey string, parentID *uuid.UUID) (*models.Folder, error)
+}
+
+type folderService struct {
+	folderRepo   domain.FolderRepository
+	shareRepo    domain.ShareRepository
+	auditLogRepo domain.AuditLogRepository
+}
+
+// NewFolderService creates a new instance of folderService
+func NewFolderService(folderRepo domain.FolderRepository, shareRepo domain.ShareRepository, auditLogRepo domain.AuditLogRepository) FolderService {
+	return &folderService{folderRepo: folderRepo, shareRepo: shareRepo, auditLogRepo: auditLogRepo}
+}
+
+// CreateFolder creates a new folder owned by the user
+func (s *folderService) CreateFolder(ctx context.Context, userID uuid.UUID, encryptedFolderName, encryptedFolderKey string, parentID *uuid.UUID) (*models.Folder, error) {
+	if encryptedFolderName == "" {
+		return nil, domainerrors.ErrEncryptedFolderNameMissing
+	}
+	if encryptedFolderKey == "" {
+		return nil, domainerrors.ErrEncryptedFolderKeyMissing
+	}
+
+	if parentID != nil {
+		if *parentID == uuid.Nil {
+			return nil, domainerrors.ErrParentFolderIDInvalid
+		}
+
+		parentFolder, err := s.folderRepo.GetFolderByID(ctx, parentID.String())
+		if err != nil {
+			if err == domainerrors.ErrFolderNotFound {
+				return nil, domainerrors.ErrParentFolderNotFound
+			}
+			return nil, fmt.Errorf("failed to get parent folder: %w", err)
+		}
+
+		if parentFolder.Deleted {
+			return nil, domainerrors.ErrParentFolderNotFound
+		}
+
+		if parentFolder.OwnerID != userID {
+			return nil, domainerrors.ErrParentFolderNotFound
+		}
+	}
+
+	folder := &models.Folder{
+		ID:                  uuid.New(),
+		OwnerID:             userID,
+		ParentID:            parentID,
+		EncryptedFolderName: encryptedFolderName,
+	}
+
+	if err := s.folderRepo.CreateFolder(ctx, folder); err != nil {
+		return nil, fmt.Errorf("failed to create folder: %w", err)
+	}
+
+	share := &models.Share{
+		ID:           uuid.New(),
+		UserID:       userID,
+		FolderID:     &folder.ID,
+		EncryptedKey: encryptedFolderKey,
+	}
+
+	// Folder must be shared with the owner upon creation
+	if err := s.shareRepo.CreateShare(ctx, share); err != nil {
+		return nil, fmt.Errorf("failed to create share record: %w", err)
+	}
+
+	event := &models.AuditLog{
+		ID:           uuid.New(),
+		UserID:       userID,
+		ResourceID:   folder.ID,
+		ResourceType: models.ResourceTypeFolder,
+		Event:        models.AuditEventCreated,
+	}
+
+	if err := s.auditLogRepo.CreateEvent(ctx, event); err != nil {
+		return nil, fmt.Errorf("failed to create audit log event: %w", err)
+	}
+
+	return folder, nil
+}
