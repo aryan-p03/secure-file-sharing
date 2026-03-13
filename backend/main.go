@@ -63,6 +63,7 @@ func main() {
 	// Initialize repositories
 	userRepository := postgres.NewUserRepository(db)
 	fileRepository := postgres.NewFileRepository(db)
+	folderRepository := postgres.NewFolderRepository(db)
 	shareRepository := postgres.NewShareRepository(db)
 	auditLogRepository := postgres.NewAuditLogRepository(db)
 
@@ -121,8 +122,11 @@ func main() {
 	fileService := application.NewFileService(fileRepository, userRepository, shareRepository, auditLogRepository, minioClient, cfg.MinioConfig.Buckets["files"])
 	fileHandler := handlers.NewFileHandler(fileService, logger)
 
+	folderService := application.NewFolderService(folderRepository, shareRepository, auditLogRepository)
+	folderHandler := handlers.NewFolderHandler(folderService, logger)
+
 	// Initialize HTTP server
-	r := httpserver.SetupRouter(logger, tokenGenerator, healthHandler, userHandler, authHandler, fileHandler)
+	r := httpserver.SetupRouter(logger, tokenGenerator, healthHandler, userHandler, authHandler, fileHandler, folderHandler)
 
 	// Create the HTTP server
 	server := &http.Server{

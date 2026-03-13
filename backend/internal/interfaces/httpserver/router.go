@@ -8,7 +8,7 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-func SetupRouter(logger domain.Logger, tokenGenerator domain.TokenGenerator, healthHandler *handlers.HealthHandler, userHandler *handlers.UserHandler, authHandler *handlers.AuthHandler, fileHandler *handlers.FileHandler) *chi.Mux {
+func SetupRouter(logger domain.Logger, tokenGenerator domain.TokenGenerator, healthHandler *handlers.HealthHandler, userHandler *handlers.UserHandler, authHandler *handlers.AuthHandler, fileHandler *handlers.FileHandler, folderHandler *handlers.FolderHandler) *chi.Mux {
 	r := chi.NewRouter()
 
 	// Health
@@ -60,6 +60,12 @@ func SetupRouter(logger domain.Logger, tokenGenerator domain.TokenGenerator, hea
 						r.Delete("/{recipientUserId}", fileHandler.UnshareFile)
 					})
 				})
+			})
+
+			// Folders
+			r.Route("/folders", func(r chi.Router) {
+				r.Use(middleware.RequireAuth(logger, tokenGenerator))
+				r.Post("/", folderHandler.CreateFolder)
 			})
 		})
 	})
