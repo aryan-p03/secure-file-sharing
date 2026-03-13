@@ -101,6 +101,18 @@ func GetAPIErrorFromDomainError(err error) *models.APIError {
 		return models.NewAPIError(models.CodeNotFound, domainerrors.GetErrorDescription(err), models.NewFieldSource("recipientUserId"))
 	case domainerrors.ErrCannotUnshareFileWithSelf:
 		return models.NewAPIError(models.CodeUnprocessableEntity, domainerrors.GetErrorDescription(err), models.NewFieldSource("recipientUserId"))
+	case domainerrors.ErrEncryptedFolderNameMissing:
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("encryptedFolderName"))
+	case domainerrors.ErrEncryptedFolderKeyMissing:
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("encryptedFolderKey"))
+	case domainerrors.ErrFolderAccessDenied:
+		return models.NewAPIError(models.CodeForbidden, domainerrors.GetErrorDescription(err), nil)
+	case domainerrors.ErrFolderNotFound:
+		return models.NewAPIError(models.CodeNotFound, domainerrors.GetErrorDescription(err), models.NewParamSource("folderId"))
+	case domainerrors.ErrParentFolderNotFound:
+		return models.NewAPIError(models.CodeNotFound, domainerrors.GetErrorDescription(err), models.NewFieldSource("parentId"))
+	case domainerrors.ErrParentFolderIDInvalid:
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewFieldSource("parentId"))
 	case domainerrors.ErrUsersNotFound:
 		return models.NewAPIError(models.CodeNotFound, domainerrors.GetErrorDescription(err), nil)
 	case domainerrors.ErrUserIDNotFound:

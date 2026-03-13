@@ -42,6 +42,13 @@ var (
 	ErrFileNotSharedWithUser     = errors.New("file is not shared with the specified user")
 	ErrCannotUnshareFileWithSelf = errors.New("cannot unshare file with yourself")
 
+	ErrEncryptedFolderNameMissing = errors.New("encrypted folder name is missing")
+	ErrEncryptedFolderKeyMissing  = errors.New("encrypted folder key is missing")
+	ErrFolderAccessDenied         = errors.New("user does not have access to the requested folder")
+	ErrFolderNotFound             = errors.New("folder not found")
+	ErrParentFolderNotFound       = errors.New("parent folder not found")
+	ErrParentFolderIDInvalid      = errors.New("invalid parent folder id")
+
 	ErrUsersNotFound  = errors.New("no users found matching the search criteria")
 	ErrUserIDNotFound = errors.New("user not found")
 	ErrUserIDInvalid  = errors.New("invalid user id")
@@ -89,6 +96,13 @@ var errorDescriptions = map[error]string{
 	ErrFileAlreadySharedWithUser: "This file has already been shared with the specified user.",
 	ErrFileNotSharedWithUser:     "This file is not shared with the specified user.",
 	ErrCannotUnshareFileWithSelf: "You cannot unshare a file with yourself.",
+
+	ErrEncryptedFolderNameMissing: "The encrypted folder name is required.",
+	ErrEncryptedFolderKeyMissing:  "The encrypted folder key is required.",
+	ErrFolderAccessDenied:         "You do not have permission to access this folder.",
+	ErrFolderNotFound:             "The specified folder was not found.",
+	ErrParentFolderNotFound:       "The specified parent folder was not found.",
+	ErrParentFolderIDInvalid:      "The provided parent folder Id is not valid.",
 
 	ErrUsersNotFound:  "No users were found matching the search criteria.",
 	ErrUserIDNotFound: "The specified user ID was not found.",
