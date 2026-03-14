@@ -172,6 +172,75 @@ func (r *shareRepository) GetSharedFiles(ctx context.Context, userID string, sco
 	return sharedFiles, totalCount, nil
 }
 
+// GetSharedFolders retrieves a paginated list of folders along with their encrypted keys for a given user and scope.
+func (r *shareRepository) GetSharedFolders(ctx context.Context, userID string, parentID *string, scope models.Scope, limit, offset int) ([]*models.SharedFolder, int, error) {
+	whereClause := ""
+	switch scope {
+	case models.ScopeOwned:
+		whereClause += "fo.deleted = FALSE AND fo.owner_id = $1 AND s.user_id = $1"
+	case models.ScopeDeleted:
+		whereClause += "fo.deleted = TRUE AND fo.owner_id = $1 AND s.user_id = $1"
+	default:
+		return nil, 0, fmt.Errorf("invalid scope: %s", scope)
+	}
+
+	var parentIDValue interface{}
+	if parentID != nil {
+		parentIDValue = *parentID
+	}
+
+	query := `
+		SELECT fo.id, fo.owner_id, fo.parent_id, fo.encrypted_folder_name, fo.created_at, fo.updated_at, fo.deleted, fo.deleted_at,
+			s.encrypted_key, s.shared_at,
+			COUNT(*) OVER() AS total_count
+		FROM shares s
+		JOIN folders fo ON fo.id = s.folder_id
+		WHERE ` + whereClause + `
+			AND ((fo.parent_id = $2) OR ($2 IS NULL AND fo.parent_id IS NULL))
+		ORDER BY s.shared_at DESC
+		LIMIT $3 OFFSET $4;
+	`
+
+	rows, err := r.db.pool.Query(ctx, query, userID, parentIDValue, limit, offset)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+
+	var sharedFolders []*models.SharedFolder
+	var totalCount int
+
+	for rows.Next() {
+		var sharedFolder models.SharedFolder
+		sharedFolder.Folder = &models.Folder{}
+
+		err := rows.Scan(
+			&sharedFolder.Folder.ID,
+			&sharedFolder.Folder.OwnerID,
+			&sharedFolder.Folder.ParentID,
+			&sharedFolder.Folder.EncryptedFolderName,
+			&sharedFolder.Folder.CreatedAt,
+			&sharedFolder.Folder.UpdatedAt,
+			&sharedFolder.Folder.Deleted,
+			&sharedFolder.Folder.DeletedAt,
+			&sharedFolder.EncryptedKey,
+			&sharedFolder.SharedAt,
+			&totalCount,
+		)
+		if err != nil {
+			return nil, 0, err
+		}
+
+		sharedFolders = append(sharedFolders, &sharedFolder)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, 0, err
+	}
+
+	return sharedFolders, totalCount, nil
+}
+
 // GetSharedUsers retrieves a paginated list of users with whom a resource is shared, excluding the owner.
 func (r *shareRepository) GetSharedUsers(ctx context.Context, resourceID string, limit, offset int) ([]*models.SharedUser, int, error) {
 	query := `

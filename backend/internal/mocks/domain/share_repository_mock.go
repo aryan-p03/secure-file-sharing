@@ -110,6 +110,22 @@ func (mr *MockShareRepositoryMockRecorder) GetSharedFiles(ctx, userID, scope, li
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetSharedFiles", reflect.TypeOf((*MockShareRepository)(nil).GetSharedFiles), ctx, userID, scope, limit, offset)
 }
 
+// GetSharedFolders mocks base method.
+func (m *MockShareRepository) GetSharedFolders(ctx context.Context, userID string, parentID *string, scope models.Scope, limit, offset int) ([]*models.SharedFolder, int, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetSharedFolders", ctx, userID, parentID, scope, limit, offset)
+	ret0, _ := ret[0].([]*models.SharedFolder)
+	ret1, _ := ret[1].(int)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// GetSharedFolders indicates an expected call of GetSharedFolders.
+func (mr *MockShareRepositoryMockRecorder) GetSharedFolders(ctx, userID, parentID, scope, limit, offset interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetSharedFolders", reflect.TypeOf((*MockShareRepository)(nil).GetSharedFolders), ctx, userID, parentID, scope, limit, offset)
+}
+
 // GetSharedUsers mocks base method.
 func (m *MockShareRepository) GetSharedUsers(ctx context.Context, resourceID string, limit, offset int) ([]*models.SharedUser, int, error) {
 	m.ctrl.T.Helper()
