@@ -4,12 +4,14 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"secure-file-sharing/backend/internal/domain/domainerrors"
 	"secure-file-sharing/backend/internal/domain/models"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/dto"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/middleware"
+	"secure-file-sharing/backend/internal/interfaces/httpserver/pagination"
 	applicationmocks "secure-file-sharing/backend/internal/mocks/application"
 	domainmocks "secure-file-sharing/backend/internal/mocks/domain"
 	"testing"
@@ -31,8 +33,14 @@ var (
 		OwnerID:             testUserID,
 		ParentID:            &testParentFolderID,
 		EncryptedFolderName: testEncryptedFolderName,
-		CreatedAt:           time.Now(),
-		UpdatedAt:           time.Now(),
+		CreatedAt:           time.Now().UTC().Round(0),
+		UpdatedAt:           time.Now().UTC().Round(0),
+	}
+
+	testSharedFolder = &models.SharedFolder{
+		Folder:       testFolder,
+		EncryptedKey: testEncryptedFolderKey,
+		SharedAt:     time.Now(),
 	}
 
 	validCreateFolderRequest = dto.CreateFolderRequest{
@@ -206,6 +214,172 @@ func TestFolderHandler_CreateFolder(t *testing.T) {
 				So(res.StatusCode, ShouldEqual, http.StatusNotFound)
 
 				expectedResponse := models.NewAPIError(models.CodeNotFound, "The specified parent folder was not found.", models.NewFieldSource("parentId"))
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+	})
+}
+
+func TestFolderHandler_GetFolders(t *testing.T) {
+	Convey("Given a FolderHandler with mocked dependencies", t, func() {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		mockFolderService := applicationmocks.NewMockFolderService(ctrl)
+		mockLogger := domainmocks.NewMockLogger(ctrl)
+
+		ctx := middleware.ContextWithClaims(context.Background(), testClaims)
+		handler := NewFolderHandler(mockFolderService, mockLogger)
+
+		Convey("When a valid get folders request is made", func() {
+			parentID := testParentFolderID.String()
+			req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/folders?parentId="+parentID+"&scope=owned&pageSize=10&page=1", nil)
+			rec := httptest.NewRecorder()
+
+			mockFolderService.EXPECT().
+				GetFolders(req.Context(), testUserID, &parentID, models.ScopeOwned, 10, 0).
+				Return([]*models.SharedFolder{testSharedFolder}, 1, nil)
+
+			handler.GetFolders(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 200 OK with the folder list", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusOK)
+
+				var listResponse dto.FolderMetadataListResponse
+				err := json.NewDecoder(res.Body).Decode(&listResponse)
+				So(err, ShouldBeNil)
+
+				expected := &dto.FolderMetadataListResponse{
+					Items: []*dto.FolderMetadataResponse{
+						{
+							FolderID:            testFolder.ID,
+							ParentID:            testFolder.ParentID,
+							EncryptedFolderName: testFolder.EncryptedFolderName,
+							EncryptedFolderKey:  testEncryptedFolderKey,
+							CreatedAt:           testFolder.CreatedAt,
+							DeletedAt:           testFolder.DeletedAt,
+						},
+					},
+					Pagination: pagination.GetPaginationResponse(&pagination.Params{Page: 1, PageSize: 10}, 1),
+				}
+
+				So(listResponse, ShouldResemble, *expected)
+			})
+		})
+
+		Convey("When user claims are missing from context", func() {
+			req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/folders", nil)
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("failed to get user claims from context", gomock.Any())
+
+			handler.GetFolders(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 401 Unauthorized with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusUnauthorized)
+
+				expectedResponse := models.NewAPIError(models.CodeUnauthorized, "Authentication is required to access this resource.", nil)
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When the scope parameter is invalid", func() {
+			req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/folders?scope=invalid", nil)
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("invalid folder scope parameter", gomock.Any())
+
+			handler.GetFolders(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
+
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The 'scope' parameter is invalid. Allowed values are 'owned', 'shared_with_me', 'shared_with_others' and 'deleted'.", models.NewParamSource("scope"))
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When the parentId is invalid", func() {
+			req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/folders?parentId=not-a-uuid", nil)
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("invalid parent folder id", gomock.Any())
+
+			handler.GetFolders(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
+
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The provided parent folder Id is not valid.", models.NewFieldSource("parentId"))
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When pagination parameters are invalid", func() {
+			req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/folders?page=0", nil)
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("invalid pagination parameters", gomock.Any())
+
+			handler.GetFolders(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
+
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The 'page' parameter must be a positive integer.", models.NewParamSource("page"))
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When the folder service returns an error", func() {
+			parentID := testParentFolderID.String()
+			req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/folders?parentId="+parentID, nil)
+			rec := httptest.NewRecorder()
+
+			mockFolderService.EXPECT().
+				GetFolders(req.Context(), testUserID, &parentID, models.ScopeOwned, 20, 0).
+				Return(nil, 0, errors.New("folder service failed"))
+
+			mockLogger.EXPECT().Error("failed to get folders", gomock.Any())
+
+			handler.GetFolders(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 500 Internal Server Error with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusInternalServerError)
+
+				expectedResponse := models.NewAPIError(models.CodeInternalError, "An internal server error occurred", nil)
 
 				var apiError models.APIError
 				err := json.NewDecoder(res.Body).Decode(&apiError)
