@@ -18,6 +18,14 @@ var (
 	testEncryptedFolderName = "encrypted-folder-name"
 	testEncryptedFolderKey  = "encrypted-folder-key"
 
+	testFolder = &models.Folder{
+		ID:                  uuid.New(),
+		OwnerID:             testUserID,
+		EncryptedFolderName: testEncryptedFolderName,
+		CreatedAt:           time.Now(),
+		UpdatedAt:           time.Now(),
+	}
+
 	testParentFolder = &models.Folder{
 		ID:                  testParentFolderID,
 		OwnerID:             testUserID,
@@ -41,6 +49,12 @@ var (
 		EncryptedFolderName: testEncryptedFolderName,
 		CreatedAt:           time.Now(),
 		UpdatedAt:           time.Now(),
+	}
+
+	testSharedFolder = &models.SharedFolder{
+		Folder:       testFolder,
+		EncryptedKey: testEncryptedFolderKey,
+		SharedAt:     time.Now(),
 	}
 )
 
@@ -229,6 +243,50 @@ func TestFolderService_CreateFolder(t *testing.T) {
 				So(err, ShouldNotBeNil)
 				So(err.Error(), ShouldContainSubstring, errExample.Error())
 				So(folder, ShouldBeNil)
+			})
+		})
+	})
+}
+
+func TestFolderService_GetFolders(t *testing.T) {
+	Convey("Given a FolderService with mocked dependencies", t, func() {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		ctx := context.Background()
+
+		mockFolderRepo := domainmocks.NewMockFolderRepository(ctrl)
+		mockShareRepo := domainmocks.NewMockShareRepository(ctrl)
+		mockAuditLogRepo := domainmocks.NewMockAuditLogRepository(ctrl)
+
+		folderService := NewFolderService(mockFolderRepo, mockShareRepo, mockAuditLogRepo)
+
+		Convey("When GetFolders is called with valid parameters", func() {
+			parentID := testParentFolderID.String()
+			mockShareRepo.EXPECT().
+				GetSharedFolders(ctx, testUserID.String(), &parentID, models.ScopeOwned, 10, 0).
+				Return([]*models.SharedFolder{testSharedFolder}, 1, nil)
+
+			Convey("Then folders are returned", func() {
+				folders, total, err := folderService.GetFolders(ctx, testUserID, &parentID, models.ScopeOwned, 10, 0)
+				So(err, ShouldBeNil)
+				So(total, ShouldEqual, 1)
+				So(folders, ShouldResemble, []*models.SharedFolder{testSharedFolder})
+			})
+		})
+
+		Convey("When GetFolders fails to retrieve shared folders", func() {
+			parentID := testParentFolderID.String()
+			mockShareRepo.EXPECT().
+				GetSharedFolders(ctx, testUserID.String(), &parentID, models.ScopeOwned, 10, 0).
+				Return(nil, 0, errExample)
+
+			Convey("Then an error is returned", func() {
+				folders, total, err := folderService.GetFolders(ctx, testUserID, &parentID, models.ScopeOwned, 10, 0)
+				So(err, ShouldNotBeNil)
+				So(err.Error(), ShouldContainSubstring, errExample.Error())
+				So(total, ShouldEqual, 0)
+				So(folders, ShouldBeNil)
 			})
 		})
 	})

@@ -15,6 +15,7 @@ import (
 // FolderService defines the interface for folder-related operations
 type FolderService interface {
 	CreateFolder(ctx context.Context, userID uuid.UUID, encryptedFolderName, encryptedFolderKey string, parentID *uuid.UUID) (*models.Folder, error)
+	GetFolders(ctx context.Context, userID uuid.UUID, parentID *string, scope models.Scope, limit, offset int) ([]*models.SharedFolder, int, error)
 }
 
 type folderService struct {
@@ -95,4 +96,14 @@ func (s *folderService) CreateFolder(ctx context.Context, userID uuid.UUID, encr
 	}
 
 	return folder, nil
+}
+
+// GetFolders retrieves a list of folders by parent and scope.
+func (s *folderService) GetFolders(ctx context.Context, userID uuid.UUID, parentID *string, scope models.Scope, limit, offset int) ([]*models.SharedFolder, int, error) {
+	sharedFolders, totalCount, err := s.shareRepo.GetSharedFolders(ctx, userID.String(), parentID, scope, limit, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to get shared folders: %w", err)
+	}
+
+	return sharedFolders, totalCount, nil
 }

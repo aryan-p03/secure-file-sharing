@@ -50,3 +50,19 @@ func (mr *MockFolderServiceMockRecorder) CreateFolder(ctx, userID, encryptedFold
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateFolder", reflect.TypeOf((*MockFolderService)(nil).CreateFolder), ctx, userID, encryptedFolderName, encryptedFolderKey, parentID)
 }
+
+// GetFolders mocks base method.
+func (m *MockFolderService) GetFolders(ctx context.Context, userID uuid.UUID, parentID *string, scope models.Scope, limit, offset int) ([]*models.SharedFolder, int, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetFolders", ctx, userID, parentID, scope, limit, offset)
+	ret0, _ := ret[0].([]*models.SharedFolder)
+	ret1, _ := ret[1].(int)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// GetFolders indicates an expected call of GetFolders.
+func (mr *MockFolderServiceMockRecorder) GetFolders(ctx, userID, parentID, scope, limit, offset interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFolders", reflect.TypeOf((*MockFolderService)(nil).GetFolders), ctx, userID, parentID, scope, limit, offset)
+}
