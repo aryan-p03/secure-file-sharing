@@ -103,7 +103,7 @@ func (r *shareRepository) GetSharedFile(ctx context.Context, userID, fileID stri
 }
 
 // GetSharedFiles retrieves a paginated list of files along with their encrypted keys for a given user and scope.
-func (r *shareRepository) GetSharedFiles(ctx context.Context, userID string, scope models.Scope, limit, offset int) ([]*models.SharedFile, int, error) {
+func (r *shareRepository) GetSharedFiles(ctx context.Context, userID string, folderID *string, scope models.Scope, limit, offset int) ([]*models.SharedFile, int, error) {
 	whereClause := ""
 	switch scope {
 	case models.ScopeOwned:
@@ -118,6 +118,11 @@ func (r *shareRepository) GetSharedFiles(ctx context.Context, userID string, sco
 		return nil, 0, fmt.Errorf("invalid scope: %s", scope)
 	}
 
+	var folderIDValue interface{}
+	if folderID != nil {
+		folderIDValue = *folderID
+	}
+
 	query := `
 		SELECT f.id, f.owner_id, f.folder_id, f.encrypted_file_name, f.object_name, f.file_hash, f.size_in_bytes, f.created_at, f.updated_at, f.deleted, f.deleted_at,
 			s.encrypted_key, s.shared_at,
@@ -125,11 +130,12 @@ func (r *shareRepository) GetSharedFiles(ctx context.Context, userID string, sco
 		FROM shares s
 		JOIN files f ON f.id = s.file_id
 		WHERE ` + whereClause + `
+			AND ((f.folder_id = $2) OR ($2 IS NULL AND f.folder_id IS NULL))
 		ORDER BY s.shared_at DESC
-		LIMIT $2 OFFSET $3;
+		LIMIT $3 OFFSET $4;
 	`
 
-	rows, err := r.db.pool.Query(ctx, query, userID, limit, offset)
+	rows, err := r.db.pool.Query(ctx, query, userID, folderIDValue, limit, offset)
 	if err != nil {
 		return nil, 0, err
 	}
