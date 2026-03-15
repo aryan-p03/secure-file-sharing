@@ -78,6 +78,7 @@ func (h *FileHandler) UploadFile(w http.ResponseWriter, r *http.Request) {
 	encryptedFileName := r.FormValue("encryptedFileName")
 	encryptedFileKey := r.FormValue("encryptedFileKey")
 	fileHash := r.FormValue("fileHash")
+	folderIDParam := r.FormValue("folderId")
 
 	if encryptedFileName == "" {
 		h.logger.Error("encrypted file name not provided")
@@ -95,7 +96,18 @@ func (h *FileHandler) UploadFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.fileService.UploadFile(ctx, claims.UserID, encryptedFileName, encryptedFileKey, fileHash, header.Size, file); err != nil {
+	var folderID *uuid.UUID
+	if folderIDParam != "" {
+		parsedFolderID, err := uuid.Parse(folderIDParam)
+		if err != nil {
+			h.logger.Error("invalid folder id", zap.Error(err))
+			response.WriteErrorResponse(w, domainerrors.ErrFolderIDInvalid, h.logger)
+			return
+		}
+		folderID = &parsedFolderID
+	}
+
+	if err := h.fileService.UploadFile(ctx, claims.UserID, folderID, encryptedFileName, encryptedFileKey, fileHash, header.Size, file); err != nil {
 		h.logger.Error("failed to upload file", zap.Error(err))
 		response.WriteErrorResponse(w, err, h.logger)
 		return

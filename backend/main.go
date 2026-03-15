@@ -119,7 +119,7 @@ func main() {
 	userHandler := handlers.NewUserHandler(userService, logger)
 	authHandler := handlers.NewAuthHandler(userService, tokenService, logger)
 
-	fileService := application.NewFileService(fileRepository, userRepository, shareRepository, auditLogRepository, minioClient, cfg.MinioConfig.Buckets["files"])
+	fileService := application.NewFileService(fileRepository, folderRepository, userRepository, shareRepository, auditLogRepository, minioClient, cfg.MinioConfig.Buckets["files"])
 	fileHandler := handlers.NewFileHandler(fileService, logger)
 
 	folderService := application.NewFolderService(folderRepository, shareRepository, auditLogRepository)

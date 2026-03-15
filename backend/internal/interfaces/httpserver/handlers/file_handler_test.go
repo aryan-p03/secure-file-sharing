@@ -127,7 +127,29 @@ func TestFileHandler_UploadFile(t *testing.T) {
 			req, _ := createMultipartRequest(ctx, testRequestFields, "file", testEncryptedFileName, testFileContent)
 			rec := httptest.NewRecorder()
 
-			mockFileService.EXPECT().UploadFile(req.Context(), testUserID, testEncryptedFileName, testEncryptedFileKey, testFileHash, testFileSize, gomock.Any()).Return(nil)
+			mockFileService.EXPECT().UploadFile(req.Context(), testUserID, nil, testEncryptedFileName, testEncryptedFileKey, testFileHash, testFileSize, gomock.Any()).Return(nil)
+
+			handler.UploadFile(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 201 Created", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusCreated)
+			})
+		})
+
+		Convey("When a valid folderId is provided", func() {
+			fields := map[string]string{
+				"encryptedFileName": testEncryptedFileName,
+				"encryptedFileKey":  testEncryptedFileKey,
+				"fileHash":          testFileHash,
+				"folderId":          testFolderID.String(),
+			}
+			req, _ := createMultipartRequest(ctx, fields, "file", testEncryptedFileName, testFileContent)
+			rec := httptest.NewRecorder()
+
+			folderID := testFolderID
+			mockFileService.EXPECT().UploadFile(req.Context(), testUserID, &folderID, testEncryptedFileName, testEncryptedFileKey, testFileHash, testFileSize, gomock.Any()).Return(nil)
 
 			handler.UploadFile(rec, req)
 
@@ -286,7 +308,7 @@ func TestFileHandler_UploadFile(t *testing.T) {
 			req, _ := createMultipartRequest(ctx, testRequestFields, "file", testEncryptedFileName, testFileContent)
 			rec := httptest.NewRecorder()
 
-			mockFileService.EXPECT().UploadFile(req.Context(), testUserID, testEncryptedFileName, testEncryptedFileKey, testFileHash, testFileSize, gomock.Any()).Return(errors.New("upload error"))
+			mockFileService.EXPECT().UploadFile(req.Context(), testUserID, nil, testEncryptedFileName, testEncryptedFileKey, testFileHash, testFileSize, gomock.Any()).Return(errors.New("upload error"))
 
 			mockLogger.EXPECT().Error("failed to upload file", gomock.Any())
 
@@ -298,6 +320,34 @@ func TestFileHandler_UploadFile(t *testing.T) {
 				So(res.StatusCode, ShouldEqual, http.StatusInternalServerError)
 
 				expectedResponse := apierrors.NewInternalServerError()
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When an invalid folderId is provided", func() {
+			fields := map[string]string{
+				"encryptedFileName": testEncryptedFileName,
+				"encryptedFileKey":  testEncryptedFileKey,
+				"fileHash":          testFileHash,
+				"folderId":          "not-a-uuid",
+			}
+			req, _ := createMultipartRequest(ctx, fields, "file", testEncryptedFileName, testFileContent)
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("invalid folder id", gomock.Any())
+
+			handler.UploadFile(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
+
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The provided folder Id is not valid.", models.NewParamSource("folderId"))
 
 				var apiError models.APIError
 				err := json.NewDecoder(res.Body).Decode(&apiError)
