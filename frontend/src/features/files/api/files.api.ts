@@ -31,6 +31,9 @@ export function uploadFile(data: UploadFileRequest) {
   formData.append("encryptedFileName", data.encryptedFileName)
   formData.append("encryptedFileKey", data.encryptedFileKey)
   formData.append("fileHash", data.fileHash)
+  if (data.folderId) {
+    formData.append("folderId", data.folderId)
+  }
 
   return post<void, FormData>("/files", formData)
 }

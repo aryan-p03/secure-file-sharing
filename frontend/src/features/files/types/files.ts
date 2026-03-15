@@ -40,6 +40,7 @@ export interface UploadFileRequest {
   encryptedFileName: string
   encryptedFileKey: string
   fileHash: string
+  folderId?: string
 }
 
 export interface ShareFileRequest {
