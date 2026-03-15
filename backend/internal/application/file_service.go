@@ -18,7 +18,7 @@ type FileService interface {
 	UploadFile(ctx context.Context, userID uuid.UUID, encryptedFileName, encryptedFileKey, fileHash string, fileSize int64, reader io.Reader) error
 	DownloadFile(ctx context.Context, userID, fileID uuid.UUID) (string, int64, io.ReadCloser, error)
 	GetFile(ctx context.Context, userID, fileID uuid.UUID) (*models.SharedFile, error)
-	GetFiles(ctx context.Context, userID uuid.UUID, scope models.Scope, limit, offset int) ([]*models.SharedFile, int, error)
+	GetFiles(ctx context.Context, userID uuid.UUID, folderID *string, scope models.Scope, limit, offset int) ([]*models.SharedFile, int, error)
 	GetFileShares(ctx context.Context, userID, fileID uuid.UUID, limit, offset int) ([]*models.SharedUser, int, error)
 	ShareFile(ctx context.Context, userID, fileID, recipientUserID uuid.UUID, encryptedFileKey string) error
 	UnshareFile(ctx context.Context, ownerID, fileID, recipientUserID uuid.UUID) error
@@ -152,8 +152,8 @@ func (s *fileService) GetFile(ctx context.Context, userID, fileID uuid.UUID) (*m
 
 // GetFiles retrieves a list of files' metadata and their encrypted file keys for a user.
 // The scope parameter determines whether to retrieve owned, shared, or deleted files.
-func (s *fileService) GetFiles(ctx context.Context, userID uuid.UUID, scope models.Scope, limit, offset int) ([]*models.SharedFile, int, error) {
-	sharedFiles, totalCount, err := s.shareRepo.GetSharedFiles(ctx, userID.String(), scope, limit, offset)
+func (s *fileService) GetFiles(ctx context.Context, userID uuid.UUID, folderID *string, scope models.Scope, limit, offset int) ([]*models.SharedFile, int, error) {
+	sharedFiles, totalCount, err := s.shareRepo.GetSharedFiles(ctx, userID.String(), folderID, scope, limit, offset)
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to get shared files: %w", err)
 	}

@@ -355,11 +355,11 @@ func TestFileService_GetFiles(t *testing.T) {
 
 		Convey("When GetFiles is called with valid parameters", func() {
 			mockShareRepo.EXPECT().
-				GetSharedFiles(ctx, testUserID.String(), models.ScopeOwned, 10, 0).
+				GetSharedFiles(ctx, testUserID.String(), nil, models.ScopeOwned, 10, 0).
 				Return([]*models.SharedFile{testSharedFile}, 1, nil)
 
 			Convey("Then the list of file metadata and encrypted file keys are retrieved successfully", func() {
-				sharedFiles, totalCount, err := fileService.GetFiles(ctx, testUserID, models.ScopeOwned, 10, 0)
+				sharedFiles, totalCount, err := fileService.GetFiles(ctx, testUserID, nil, models.ScopeOwned, 10, 0)
 				So(err, ShouldBeNil)
 				So(totalCount, ShouldEqual, 1)
 				So(sharedFiles, ShouldHaveLength, 1)
@@ -369,11 +369,11 @@ func TestFileService_GetFiles(t *testing.T) {
 
 		Convey("When GetFiles fails to get the shared files", func() {
 			mockShareRepo.EXPECT().
-				GetSharedFiles(ctx, testUserID.String(), models.ScopeOwned, 10, 0).
+				GetSharedFiles(ctx, testUserID.String(), nil, models.ScopeOwned, 10, 0).
 				Return(nil, 0, errExample)
 
 			Convey("Then an error is returned", func() {
-				_, _, err := fileService.GetFiles(ctx, testUserID, models.ScopeOwned, 10, 0)
+				_, _, err := fileService.GetFiles(ctx, testUserID, nil, models.ScopeOwned, 10, 0)
 				So(err.Error(), ShouldContainSubstring, errExample.Error())
 			})
 		})

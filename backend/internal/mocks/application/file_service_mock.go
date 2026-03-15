@@ -100,9 +100,9 @@ func (mr *MockFileServiceMockRecorder) GetFileShares(ctx, userID, fileID, limit,
 }
 
 // GetFiles mocks base method.
-func (m *MockFileService) GetFiles(ctx context.Context, userID uuid.UUID, scope models.Scope, limit, offset int) ([]*models.SharedFile, int, error) {
+func (m *MockFileService) GetFiles(ctx context.Context, userID uuid.UUID, folderID *string, scope models.Scope, limit, offset int) ([]*models.SharedFile, int, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetFiles", ctx, userID, scope, limit, offset)
+	ret := m.ctrl.Call(m, "GetFiles", ctx, userID, folderID, scope, limit, offset)
 	ret0, _ := ret[0].([]*models.SharedFile)
 	ret1, _ := ret[1].(int)
 	ret2, _ := ret[2].(error)
@@ -110,9 +110,9 @@ func (m *MockFileService) GetFiles(ctx context.Context, userID uuid.UUID, scope 
 }
 
 // GetFiles indicates an expected call of GetFiles.
-func (mr *MockFileServiceMockRecorder) GetFiles(ctx, userID, scope, limit, offset interface{}) *gomock.Call {
+func (mr *MockFileServiceMockRecorder) GetFiles(ctx, userID, folderID, scope, limit, offset interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFiles", reflect.TypeOf((*MockFileService)(nil).GetFiles), ctx, userID, scope, limit, offset)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFiles", reflect.TypeOf((*MockFileService)(nil).GetFiles), ctx, userID, folderID, scope, limit, offset)
 }
 
 // RestoreFile mocks base method.
