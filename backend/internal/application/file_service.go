@@ -15,7 +15,7 @@ import (
 
 // FileService defines the interface for file-related operations
 type FileService interface {
-	UploadFile(ctx context.Context, userID uuid.UUID, encryptedFileName, encryptedFileKey, fileHash string, fileSize int64, reader io.Reader) error
+	UploadFile(ctx context.Context, userID uuid.UUID, folderID *uuid.UUID, encryptedFileName, encryptedFileKey, fileHash string, fileSize int64, reader io.Reader) error
 	DownloadFile(ctx context.Context, userID, fileID uuid.UUID) (string, int64, io.ReadCloser, error)
 	GetFile(ctx context.Context, userID, fileID uuid.UUID) (*models.SharedFile, error)
 	GetFiles(ctx context.Context, userID uuid.UUID, folderID *string, scope models.Scope, limit, offset int) ([]*models.SharedFile, int, error)
@@ -29,6 +29,7 @@ type FileService interface {
 // fileService provides file related operations
 type fileService struct {
 	fileRepo        domain.FileRepository
+	folderRepo      domain.FolderRepository
 	userRepo        domain.UserRepository
 	shareRepo       domain.ShareRepository
 	auditLogRepo    domain.AuditLogRepository
@@ -37,9 +38,10 @@ type fileService struct {
 }
 
 // NewFileService creates a new instance of fileService
-func NewFileService(fileRepo domain.FileRepository, userRepo domain.UserRepository, shareRepo domain.ShareRepository, auditLogRepo domain.AuditLogRepository, fileStorage domain.FileStorage, filesBucketName string) FileService {
+func NewFileService(fileRepo domain.FileRepository, folderRepo domain.FolderRepository, userRepo domain.UserRepository, shareRepo domain.ShareRepository, auditLogRepo domain.AuditLogRepository, fileStorage domain.FileStorage, filesBucketName string) FileService {
 	return &fileService{
 		fileRepo:        fileRepo,
+		folderRepo:      folderRepo,
 		userRepo:        userRepo,
 		shareRepo:       shareRepo,
 		auditLogRepo:    auditLogRepo,
@@ -49,7 +51,25 @@ func NewFileService(fileRepo domain.FileRepository, userRepo domain.UserReposito
 }
 
 // UploadFile handles the uploading of a file and storing its metadata
-func (s *fileService) UploadFile(ctx context.Context, userID uuid.UUID, encryptedFileName, encryptedFileKey, fileHash string, fileSize int64, reader io.Reader) error {
+func (s *fileService) UploadFile(ctx context.Context, userID uuid.UUID, folderID *uuid.UUID, encryptedFileName, encryptedFileKey, fileHash string, fileSize int64, reader io.Reader) error {
+	if folderID != nil {
+		if *folderID == uuid.Nil {
+			return domainerrors.ErrFolderIDInvalid
+		}
+
+		folder, err := s.folderRepo.GetFolderByID(ctx, folderID.String())
+		if err != nil {
+			if err == domainerrors.ErrFolderNotFound {
+				return domainerrors.ErrFolderNotFound
+			}
+			return fmt.Errorf("failed to get folder: %w", err)
+		}
+
+		if folder.Deleted || folder.OwnerID != userID {
+			return domainerrors.ErrFolderNotFound
+		}
+	}
+
 	fileID := uuid.New()
 	objectName := fileID.String()
 
@@ -62,6 +82,7 @@ func (s *fileService) UploadFile(ctx context.Context, userID uuid.UUID, encrypte
 	file := &models.File{
 		ID:                fileID,
 		OwnerID:           userID,
+		FolderID:          folderID,
 		EncryptedFileName: encryptedFileName,
 		ObjectName:        objectName,
 		FileHash:          fileHash,

@@ -20,6 +20,7 @@ func (r *fileRepository) CreateFile(ctx context.Context, file *models.File) erro
 		INSERT INTO files (
 			id,
 			owner_id,
+			folder_id,
 			encrypted_file_name,
 			object_name,
 			file_hash,
@@ -28,13 +29,14 @@ func (r *fileRepository) CreateFile(ctx context.Context, file *models.File) erro
 			updated_at,
 			deleted
 		)
-		VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW(), FALSE)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW(), FALSE)
 		RETURNING created_at, updated_at;
 	`
 
 	err := r.db.pool.QueryRow(ctx, query,
 		file.ID,
 		file.OwnerID,
+		file.FolderID,
 		file.EncryptedFileName,
 		file.ObjectName,
 		file.FileHash,

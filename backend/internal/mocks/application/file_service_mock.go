@@ -158,15 +158,15 @@ func (mr *MockFileServiceMockRecorder) UnshareFile(ctx, ownerID, fileID, recipie
 }
 
 // UploadFile mocks base method.
-func (m *MockFileService) UploadFile(ctx context.Context, userID uuid.UUID, encryptedFileName, encryptedFileKey, fileHash string, fileSize int64, reader io.Reader) error {
+func (m *MockFileService) UploadFile(ctx context.Context, userID uuid.UUID, folderID *uuid.UUID, encryptedFileName, encryptedFileKey, fileHash string, fileSize int64, reader io.Reader) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "UploadFile", ctx, userID, encryptedFileName, encryptedFileKey, fileHash, fileSize, reader)
+	ret := m.ctrl.Call(m, "UploadFile", ctx, userID, folderID, encryptedFileName, encryptedFileKey, fileHash, fileSize, reader)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // UploadFile indicates an expected call of UploadFile.
-func (mr *MockFileServiceMockRecorder) UploadFile(ctx, userID, encryptedFileName, encryptedFileKey, fileHash, fileSize, reader interface{}) *gomock.Call {
+func (mr *MockFileServiceMockRecorder) UploadFile(ctx, userID, folderID, encryptedFileName, encryptedFileKey, fileHash, fileSize, reader interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UploadFile", reflect.TypeOf((*MockFileService)(nil).UploadFile), ctx, userID, encryptedFileName, encryptedFileKey, fileHash, fileSize, reader)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UploadFile", reflect.TypeOf((*MockFileService)(nil).UploadFile), ctx, userID, folderID, encryptedFileName, encryptedFileKey, fileHash, fileSize, reader)
 }
