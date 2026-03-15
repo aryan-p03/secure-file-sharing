@@ -27,6 +27,7 @@ export interface GetFilesParams {
   page?: number
   pageSize?: number
   scope?: "owned" | "shared_with_me" | "shared_with_others" | "deleted"
+  folderId?: string
 }
 
 export interface GetFileSharesParams {
