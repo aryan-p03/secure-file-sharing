@@ -564,10 +564,11 @@ func TestFileHandler_GetFiles(t *testing.T) {
 		handler := NewFileHandler(mockFileService, mockLogger)
 
 		Convey("When a valid get files request is made", func() {
-			req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/files?scope=owned&pageSize=10&page=1", nil)
+			folderID := testFolderID.String()
+			req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/files?scope=owned&folderId="+folderID+"&pageSize=10&page=1", nil)
 			rec := httptest.NewRecorder()
 
-			mockFileService.EXPECT().GetFiles(req.Context(), testUserID, models.ScopeOwned, 10, 0).
+			mockFileService.EXPECT().GetFiles(req.Context(), testUserID, &folderID, models.ScopeOwned, 10, 0).
 				Return([]*models.SharedFile{testSharedFile}, 1, nil)
 
 			handler.GetFiles(rec, req)
@@ -652,6 +653,28 @@ func TestFileHandler_GetFiles(t *testing.T) {
 			})
 		})
 
+		Convey("When an invalid folderId is provided", func() {
+			req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/files?folderId=not-a-uuid", nil)
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("invalid folder id", gomock.Any())
+
+			handler.GetFiles(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
+
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The provided folder Id is not valid.", models.NewParamSource("folderId"))
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
 		Convey("When an invalid page pagination parameter is provided", func() {
 			req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/files?page=0", nil)
 			rec := httptest.NewRecorder()
@@ -678,7 +701,7 @@ func TestFileHandler_GetFiles(t *testing.T) {
 			req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/files?pageSize=10&page=1", nil)
 			rec := httptest.NewRecorder()
 
-			mockFileService.EXPECT().GetFiles(req.Context(), testUserID, models.ScopeOwned, 10, 0).
+			mockFileService.EXPECT().GetFiles(req.Context(), testUserID, nil, models.ScopeOwned, 10, 0).
 				Return(nil, 0, errors.New("get files error"))
 
 			mockLogger.EXPECT().Error("failed to get files", gomock.Any())

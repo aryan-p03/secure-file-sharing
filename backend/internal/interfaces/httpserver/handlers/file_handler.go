@@ -201,6 +201,17 @@ func (h *FileHandler) GetFiles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	folderIDParam := r.URL.Query().Get("folderId")
+	var folderID *string
+	if folderIDParam != "" {
+		if _, err := uuid.Parse(folderIDParam); err != nil {
+			h.logger.Error("invalid folder id", zap.Error(err))
+			response.WriteErrorResponse(w, domainerrors.ErrFolderIDInvalid, h.logger)
+			return
+		}
+		folderID = &folderIDParam
+	}
+
 	paginationParams, err := pagination.GetParamsFromRequest(r)
 	if err != nil {
 		h.logger.Error("invalid pagination parameters", zap.Error(err))
@@ -208,7 +219,7 @@ func (h *FileHandler) GetFiles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	sharedFiles, totalCount, err := h.fileService.GetFiles(ctx, claims.UserID, scopeParam, paginationParams.PageSize, paginationParams.Offset())
+	sharedFiles, totalCount, err := h.fileService.GetFiles(ctx, claims.UserID, folderID, scopeParam, paginationParams.PageSize, paginationParams.Offset())
 	if err != nil {
 		h.logger.Error("failed to get files", zap.Error(err))
 		response.WriteErrorResponse(w, err, h.logger)

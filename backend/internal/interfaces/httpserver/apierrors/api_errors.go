@@ -109,6 +109,8 @@ func GetAPIErrorFromDomainError(err error) *models.APIError {
 		return models.NewAPIError(models.CodeForbidden, domainerrors.GetErrorDescription(err), nil)
 	case domainerrors.ErrFolderNotFound:
 		return models.NewAPIError(models.CodeNotFound, domainerrors.GetErrorDescription(err), models.NewParamSource("folderId"))
+	case domainerrors.ErrFolderIDInvalid:
+		return models.NewAPIError(models.CodeBadRequest, domainerrors.GetErrorDescription(err), models.NewParamSource("folderId"))
 	case domainerrors.ErrParentFolderNotFound:
 		return models.NewAPIError(models.CodeNotFound, domainerrors.GetErrorDescription(err), models.NewFieldSource("parentId"))
 	case domainerrors.ErrParentFolderIDInvalid:

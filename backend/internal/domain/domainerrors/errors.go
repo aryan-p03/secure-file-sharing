@@ -46,6 +46,7 @@ var (
 	ErrEncryptedFolderKeyMissing  = errors.New("encrypted folder key is missing")
 	ErrFolderAccessDenied         = errors.New("user does not have access to the requested folder")
 	ErrFolderNotFound             = errors.New("folder not found")
+	ErrFolderIDInvalid            = errors.New("invalid folder id")
 	ErrParentFolderNotFound       = errors.New("parent folder not found")
 	ErrParentFolderIDInvalid      = errors.New("invalid parent folder id")
 
@@ -101,6 +102,7 @@ var errorDescriptions = map[error]string{
 	ErrEncryptedFolderKeyMissing:  "The encrypted folder key is required.",
 	ErrFolderAccessDenied:         "You do not have permission to access this folder.",
 	ErrFolderNotFound:             "The specified folder was not found.",
+	ErrFolderIDInvalid:            "The provided folder Id is not valid.",
 	ErrParentFolderNotFound:       "The specified parent folder was not found.",
 	ErrParentFolderIDInvalid:      "The provided parent folder Id is not valid.",
 
