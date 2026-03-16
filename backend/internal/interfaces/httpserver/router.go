@@ -67,6 +67,10 @@ func SetupRouter(logger domain.Logger, tokenGenerator domain.TokenGenerator, hea
 				r.Use(middleware.RequireAuth(logger, tokenGenerator))
 				r.Get("/", folderHandler.GetFolders)
 				r.Post("/", folderHandler.CreateFolder)
+
+				r.Route("/{folderId}", func(r chi.Router) {
+					r.Get("/", folderHandler.GetFolder)
+				})
 			})
 		})
 	})
