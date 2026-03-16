@@ -102,6 +102,44 @@ func (r *shareRepository) GetSharedFile(ctx context.Context, userID, fileID stri
 	return &sharedFile, nil
 }
 
+// GetSharedFolder retrieves the folder metadata and encrypted key for a given user and folder.
+func (r *shareRepository) GetSharedFolder(ctx context.Context, userID, folderID string) (*models.SharedFolder, error) {
+	query := `
+		SELECT fo.id, fo.owner_id, fo.parent_id, fo.encrypted_folder_name, fo.created_at, fo.updated_at, fo.deleted, fo.deleted_at,
+			s.encrypted_key, s.shared_at
+		FROM shares s
+		JOIN folders fo ON fo.id = s.folder_id
+		WHERE s.user_id = $1
+			AND s.folder_id = $2
+			AND fo.deleted = FALSE;
+	`
+
+	var sharedFolder models.SharedFolder
+	sharedFolder.Folder = &models.Folder{}
+
+	err := r.db.pool.QueryRow(ctx, query, userID, folderID).Scan(
+		&sharedFolder.Folder.ID,
+		&sharedFolder.Folder.OwnerID,
+		&sharedFolder.Folder.ParentID,
+		&sharedFolder.Folder.EncryptedFolderName,
+		&sharedFolder.Folder.CreatedAt,
+		&sharedFolder.Folder.UpdatedAt,
+		&sharedFolder.Folder.Deleted,
+		&sharedFolder.Folder.DeletedAt,
+		&sharedFolder.EncryptedKey,
+		&sharedFolder.SharedAt,
+	)
+
+	if err != nil {
+		if err == pgx.ErrNoRows {
+			return nil, domainerrors.ErrFolderNotFound
+		}
+		return nil, err
+	}
+
+	return &sharedFolder, nil
+}
+
 // GetSharedFiles retrieves a paginated list of files along with their encrypted keys for a given user and scope.
 func (r *shareRepository) GetSharedFiles(ctx context.Context, userID string, folderID *string, scope models.Scope, limit, offset int) ([]*models.SharedFile, int, error) {
 	whereClause := ""
