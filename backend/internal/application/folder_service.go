@@ -15,6 +15,7 @@ import (
 // FolderService defines the interface for folder-related operations
 type FolderService interface {
 	CreateFolder(ctx context.Context, userID uuid.UUID, encryptedFolderName, encryptedFolderKey string, parentID *uuid.UUID) (*models.Folder, error)
+	GetFolder(ctx context.Context, userID, folderID uuid.UUID) (*models.SharedFolder, error)
 	GetFolders(ctx context.Context, userID uuid.UUID, parentID *string, scope models.Scope, limit, offset int) ([]*models.SharedFolder, int, error)
 }
 
@@ -96,6 +97,19 @@ func (s *folderService) CreateFolder(ctx context.Context, userID uuid.UUID, encr
 	}
 
 	return folder, nil
+}
+
+// GetFolder retrieves a folder's metadata and encrypted key for a user.
+func (s *folderService) GetFolder(ctx context.Context, userID, folderID uuid.UUID) (*models.SharedFolder, error) {
+	sharedFolder, err := s.shareRepo.GetSharedFolder(ctx, userID.String(), folderID.String())
+	if err != nil {
+		if err == domainerrors.ErrFolderNotFound {
+			return nil, domainerrors.ErrFolderNotFound
+		}
+		return nil, fmt.Errorf("failed to get shared folder: %w", err)
+	}
+
+	return sharedFolder, nil
 }
 
 // GetFolders retrieves a list of folders by parent and scope.

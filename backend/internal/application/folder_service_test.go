@@ -291,3 +291,55 @@ func TestFolderService_GetFolders(t *testing.T) {
 		})
 	})
 }
+
+func TestFolderService_GetFolder(t *testing.T) {
+	Convey("Given a FolderService with mocked dependencies", t, func() {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		ctx := context.Background()
+
+		mockFolderRepo := domainmocks.NewMockFolderRepository(ctrl)
+		mockShareRepo := domainmocks.NewMockShareRepository(ctrl)
+		mockAuditLogRepo := domainmocks.NewMockAuditLogRepository(ctrl)
+
+		folderService := NewFolderService(mockFolderRepo, mockShareRepo, mockAuditLogRepo)
+
+		Convey("When GetFolder is called with valid parameters", func() {
+			mockShareRepo.EXPECT().
+				GetSharedFolder(ctx, testUserID.String(), testFolder.ID.String()).
+				Return(testSharedFolder, nil)
+
+			Convey("Then the folder is returned", func() {
+				folder, err := folderService.GetFolder(ctx, testUserID, testFolder.ID)
+				So(err, ShouldBeNil)
+				So(folder, ShouldResemble, testSharedFolder)
+			})
+		})
+
+		Convey("When GetFolder returns not found", func() {
+			mockShareRepo.EXPECT().
+				GetSharedFolder(ctx, testUserID.String(), testFolder.ID.String()).
+				Return(nil, domainerrors.ErrFolderNotFound)
+
+			Convey("Then a not found error is returned", func() {
+				folder, err := folderService.GetFolder(ctx, testUserID, testFolder.ID)
+				So(err, ShouldEqual, domainerrors.ErrFolderNotFound)
+				So(folder, ShouldBeNil)
+			})
+		})
+
+		Convey("When GetFolder returns an error", func() {
+			mockShareRepo.EXPECT().
+				GetSharedFolder(ctx, testUserID.String(), testFolder.ID.String()).
+				Return(nil, errExample)
+
+			Convey("Then an error is returned", func() {
+				folder, err := folderService.GetFolder(ctx, testUserID, testFolder.ID)
+				So(err, ShouldNotBeNil)
+				So(err.Error(), ShouldContainSubstring, errExample.Error())
+				So(folder, ShouldBeNil)
+			})
+		})
+	})
+}
