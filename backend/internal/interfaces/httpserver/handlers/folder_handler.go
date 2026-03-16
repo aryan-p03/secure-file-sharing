@@ -12,6 +12,7 @@ import (
 	"secure-file-sharing/backend/internal/interfaces/httpserver/pagination"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/response"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
@@ -77,6 +78,40 @@ func (h *FolderHandler) CreateFolder(w http.ResponseWriter, r *http.Request) {
 		EncryptedFolderName: folder.EncryptedFolderName,
 		CreatedAt:           folder.CreatedAt,
 		UpdatedAt:           folder.UpdatedAt,
+	}, h.logger)
+}
+
+// GetFolder handles the HTTP request to get a folder by ID
+func (h *FolderHandler) GetFolder(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	claims, err := middleware.GetClaimsFromContext(ctx)
+	if err != nil {
+		h.logger.Error("failed to get user claims from context", zap.Error(err))
+		response.WriteErrorResponse(w, err, h.logger)
+		return
+	}
+
+	folderID, err := uuid.Parse(chi.URLParam(r, "folderId"))
+	if err != nil {
+		h.logger.Error("invalid folder id", zap.Error(err))
+		response.WriteErrorResponse(w, domainerrors.ErrFolderIDInvalid, h.logger)
+		return
+	}
+
+	sharedFolder, err := h.folderService.GetFolder(ctx, claims.UserID, folderID)
+	if err != nil {
+		h.logger.Error("failed to get folder", zap.Error(err))
+		response.WriteErrorResponse(w, err, h.logger)
+		return
+	}
+
+	response.WriteJSONResponse(w, http.StatusOK, &dto.FolderMetadataResponse{
+		FolderID:            sharedFolder.Folder.ID,
+		ParentID:            sharedFolder.Folder.ParentID,
+		EncryptedFolderName: sharedFolder.Folder.EncryptedFolderName,
+		EncryptedFolderKey:  sharedFolder.EncryptedKey,
+		CreatedAt:           sharedFolder.Folder.CreatedAt,
+		DeletedAt:           sharedFolder.Folder.DeletedAt,
 	}, h.logger)
 }
 

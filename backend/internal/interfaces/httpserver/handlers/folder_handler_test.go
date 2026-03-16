@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"secure-file-sharing/backend/internal/domain/domainerrors"
 	"secure-file-sharing/backend/internal/domain/models"
+	"secure-file-sharing/backend/internal/interfaces/httpserver/apierrors"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/dto"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/middleware"
 	"secure-file-sharing/backend/internal/interfaces/httpserver/pagination"
@@ -17,6 +18,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/golang/mock/gomock"
 	"github.com/google/uuid"
 	. "github.com/smartystreets/goconvey/convey"
@@ -380,6 +382,153 @@ func TestFolderHandler_GetFolders(t *testing.T) {
 				So(res.StatusCode, ShouldEqual, http.StatusInternalServerError)
 
 				expectedResponse := models.NewAPIError(models.CodeInternalError, "An internal server error occurred", nil)
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+	})
+}
+
+func TestFolderHandler_GetFolder(t *testing.T) {
+	Convey("Given a FolderHandler with mocked dependencies", t, func() {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		mockFolderService := applicationmocks.NewMockFolderService(ctrl)
+		mockLogger := domainmocks.NewMockLogger(ctrl)
+
+		ctx := middleware.ContextWithClaims(context.Background(), testClaims)
+		handler := NewFolderHandler(mockFolderService, mockLogger)
+
+		Convey("When a valid get folder request is made", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("folderId", testFolderID.String())
+			folderCtx := context.WithValue(ctx, chi.RouteCtxKey, routeCtx)
+			req := httptest.NewRequestWithContext(folderCtx, http.MethodGet, "/folders/"+testFolderID.String(), nil)
+			rec := httptest.NewRecorder()
+
+			mockFolderService.EXPECT().
+				GetFolder(req.Context(), testUserID, testFolderID).
+				Return(testSharedFolder, nil)
+
+			handler.GetFolder(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 200 OK with the folder metadata", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusOK)
+
+				var folderResponse dto.FolderMetadataResponse
+				err := json.NewDecoder(res.Body).Decode(&folderResponse)
+				So(err, ShouldBeNil)
+				So(folderResponse.FolderID, ShouldEqual, testFolder.ID)
+				So(folderResponse.ParentID, ShouldResemble, testFolder.ParentID)
+				So(folderResponse.EncryptedFolderName, ShouldEqual, testFolder.EncryptedFolderName)
+				So(folderResponse.EncryptedFolderKey, ShouldEqual, testSharedFolder.EncryptedKey)
+				So(folderResponse.CreatedAt, ShouldResemble, testFolder.CreatedAt)
+			})
+		})
+
+		Convey("When no user claims are found in the context", func() {
+			req := httptest.NewRequest(http.MethodGet, "/folders/"+testFolderID.String(), nil)
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("failed to get user claims from context", gomock.Any())
+
+			handler.GetFolder(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 401 Unauthorized with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusUnauthorized)
+
+				expectedResponse := models.NewAPIError(models.CodeUnauthorized, "Authentication is required to access this resource.", nil)
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When an invalid folder ID is provided", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("folderId", "invalid-uuid")
+			folderCtx := context.WithValue(ctx, chi.RouteCtxKey, routeCtx)
+			req := httptest.NewRequestWithContext(folderCtx, http.MethodGet, "/folders/invalid-uuid", nil)
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("invalid folder id", gomock.Any())
+
+			handler.GetFolder(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
+
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The provided folder Id is not valid.", models.NewParamSource("folderId"))
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When the folder service returns a not found error", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("folderId", testFolderID.String())
+			folderCtx := context.WithValue(ctx, chi.RouteCtxKey, routeCtx)
+			req := httptest.NewRequestWithContext(folderCtx, http.MethodGet, "/folders/"+testFolderID.String(), nil)
+			rec := httptest.NewRecorder()
+
+			mockFolderService.EXPECT().
+				GetFolder(req.Context(), testUserID, testFolderID).
+				Return(nil, domainerrors.ErrFolderNotFound)
+
+			mockLogger.EXPECT().Error("failed to get folder", gomock.Any())
+
+			handler.GetFolder(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 404 Not Found with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusNotFound)
+
+				expectedResponse := models.NewAPIError(models.CodeNotFound, "The specified folder was not found.", models.NewParamSource("folderId"))
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When the folder service returns an error", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("folderId", testFolderID.String())
+			folderCtx := context.WithValue(ctx, chi.RouteCtxKey, routeCtx)
+			req := httptest.NewRequestWithContext(folderCtx, http.MethodGet, "/folders/"+testFolderID.String(), nil)
+			rec := httptest.NewRecorder()
+
+			mockFolderService.EXPECT().
+				GetFolder(req.Context(), testUserID, testFolderID).
+				Return(nil, errors.New("get folder error"))
+
+			mockLogger.EXPECT().Error("failed to get folder", gomock.Any())
+
+			handler.GetFolder(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 500 Internal Server Error", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusInternalServerError)
+
+				expectedResponse := apierrors.NewInternalServerError()
 
 				var apiError models.APIError
 				err := json.NewDecoder(res.Body).Decode(&apiError)
