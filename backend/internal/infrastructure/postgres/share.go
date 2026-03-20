@@ -156,24 +156,61 @@ func (r *shareRepository) GetSharedFiles(ctx context.Context, userID string, fol
 		return nil, 0, fmt.Errorf("invalid scope: %s", scope)
 	}
 
-	var folderIDValue interface{}
-	if folderID != nil {
-		folderIDValue = *folderID
+	var rows pgx.Rows
+	var err error
+	if scope == models.ScopeOwned {
+		if folderID != nil {
+			query := `
+				SELECT f.id, f.owner_id, f.folder_id, f.encrypted_file_name, f.object_name, f.file_hash, f.size_in_bytes, f.created_at, f.updated_at, f.deleted, f.deleted_at,
+					s.encrypted_key, s.shared_at,
+					COUNT(*) OVER() AS total_count
+				FROM shares s
+				JOIN files f ON f.id = s.file_id
+				WHERE ` + whereClause + ` AND f.folder_id = $2
+				ORDER BY s.shared_at DESC
+				LIMIT $3 OFFSET $4;
+			`
+			rows, err = r.db.pool.Query(ctx, query, userID, *folderID, limit, offset)
+		} else {
+			query := `
+				SELECT f.id, f.owner_id, f.folder_id, f.encrypted_file_name, f.object_name, f.file_hash, f.size_in_bytes, f.created_at, f.updated_at, f.deleted, f.deleted_at,
+					s.encrypted_key, s.shared_at,
+					COUNT(*) OVER() AS total_count
+				FROM shares s
+				JOIN files f ON f.id = s.file_id
+				WHERE ` + whereClause + ` AND f.folder_id IS NULL
+				ORDER BY s.shared_at DESC
+				LIMIT $2 OFFSET $3;
+			`
+			rows, err = r.db.pool.Query(ctx, query, userID, limit, offset)
+		}
+	} else {
+		if folderID != nil {
+			query := `
+				SELECT f.id, f.owner_id, f.folder_id, f.encrypted_file_name, f.object_name, f.file_hash, f.size_in_bytes, f.created_at, f.updated_at, f.deleted, f.deleted_at,
+					s.encrypted_key, s.shared_at,
+					COUNT(*) OVER() AS total_count
+				FROM shares s
+				JOIN files f ON f.id = s.file_id
+				WHERE ` + whereClause + ` AND f.folder_id = $2
+				ORDER BY s.shared_at DESC
+				LIMIT $3 OFFSET $4;
+			`
+			rows, err = r.db.pool.Query(ctx, query, userID, *folderID, limit, offset)
+		} else {
+			query := `
+				SELECT f.id, f.owner_id, f.folder_id, f.encrypted_file_name, f.object_name, f.file_hash, f.size_in_bytes, f.created_at, f.updated_at, f.deleted, f.deleted_at,
+					s.encrypted_key, s.shared_at,
+					COUNT(*) OVER() AS total_count
+				FROM shares s
+				JOIN files f ON f.id = s.file_id
+				WHERE ` + whereClause + `
+				ORDER BY s.shared_at DESC
+				LIMIT $2 OFFSET $3;
+			`
+			rows, err = r.db.pool.Query(ctx, query, userID, limit, offset)
+		}
 	}
-
-	query := `
-		SELECT f.id, f.owner_id, f.folder_id, f.encrypted_file_name, f.object_name, f.file_hash, f.size_in_bytes, f.created_at, f.updated_at, f.deleted, f.deleted_at,
-			s.encrypted_key, s.shared_at,
-			COUNT(*) OVER() AS total_count
-		FROM shares s
-		JOIN files f ON f.id = s.file_id
-		WHERE ` + whereClause + `
-			AND ((f.folder_id = $2) OR ($2 IS NULL AND f.folder_id IS NULL))
-		ORDER BY s.shared_at DESC
-		LIMIT $3 OFFSET $4;
-	`
-
-	rows, err := r.db.pool.Query(ctx, query, userID, folderIDValue, limit, offset)
 	if err != nil {
 		return nil, 0, err
 	}
