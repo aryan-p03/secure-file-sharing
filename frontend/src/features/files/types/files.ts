@@ -7,6 +7,8 @@ export interface PaginationResponse {
   hasPreviousPage: boolean
 }
 
+export type FileScope = "owned" | "shared_with_me" | "shared_with_others" | "deleted"
+
 export interface FileMetadataResponse {
   fileId: string
   encryptedFileName: string
@@ -26,8 +28,43 @@ export interface FileMetadataListResponse {
 export interface GetFilesParams {
   page?: number
   pageSize?: number
-  scope?: "owned" | "shared_with_me" | "shared_with_others" | "deleted"
+  scope?: FileScope
   folderId?: string
+}
+
+export interface FolderResponse {
+  folderId: string
+  parentId?: string
+  encryptedFolderName: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface FolderMetadataResponse {
+  folderId: string
+  parentId?: string
+  encryptedFolderName: string
+  encryptedFolderKey: string
+  createdAt: string
+  deletedAt?: string
+}
+
+export interface FolderMetadataListResponse {
+  items: FolderMetadataResponse[]
+  pagination: PaginationResponse
+}
+
+export interface GetFoldersParams {
+  page?: number
+  pageSize?: number
+  scope?: FileScope
+  parentId?: string
+}
+
+export interface CreateFolderRequest {
+  parentId?: string
+  encryptedFolderName: string
+  encryptedFolderKey: string
 }
 
 export interface GetFileSharesParams {
