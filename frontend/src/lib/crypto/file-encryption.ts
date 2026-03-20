@@ -60,6 +60,15 @@ export async function decryptFileNameForListing(
   return decryptFileName(encryptedFileName, aesKey)
 }
 
+export async function decryptFolderNameForListing(
+  encryptedFolderName: string,
+  encryptedFolderKey: string,
+  privateKey: CryptoKey
+) {
+  const aesKey = await decryptAesKeyForDownload(encryptedFolderKey, privateKey)
+  return decryptFileName(encryptedFolderName, aesKey)
+}
+
 export async function decryptFileContent(encryptedFile: Blob, aesKey: CryptoKey) {
   const payload = new Uint8Array(await encryptedFile.arrayBuffer())
   const { iv, ciphertext } = unpackEncryptedPayload(payload)
@@ -138,6 +147,24 @@ export async function buildEncryptedUploadRequest(
     encryptedFileName,
     encryptedFileKey: encryptedKey,
     fileHash,
+  }
+}
+
+export async function buildEncryptedFolderRequest(folderName: string, publicKey: CryptoKey) {
+  const aesKey = await generateAesKey(true)
+
+  const [encryptedKey, encryptedFolderName] = await Promise.all([
+    encryptAesKeyForUpload(aesKey, publicKey),
+    (async () => {
+      const nameBytes = new TextEncoder().encode(folderName)
+      const { iv, ciphertext } = await encryptAesGcm(aesKey, nameBytes)
+      return bytesToBase64(packEncryptedPayload(iv, ciphertext))
+    })(),
+  ])
+
+  return {
+    encryptedFolderName,
+    encryptedFolderKey: encryptedKey,
   }
 }
 
