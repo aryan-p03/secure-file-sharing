@@ -6,19 +6,22 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { File } from "lucide-react"
+import { File, Folder } from "lucide-react"
 import { useState } from "react"
 import { formatBytes, formatDate } from "@/lib/format"
-import type { FileMetadataResponse } from "@/features/files/types/files"
+import type { FileMetadataResponse, FolderMetadataResponse } from "@/features/files/types/files"
 import { useCrypto } from "@/features/crypto/context/crypto-context"
 import { useDecryptedFileNames } from "@/features/files/hooks/use-decrypted-file-names"
+import { useDecryptedFolderNames } from "@/features/files/hooks/use-decrypted-folder-names"
 import { FileRowActions } from "@/features/files/components/FileRowActions"
 import { FileTableAlerts } from "@/features/files/components/FileTableAlerts"
 
 interface FileTableProps {
   files: FileMetadataResponse[]
+  folders?: FolderMetadataResponse[]
   isLoading: boolean
   error: string | null
+  onFolderOpen?: (folder: FolderMetadataResponse) => void
   onShare?: (file: FileMetadataResponse) => void
   onDeleteSuccess?: () => void
   onRestoreSuccess?: () => void
@@ -30,8 +33,10 @@ interface FileTableProps {
 
 export function FileTable({
   files,
+  folders = [],
   isLoading,
   error,
+  onFolderOpen,
   onShare,
   onDeleteSuccess,
   onRestoreSuccess,
@@ -45,13 +50,23 @@ export function FileTable({
   const [restoreError, setRestoreError] = useState<string | null>(null)
   const { privateKey } = useCrypto()
   const decryptedNames = useDecryptedFileNames(files, privateKey)
+  const decryptedFolderNames = useDecryptedFolderNames(folders, privateKey)
+  const hasItems = folders.length > 0 || files.length > 0
 
   if (isLoading) {
-    return <div className="text-sm text-muted-foreground">Loading files...</div>
+    return <div className="text-sm text-muted-foreground">Loading files and folders...</div>
   }
 
   if (error) {
-    return <div className="text-sm text-destructive">Unable to load files. Please try again.</div>
+    return <div className="text-sm text-destructive">{error}</div>
+  }
+
+  if (!hasItems) {
+    return (
+      <div className="rounded-xl border bg-background p-8 text-center text-sm text-muted-foreground">
+        No files or folders yet.
+      </div>
+    )
   }
 
   return (
@@ -74,6 +89,42 @@ export function FileTable({
         </TableHeader>
 
         <TableBody>
+          {folders.map((folder) => (
+            <TableRow key={folder.folderId} className="group hover:bg-muted/50">
+              <TableCell className="align-middle">
+                <button
+                  type="button"
+                  onClick={() => onFolderOpen?.(folder)}
+                  disabled={!onFolderOpen}
+                  className="flex w-full items-center gap-2 text-left disabled:cursor-default"
+                >
+                  <Folder className="size-4 text-muted-foreground" />
+                  <span className="truncate leading-none">
+                    {decryptedFolderNames[folder.folderId] ?? "Decrypting..."}
+                  </span>
+                </button>
+              </TableCell>
+
+              {columns === "default" ? (
+                <TableCell className="align-middle text-muted-foreground">
+                  {formatDate(folder.createdAt)}
+                </TableCell>
+              ) : null}
+
+              {columns === "shared" ? (
+                <TableCell className="align-middle text-muted-foreground">-</TableCell>
+              ) : null}
+
+              {columns === "deleted" ? (
+                <TableCell className="align-middle text-muted-foreground">
+                  {folder.deletedAt ? formatDate(folder.deletedAt) : "-"}
+                </TableCell>
+              ) : null}
+
+              <TableCell className="align-middle text-muted-foreground">-</TableCell>
+              <TableCell className="align-middle" />
+            </TableRow>
+          ))}
           {files.map((file) => (
             <TableRow key={file.fileId} className="group hover:bg-muted/50">
               <TableCell className="align-middle">
