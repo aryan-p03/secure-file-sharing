@@ -28,12 +28,12 @@ export function FilesUserNav() {
             >
               <Avatar className="h-8 w-8 rounded-lg">
                 <AvatarFallback className="rounded-lg">
-                  {user?.username?.charAt(0).toUpperCase()}
+                  {user?.username?.charAt(0).toUpperCase() ?? "U"}
                 </AvatarFallback>
               </Avatar>
 
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-medium">{user?.username}</span>
+                <span className="truncate font-medium">{user?.username ?? "Account"}</span>
                 <span className="truncate text-xs text-muted-foreground">{user?.email}</span>
               </div>
             </SidebarMenuButton>

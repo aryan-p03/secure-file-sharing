@@ -14,13 +14,15 @@ export function FileTableAlerts({
   }
 
   return (
-    <div className="border-b">
+    <div className="border-b bg-destructive/5" role="status">
       {downloadError ? (
-        <div className="px-4 py-3 text-xs text-destructive">{downloadError}</div>
+        <div className="px-4 py-3 text-xs font-medium text-destructive">{downloadError}</div>
       ) : null}
-      {deleteError ? <div className="px-4 py-3 text-xs text-destructive">{deleteError}</div> : null}
+      {deleteError ? (
+        <div className="px-4 py-3 text-xs font-medium text-destructive">{deleteError}</div>
+      ) : null}
       {restoreError ? (
-        <div className="px-4 py-3 text-xs text-destructive">{restoreError}</div>
+        <div className="px-4 py-3 text-xs font-medium text-destructive">{restoreError}</div>
       ) : null}
     </div>
   )

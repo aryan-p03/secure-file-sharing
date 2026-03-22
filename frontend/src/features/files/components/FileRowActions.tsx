@@ -219,7 +219,7 @@ export function FileRowActions({
           <Button
             variant="ghost"
             size="icon"
-            className="opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
+            className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 focus:opacity-100"
           >
             <MoreHorizontal className="size-4" />
           </Button>
