@@ -1,7 +1,15 @@
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar"
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbList,
+  BreadcrumbLink,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb"
 
-import { useCallback, useMemo, useState } from "react"
-import { useSearchParams } from "react-router-dom"
+import { Fragment, useCallback, useMemo, useState } from "react"
+import { Link, useLocation, useSearchParams } from "react-router-dom"
 import { FilesSidebar } from "@/features/files/components/FilesSidebar"
 import { FilesHeader } from "@/features/files/components/FilesHeader"
 import { FileTable } from "@/features/files/components/FileTable"
@@ -21,6 +29,7 @@ interface FilesLayoutProps {
 export function FilesLayout({ scope, title, showUpload = true }: FilesLayoutProps) {
   const [searchParams, setSearchParams] = useSearchParams()
   const folderId = searchParams.get("folderId") ?? undefined
+  const location = useLocation()
   const params = useMemo(() => ({ scope, folderId }), [scope, folderId])
   const canListFolders = scope === "owned"
   const folderParams = useMemo(() => ({ scope, parentId: folderId }), [scope, folderId])
@@ -77,6 +86,21 @@ export function FilesLayout({ scope, title, showUpload = true }: FilesLayoutProp
     [setSearchParams]
   )
 
+  const buildFolderLink = (nextFolderId?: string | null) => {
+    const params = new URLSearchParams(location.search)
+    if (nextFolderId) {
+      params.set("folderId", nextFolderId)
+    } else {
+      params.delete("folderId")
+    }
+
+    const search = params.toString()
+    return {
+      pathname: location.pathname,
+      search: search ? `?${search}` : "",
+    }
+  }
+
   return (
     <SidebarProvider>
       <FilesSidebar />
@@ -87,13 +111,46 @@ export function FilesLayout({ scope, title, showUpload = true }: FilesLayoutProp
           showUpload={showUpload}
           showCreateFolder={canCreateFolder}
           folderId={folderId}
-          breadcrumbs={breadcrumbs}
-          breadcrumbsError={breadcrumbsError}
           onUploadComplete={refreshAll}
           onFolderCreated={refreshAll}
         />
 
-        <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
+        <div className="flex flex-1 flex-col gap-6 px-6 pb-8 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Breadcrumb>
+              <BreadcrumbList>
+                <BreadcrumbItem>
+                  {breadcrumbs.length > 0 ? (
+                    <BreadcrumbLink asChild>
+                      <Link to={buildFolderLink(null)}>{title}</Link>
+                    </BreadcrumbLink>
+                  ) : (
+                    <BreadcrumbPage>{title}</BreadcrumbPage>
+                  )}
+                </BreadcrumbItem>
+                {breadcrumbs.map((crumb, index) => {
+                  const isLast = index === breadcrumbs.length - 1
+                  return (
+                    <Fragment key={crumb.folderId}>
+                      <BreadcrumbSeparator />
+                      <BreadcrumbItem>
+                        {isLast ? (
+                          <BreadcrumbPage>{crumb.name}</BreadcrumbPage>
+                        ) : (
+                          <BreadcrumbLink asChild>
+                            <Link to={buildFolderLink(crumb.folderId)}>{crumb.name}</Link>
+                          </BreadcrumbLink>
+                        )}
+                      </BreadcrumbItem>
+                    </Fragment>
+                  )
+                })}
+              </BreadcrumbList>
+            </Breadcrumb>
+            {breadcrumbsError ? (
+              <span className="text-xs text-destructive">{breadcrumbsError}</span>
+            ) : null}
+          </div>
           <FileTable
             files={files}
             folders={folders}
