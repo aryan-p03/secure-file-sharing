@@ -8,6 +8,7 @@ import { useRegister } from "@/features/auth/hooks/useRegister"
 
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
+import { Field, FieldContent, FieldError, FieldLabel } from "@/components/ui/field"
 
 export function RegisterForm() {
   const { register: submitRegister, isLoading } = useRegister()
@@ -22,26 +23,44 @@ export function RegisterForm() {
   })
 
   return (
-    <form onSubmit={handleSubmit((data) => submitRegister(data, setError))} className="space-y-4">
-      <div>
-        <Input placeholder="Username" {...register("username")} />
-        {errors.username && <p className="text-sm text-red-500">{errors.username.message}</p>}
-      </div>
+    <form onSubmit={handleSubmit((data) => submitRegister(data, setError))} className="space-y-6">
+      <Field>
+        <FieldLabel htmlFor="register-username">Username</FieldLabel>
+        <FieldContent>
+          <Input
+            id="register-username"
+            aria-invalid={Boolean(errors.username)}
+            {...register("username")}
+          />
+          <FieldError errors={[errors.username]} />
+        </FieldContent>
+      </Field>
 
-      <div>
-        <Input placeholder="Email" {...register("email")} />
-        {errors.email && <p className="text-sm text-red-500">{errors.email.message}</p>}
-      </div>
+      <Field>
+        <FieldLabel htmlFor="register-email">Email</FieldLabel>
+        <FieldContent>
+          <Input id="register-email" aria-invalid={Boolean(errors.email)} {...register("email")} />
+          <FieldError errors={[errors.email]} />
+        </FieldContent>
+      </Field>
 
-      <div>
-        <Input type="password" placeholder="Password" {...register("password")} />
-        {errors.password && <p className="text-sm text-red-500">{errors.password.message}</p>}
-      </div>
+      <Field>
+        <FieldLabel htmlFor="register-password">Password</FieldLabel>
+        <FieldContent>
+          <Input
+            id="register-password"
+            type="password"
+            aria-invalid={Boolean(errors.password)}
+            {...register("password")}
+          />
+          <FieldError errors={[errors.password]} />
+        </FieldContent>
+      </Field>
 
-      {errors.root && <p className="text-sm text-red-500">{errors.root.message}</p>}
+      <FieldError errors={[errors.root]} />
 
       <Button type="submit" className="w-full" disabled={isLoading}>
-        {isLoading ? "Registering..." : "Register"}
+        {isLoading ? "Registering..." : "Create account"}
       </Button>
 
       <p className="text-center text-sm text-muted-foreground">

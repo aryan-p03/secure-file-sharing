@@ -8,6 +8,7 @@ import { useLogin } from "@/features/auth/hooks/useLogin"
 
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
+import { Field, FieldContent, FieldError, FieldLabel } from "@/components/ui/field"
 
 export function LoginForm() {
   const { login: submitLogin, isLoading } = useLogin()
@@ -22,21 +23,36 @@ export function LoginForm() {
   })
 
   return (
-    <form onSubmit={handleSubmit((data) => submitLogin(data, setError))} className="space-y-4">
-      <div>
-        <Input placeholder="Username" {...register("username")} />
-        {errors.username && <p className="text-sm text-red-500">{errors.username.message}</p>}
-      </div>
+    <form onSubmit={handleSubmit((data) => submitLogin(data, setError))} className="space-y-6">
+      <Field>
+        <FieldLabel htmlFor="login-username">Username</FieldLabel>
+        <FieldContent>
+          <Input
+            id="login-username"
+            aria-invalid={Boolean(errors.username)}
+            {...register("username")}
+          />
+          <FieldError errors={[errors.username]} />
+        </FieldContent>
+      </Field>
 
-      <div>
-        <Input type="password" placeholder="Password" {...register("password")} />
-        {errors.password && <p className="text-sm text-red-500">{errors.password.message}</p>}
-      </div>
+      <Field>
+        <FieldLabel htmlFor="login-password">Password</FieldLabel>
+        <FieldContent>
+          <Input
+            id="login-password"
+            type="password"
+            aria-invalid={Boolean(errors.password)}
+            {...register("password")}
+          />
+          <FieldError errors={[errors.password]} />
+        </FieldContent>
+      </Field>
 
-      {errors.root && <p className="text-sm text-red-500">{errors.root.message}</p>}
+      <FieldError errors={[errors.root]} />
 
       <Button type="submit" className="w-full" disabled={isLoading}>
-        {isLoading ? "Logging in..." : "Login"}
+        {isLoading ? "Logging in..." : "Sign in"}
       </Button>
 
       <p className="text-center text-sm text-muted-foreground">
