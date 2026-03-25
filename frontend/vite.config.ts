@@ -1,3 +1,5 @@
+/// <reference types="vitest/config" />
+
 import path from "path"
 import tailwindcss from "@tailwindcss/vite"
 import { defineConfig } from "vite"
@@ -8,6 +10,17 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+    },
+  },
+  test: {
+    environment: "jsdom",
+    globals: true,
+    setupFiles: ["./src/test/setup.ts"],
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "html", "lcov"],
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["src/test/**", "src/**/types/**", "src/components/ui/**"],
     },
   },
 })
