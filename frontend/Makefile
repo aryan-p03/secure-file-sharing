@@ -10,6 +10,18 @@ audit: ## Runs checks for security vulnerabilities on dependencies (including tr
 lint: ## Runs ESlint on the codebase
 	npm run lint
 
+.PHONY: test
+test: ## Runs Vitest in watch mode
+	npm test
+
+.PHONY: test-run
+test-run: ## Runs tests once using Vitest
+	npm run test:run
+
+.PHONY: test-coverage
+test-coverage: ## Runs tests with coverage
+	npm run test:coverage
+
 .PHONY: format
 format: ## Formats the codebase using Prettier
 	npm run format
