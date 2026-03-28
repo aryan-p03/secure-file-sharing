@@ -26,3 +26,7 @@ type ShareFileRequest struct {
 	RecipientUserID  uuid.UUID `json:"recipientUserId"`
 	EncryptedFileKey string    `json:"encryptedFileKey"`
 }
+
+type RenameFileRequest struct {
+	EncryptedFileName string `json:"encryptedFileName"`
+}

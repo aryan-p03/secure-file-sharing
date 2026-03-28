@@ -433,3 +433,41 @@ func (h *FileHandler) RestoreFile(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusNoContent)
 }
+
+func (h *FileHandler) RenameFile(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	claims, err := middleware.GetClaimsFromContext(ctx)
+	if err != nil {
+		h.logger.Error("failed to get user claims from context", zap.Error(err))
+		response.WriteErrorResponse(w, err, h.logger)
+		return
+	}
+
+	fileID, err := uuid.Parse(chi.URLParam(r, "fileId"))
+	if err != nil {
+		h.logger.Error("invalid file id", zap.Error(err))
+		response.WriteErrorResponse(w, domainerrors.ErrFileIDInvalid, h.logger)
+		return
+	}
+
+	var renameFileRequest dto.RenameFileRequest
+	if err := json.NewDecoder(r.Body).Decode(&renameFileRequest); err != nil {
+		h.logger.Error("failed to decode rename file request body", zap.Error(err))
+		response.WriteErrorResponse(w, domainerrors.ErrInvalidRequestBody, h.logger)
+		return
+	}
+
+	if renameFileRequest.EncryptedFileName == "" {
+		h.logger.Error("encrypted file name not provided")
+		response.WriteErrorResponse(w, domainerrors.ErrEncryptedFileNameMissing, h.logger)
+		return
+	}
+
+	if err := h.fileService.RenameFile(ctx, claims.UserID, fileID, renameFileRequest.EncryptedFileName); err != nil {
+		h.logger.Error("failed to rename file", zap.Error(err))
+		response.WriteErrorResponse(w, err, h.logger)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}

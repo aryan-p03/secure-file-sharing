@@ -538,3 +538,167 @@ func TestFolderHandler_GetFolder(t *testing.T) {
 		})
 	})
 }
+
+func TestFolderHandler_RenameFolder(t *testing.T) {
+	Convey("Given a FolderHandler with mocked dependencies", t, func() {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		mockFolderService := applicationmocks.NewMockFolderService(ctrl)
+		mockLogger := domainmocks.NewMockLogger(ctrl)
+
+		ctx := middleware.ContextWithClaims(context.Background(), testClaims)
+		handler := NewFolderHandler(mockFolderService, mockLogger)
+		requestBody, err := json.Marshal(dto.RenameFolderRequest{EncryptedFolderName: "enc-new-folder"})
+		So(err, ShouldBeNil)
+
+		Convey("When a valid rename folder request is made", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("folderId", testFolderID.String())
+			reqCtx := context.WithValue(ctx, chi.RouteCtxKey, routeCtx)
+
+			req := httptest.NewRequestWithContext(reqCtx, http.MethodPatch, "/folders/"+testFolderID.String(), bytes.NewReader(requestBody))
+			rec := httptest.NewRecorder()
+
+			mockFolderService.EXPECT().RenameFolder(req.Context(), testUserID, testFolderID, "enc-new-folder").Return(nil)
+
+			handler.RenameFolder(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 204 No Content", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusNoContent)
+			})
+		})
+
+		Convey("When user claims are missing from context", func() {
+			req := httptest.NewRequest(http.MethodPatch, "/folders/"+testFolderID.String(), bytes.NewReader(requestBody))
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("failed to get user claims from context", gomock.Any())
+
+			handler.RenameFolder(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 401 Unauthorized with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusUnauthorized)
+
+				expectedResponse := models.NewAPIError(models.CodeUnauthorized, "Authentication is required to access this resource.", nil)
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When an invalid folder ID is provided", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("folderId", "invalid-uuid")
+			reqCtx := context.WithValue(ctx, chi.RouteCtxKey, routeCtx)
+
+			req := httptest.NewRequestWithContext(reqCtx, http.MethodPatch, "/folders/invalid-uuid", bytes.NewReader(requestBody))
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("invalid folder id", gomock.Any())
+
+			handler.RenameFolder(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
+
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The provided folder Id is not valid.", models.NewParamSource("folderId"))
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When the request body is invalid", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("folderId", testFolderID.String())
+			reqCtx := context.WithValue(ctx, chi.RouteCtxKey, routeCtx)
+
+			req := httptest.NewRequestWithContext(reqCtx, http.MethodPatch, "/folders/"+testFolderID.String(), bytes.NewReader([]byte("{")))
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("failed to decode rename folder request body", gomock.Any())
+
+			handler.RenameFolder(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
+
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The request body is invalid or malformed.", nil)
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When encrypted folder name is missing", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("folderId", testFolderID.String())
+			reqCtx := context.WithValue(ctx, chi.RouteCtxKey, routeCtx)
+
+			emptyNameBody, err := json.Marshal(dto.RenameFolderRequest{EncryptedFolderName: ""})
+			So(err, ShouldBeNil)
+
+			req := httptest.NewRequestWithContext(reqCtx, http.MethodPatch, "/folders/"+testFolderID.String(), bytes.NewReader(emptyNameBody))
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("encrypted folder name not provided")
+
+			handler.RenameFolder(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
+
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The encrypted folder name is required.", models.NewFieldSource("encryptedFolderName"))
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When RenameFolder fails", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("folderId", testFolderID.String())
+			reqCtx := context.WithValue(ctx, chi.RouteCtxKey, routeCtx)
+
+			req := httptest.NewRequestWithContext(reqCtx, http.MethodPatch, "/folders/"+testFolderID.String(), bytes.NewReader(requestBody))
+			rec := httptest.NewRecorder()
+
+			mockFolderService.EXPECT().RenameFolder(req.Context(), testUserID, testFolderID, "enc-new-folder").Return(errors.New("rename error"))
+			mockLogger.EXPECT().Error("failed to rename folder", gomock.Any())
+
+			handler.RenameFolder(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 500 Internal Server Error", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusInternalServerError)
+
+				expectedResponse := apierrors.NewInternalServerError()
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+	})
+}

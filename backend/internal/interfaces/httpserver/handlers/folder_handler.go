@@ -179,3 +179,42 @@ func (h *FolderHandler) GetFolders(w http.ResponseWriter, r *http.Request) {
 
 	response.WriteJSONResponse(w, http.StatusOK, folderMetadataListResponse, h.logger)
 }
+
+// RenameFolder handles the HTTP request to patch an encrypted folder name.
+func (h *FolderHandler) RenameFolder(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	claims, err := middleware.GetClaimsFromContext(ctx)
+	if err != nil {
+		h.logger.Error("failed to get user claims from context", zap.Error(err))
+		response.WriteErrorResponse(w, err, h.logger)
+		return
+	}
+
+	folderID, err := uuid.Parse(chi.URLParam(r, "folderId"))
+	if err != nil {
+		h.logger.Error("invalid folder id", zap.Error(err))
+		response.WriteErrorResponse(w, domainerrors.ErrFolderIDInvalid, h.logger)
+		return
+	}
+
+	var renameFolderRequest dto.RenameFolderRequest
+	if err := json.NewDecoder(r.Body).Decode(&renameFolderRequest); err != nil {
+		h.logger.Error("failed to decode rename folder request body", zap.Error(err))
+		response.WriteErrorResponse(w, domainerrors.ErrInvalidRequestBody, h.logger)
+		return
+	}
+
+	if renameFolderRequest.EncryptedFolderName == "" {
+		h.logger.Error("encrypted folder name not provided")
+		response.WriteErrorResponse(w, domainerrors.ErrEncryptedFolderNameMissing, h.logger)
+		return
+	}
+
+	if err := h.folderService.RenameFolder(ctx, claims.UserID, folderID, renameFolderRequest.EncryptedFolderName); err != nil {
+		h.logger.Error("failed to rename folder", zap.Error(err))
+		response.WriteErrorResponse(w, err, h.logger)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}

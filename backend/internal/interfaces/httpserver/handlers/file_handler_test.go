@@ -1507,3 +1507,167 @@ func TestFileHandler_RestoreFile(t *testing.T) {
 		})
 	})
 }
+
+func TestFileHandler_RenameFile(t *testing.T) {
+	Convey("Given a FileHandler with mocked dependencies", t, func() {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		mockFileService := applicationmocks.NewMockFileService(ctrl)
+		mockLogger := domainmocks.NewMockLogger(ctrl)
+
+		ctx := middleware.ContextWithClaims(context.Background(), testClaims)
+		handler := NewFileHandler(mockFileService, mockLogger)
+		requestBody, err := json.Marshal(dto.RenameFileRequest{EncryptedFileName: "enc-new-name"})
+		So(err, ShouldBeNil)
+
+		Convey("When a valid rename file request is made", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("fileId", testFileID.String())
+			reqCtx := context.WithValue(ctx, chi.RouteCtxKey, routeCtx)
+
+			req := httptest.NewRequestWithContext(reqCtx, http.MethodPatch, "/files/"+testFileID.String(), bytes.NewReader(requestBody))
+			rec := httptest.NewRecorder()
+
+			mockFileService.EXPECT().RenameFile(req.Context(), testUserID, testFileID, "enc-new-name").Return(nil)
+
+			handler.RenameFile(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 204 No Content", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusNoContent)
+			})
+		})
+
+		Convey("When user claims are missing from context", func() {
+			req := httptest.NewRequest(http.MethodPatch, "/files/"+testFileID.String(), bytes.NewReader(requestBody))
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("failed to get user claims from context", gomock.Any())
+
+			handler.RenameFile(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 401 Unauthorized with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusUnauthorized)
+
+				expectedResponse := models.NewAPIError(models.CodeUnauthorized, "Authentication is required to access this resource.", nil)
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When an invalid file ID is provided", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("fileId", "invalid-uuid")
+			reqCtx := context.WithValue(ctx, chi.RouteCtxKey, routeCtx)
+
+			req := httptest.NewRequestWithContext(reqCtx, http.MethodPatch, "/files/invalid-uuid", bytes.NewReader(requestBody))
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("invalid file id", gomock.Any())
+
+			handler.RenameFile(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
+
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The provided file Id is not valid.", models.NewParamSource("fileId"))
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When the request body is invalid", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("fileId", testFileID.String())
+			reqCtx := context.WithValue(ctx, chi.RouteCtxKey, routeCtx)
+
+			req := httptest.NewRequestWithContext(reqCtx, http.MethodPatch, "/files/"+testFileID.String(), bytes.NewReader([]byte("{")))
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("failed to decode rename file request body", gomock.Any())
+
+			handler.RenameFile(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
+
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The request body is invalid or malformed.", nil)
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When encrypted file name is missing", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("fileId", testFileID.String())
+			reqCtx := context.WithValue(ctx, chi.RouteCtxKey, routeCtx)
+
+			emptyNameBody, err := json.Marshal(dto.RenameFileRequest{EncryptedFileName: ""})
+			So(err, ShouldBeNil)
+
+			req := httptest.NewRequestWithContext(reqCtx, http.MethodPatch, "/files/"+testFileID.String(), bytes.NewReader(emptyNameBody))
+			rec := httptest.NewRecorder()
+
+			mockLogger.EXPECT().Error("encrypted file name not provided")
+
+			handler.RenameFile(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 400 Bad Request with the correct error message", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusBadRequest)
+
+				expectedResponse := models.NewAPIError(models.CodeBadRequest, "The encrypted file name is required.", models.NewFieldSource("encryptedFileName"))
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+
+		Convey("When RenameFile fails", func() {
+			routeCtx := chi.NewRouteContext()
+			routeCtx.URLParams.Add("fileId", testFileID.String())
+			reqCtx := context.WithValue(ctx, chi.RouteCtxKey, routeCtx)
+
+			req := httptest.NewRequestWithContext(reqCtx, http.MethodPatch, "/files/"+testFileID.String(), bytes.NewReader(requestBody))
+			rec := httptest.NewRecorder()
+
+			mockFileService.EXPECT().RenameFile(req.Context(), testUserID, testFileID, "enc-new-name").Return(errors.New("rename error"))
+			mockLogger.EXPECT().Error("failed to rename file", gomock.Any())
+
+			handler.RenameFile(rec, req)
+
+			res := rec.Result()
+
+			Convey("Then the response status should be 500 Internal Server Error", func() {
+				So(res.StatusCode, ShouldEqual, http.StatusInternalServerError)
+
+				expectedResponse := apierrors.NewInternalServerError()
+
+				var apiError models.APIError
+				err := json.NewDecoder(res.Body).Decode(&apiError)
+				So(err, ShouldBeNil)
+				So(apiError, ShouldResemble, *expectedResponse)
+			})
+		})
+	})
+}

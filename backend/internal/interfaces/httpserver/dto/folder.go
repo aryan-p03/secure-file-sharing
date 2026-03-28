@@ -12,6 +12,10 @@ type CreateFolderRequest struct {
 	EncryptedFolderKey  string     `json:"encryptedFolderKey"`
 }
 
+type RenameFolderRequest struct {
+	EncryptedFolderName string `json:"encryptedFolderName"`
+}
+
 type FolderResponse struct {
 	FolderID            uuid.UUID  `json:"folderId"`
 	ParentID            *uuid.UUID `json:"parentId,omitempty"`
