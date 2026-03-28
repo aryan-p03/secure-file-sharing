@@ -32,4 +32,5 @@ const (
 	AuditEventShared     AuditEvent = "SHARED"
 	AuditEventRestored   AuditEvent = "RESTORED"
 	AuditEventUnshared   AuditEvent = "UNSHARED"
+	AuditEventRenamed    AuditEvent = "RENAMED"
 )
