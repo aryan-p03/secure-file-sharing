@@ -44,6 +44,12 @@ async function decryptAesKeyForDownload(encryptedKey: string, privateKey: Crypto
   return importAesKey(rawKey.buffer, false)
 }
 
+async function encryptNameWithAesKey(name: string, aesKey: CryptoKey): Promise<string> {
+  const nameBytes = new TextEncoder().encode(name)
+  const { iv, ciphertext } = await encryptAesGcm(aesKey, nameBytes)
+  return bytesToBase64(packEncryptedPayload(iv, ciphertext))
+}
+
 export async function decryptFileName(encryptedFileName: string, aesKey: CryptoKey) {
   const payload = base64ToBytes(encryptedFileName)
   const { iv, ciphertext } = unpackEncryptedPayload(payload)
@@ -176,4 +182,22 @@ export async function rewrapFileKeyForRecipient(
   const rawKey = await decryptRsaOaep(senderPrivateKey, base64ToBytes(encryptedFileKey))
   const rewrappedKey = await encryptRsaOaep(recipientPublicKey, rawKey)
   return bytesToBase64(rewrappedKey)
+}
+
+export async function buildEncryptedFileNameForRename(
+  newFileName: string,
+  encryptedFileKey: string,
+  privateKey: CryptoKey
+) {
+  const aesKey = await decryptAesKeyForDownload(encryptedFileKey, privateKey)
+  return encryptNameWithAesKey(newFileName, aesKey)
+}
+
+export async function buildEncryptedFolderNameForRename(
+  newFolderName: string,
+  encryptedFolderKey: string,
+  privateKey: CryptoKey
+) {
+  const aesKey = await decryptAesKeyForDownload(encryptedFolderKey, privateKey)
+  return encryptNameWithAesKey(newFolderName, aesKey)
 }

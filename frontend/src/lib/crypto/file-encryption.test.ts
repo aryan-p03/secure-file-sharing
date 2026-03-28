@@ -3,8 +3,11 @@ import { describe, expect, it } from "vitest"
 import { generateRsaKeyPair } from "@/lib/crypto/rsa-oaep"
 import {
   buildDecryptedDownload,
+  buildEncryptedFileNameForRename,
+  buildEncryptedFolderNameForRename,
   buildEncryptedFolderRequest,
   buildEncryptedUploadRequest,
+  decryptFileNameForListing,
   decryptFolderNameForListing,
   rewrapFileKeyForRecipient,
 } from "@/lib/crypto/file-encryption"
@@ -69,5 +72,45 @@ describe("file-encryption", () => {
     )
 
     expect(decrypted.fileName).toBe("shared.txt")
+  })
+
+  it("builds encrypted file name for rename with unchanged key", async () => {
+    const { publicKey, privateKey } = await generateRsaKeyPair()
+    const TestFile = globalThis.File ?? NodeFile
+    const file = new TestFile(["payload"], "original.txt", { type: "text/plain" })
+
+    const uploadRequest = await buildEncryptedUploadRequest(file, publicKey)
+    const renamedEncryptedFileName = await buildEncryptedFileNameForRename(
+      "renamed.txt",
+      uploadRequest.encryptedFileKey,
+      privateKey
+    )
+
+    const renamed = await decryptFileNameForListing(
+      renamedEncryptedFileName,
+      uploadRequest.encryptedFileKey,
+      privateKey
+    )
+
+    expect(renamed).toBe("renamed.txt")
+  })
+
+  it("builds encrypted folder name for rename with unchanged key", async () => {
+    const { publicKey, privateKey } = await generateRsaKeyPair()
+    const { encryptedFolderKey } = await buildEncryptedFolderRequest("old", publicKey)
+
+    const renamedEncryptedFolderName = await buildEncryptedFolderNameForRename(
+      "new-folder",
+      encryptedFolderKey,
+      privateKey
+    )
+
+    const renamed = await decryptFolderNameForListing(
+      renamedEncryptedFolderName,
+      encryptedFolderKey,
+      privateKey
+    )
+
+    expect(renamed).toBe("new-folder")
   })
 })
