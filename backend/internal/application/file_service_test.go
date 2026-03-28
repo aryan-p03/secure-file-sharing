@@ -880,6 +880,119 @@ func TestFileService_UnshareFile(t *testing.T) {
 	})
 }
 
+func TestFileService_RenameFile(t *testing.T) {
+	Convey("Given a FileService with mocked dependencies", t, func() {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		ctx := context.Background()
+
+		mockFileRepo := domainmocks.NewMockFileRepository(ctrl)
+		mockFolderRepo := domainmocks.NewMockFolderRepository(ctrl)
+		mockUserRepo := domainmocks.NewMockUserRepository(ctrl)
+		mockShareRepo := domainmocks.NewMockShareRepository(ctrl)
+		mockAuditLogRepo := domainmocks.NewMockAuditLogRepository(ctrl)
+		mockFileStorage := domainmocks.NewMockFileStorage(ctrl)
+
+		fileService := NewFileService(mockFileRepo, mockFolderRepo, mockUserRepo, mockShareRepo, mockAuditLogRepo, mockFileStorage, testFilesBucketName)
+		encryptedFileName := "enc-new-name"
+
+		Convey("When RenameFile is called with valid parameters", func() {
+			mockFileRepo.EXPECT().
+				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
+				Return(true, nil)
+			mockFileRepo.EXPECT().
+				UpdateEncryptedFileName(ctx, testFileID.String(), encryptedFileName).
+				Return(true, nil)
+			mockAuditLogRepo.EXPECT().
+				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.AuditLog{})).
+				Return(nil)
+
+			Convey("Then the file is renamed successfully", func() {
+				err := fileService.RenameFile(ctx, testUserID, testFileID, encryptedFileName)
+				So(err, ShouldBeNil)
+			})
+		})
+
+		Convey("When RenameFile is called with an empty encrypted file name", func() {
+			Convey("Then an encrypted file name missing error is returned", func() {
+				err := fileService.RenameFile(ctx, testUserID, testFileID, "")
+				So(err, ShouldEqual, domainerrors.ErrEncryptedFileNameMissing)
+			})
+		})
+
+		Convey("When RenameFile fails to check file ownership", func() {
+			mockFileRepo.EXPECT().
+				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
+				Return(false, errExample)
+
+			Convey("Then an error is returned", func() {
+				err := fileService.RenameFile(ctx, testUserID, testFileID, encryptedFileName)
+				So(err, ShouldNotBeNil)
+				So(err.Error(), ShouldContainSubstring, errExample.Error())
+			})
+		})
+
+		Convey("When RenameFile is called for a file the user does not own", func() {
+			mockFileRepo.EXPECT().
+				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
+				Return(false, nil)
+
+			Convey("Then a file access denied error is returned", func() {
+				err := fileService.RenameFile(ctx, testUserID, testFileID, encryptedFileName)
+				So(err, ShouldEqual, domainerrors.ErrFileAccessDenied)
+			})
+		})
+
+		Convey("When RenameFile fails to update the encrypted file name", func() {
+			mockFileRepo.EXPECT().
+				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
+				Return(true, nil)
+			mockFileRepo.EXPECT().
+				UpdateEncryptedFileName(ctx, testFileID.String(), encryptedFileName).
+				Return(false, errExample)
+
+			Convey("Then an error is returned", func() {
+				err := fileService.RenameFile(ctx, testUserID, testFileID, encryptedFileName)
+				So(err, ShouldNotBeNil)
+				So(err.Error(), ShouldContainSubstring, errExample.Error())
+			})
+		})
+
+		Convey("When RenameFile is called for a file that is not updated", func() {
+			mockFileRepo.EXPECT().
+				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
+				Return(true, nil)
+			mockFileRepo.EXPECT().
+				UpdateEncryptedFileName(ctx, testFileID.String(), encryptedFileName).
+				Return(false, nil)
+
+			Convey("Then a file access denied error is returned", func() {
+				err := fileService.RenameFile(ctx, testUserID, testFileID, encryptedFileName)
+				So(err, ShouldEqual, domainerrors.ErrFileAccessDenied)
+			})
+		})
+
+		Convey("When RenameFile fails to create the audit log event", func() {
+			mockFileRepo.EXPECT().
+				CheckUserOwnsFile(ctx, testUserID.String(), testFileID.String()).
+				Return(true, nil)
+			mockFileRepo.EXPECT().
+				UpdateEncryptedFileName(ctx, testFileID.String(), encryptedFileName).
+				Return(true, nil)
+			mockAuditLogRepo.EXPECT().
+				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.AuditLog{})).
+				Return(errExample)
+
+			Convey("Then an error is returned", func() {
+				err := fileService.RenameFile(ctx, testUserID, testFileID, encryptedFileName)
+				So(err, ShouldNotBeNil)
+				So(err.Error(), ShouldContainSubstring, errExample.Error())
+			})
+		})
+	})
+}
+
 func TestFileService_DeleteFile(t *testing.T) {
 	Convey("Given a FileService with mocked dependencies", t, func() {
 		ctrl := gomock.NewController(t)

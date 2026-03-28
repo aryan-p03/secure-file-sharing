@@ -115,6 +115,20 @@ func (mr *MockFileServiceMockRecorder) GetFiles(ctx, userID, folderID, scope, li
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFiles", reflect.TypeOf((*MockFileService)(nil).GetFiles), ctx, userID, folderID, scope, limit, offset)
 }
 
+// RenameFile mocks base method.
+func (m *MockFileService) RenameFile(ctx context.Context, userID, fileID uuid.UUID, encryptedFileName string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RenameFile", ctx, userID, fileID, encryptedFileName)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// RenameFile indicates an expected call of RenameFile.
+func (mr *MockFileServiceMockRecorder) RenameFile(ctx, userID, fileID, encryptedFileName interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RenameFile", reflect.TypeOf((*MockFileService)(nil).RenameFile), ctx, userID, fileID, encryptedFileName)
+}
+
 // RestoreFile mocks base method.
 func (m *MockFileService) RestoreFile(ctx context.Context, userID, fileID uuid.UUID) error {
 	m.ctrl.T.Helper()

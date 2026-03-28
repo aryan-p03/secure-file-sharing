@@ -51,6 +51,21 @@ func (mr *MockFolderServiceMockRecorder) CreateFolder(ctx, userID, encryptedFold
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateFolder", reflect.TypeOf((*MockFolderService)(nil).CreateFolder), ctx, userID, encryptedFolderName, encryptedFolderKey, parentID)
 }
 
+// GetFolder mocks base method.
+func (m *MockFolderService) GetFolder(ctx context.Context, userID, folderID uuid.UUID) (*models.SharedFolder, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetFolder", ctx, userID, folderID)
+	ret0, _ := ret[0].(*models.SharedFolder)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetFolder indicates an expected call of GetFolder.
+func (mr *MockFolderServiceMockRecorder) GetFolder(ctx, userID, folderID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFolder", reflect.TypeOf((*MockFolderService)(nil).GetFolder), ctx, userID, folderID)
+}
+
 // GetFolders mocks base method.
 func (m *MockFolderService) GetFolders(ctx context.Context, userID uuid.UUID, parentID *string, scope models.Scope, limit, offset int) ([]*models.SharedFolder, int, error) {
 	m.ctrl.T.Helper()
@@ -67,17 +82,16 @@ func (mr *MockFolderServiceMockRecorder) GetFolders(ctx, userID, parentID, scope
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFolders", reflect.TypeOf((*MockFolderService)(nil).GetFolders), ctx, userID, parentID, scope, limit, offset)
 }
 
-// GetFolder mocks base method.
-func (m *MockFolderService) GetFolder(ctx context.Context, userID, folderID uuid.UUID) (*models.SharedFolder, error) {
+// RenameFolder mocks base method.
+func (m *MockFolderService) RenameFolder(ctx context.Context, userID, folderID uuid.UUID, encryptedFolderName string) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetFolder", ctx, userID, folderID)
-	ret0, _ := ret[0].(*models.SharedFolder)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
+	ret := m.ctrl.Call(m, "RenameFolder", ctx, userID, folderID, encryptedFolderName)
+	ret0, _ := ret[0].(error)
+	return ret0
 }
 
-// GetFolder indicates an expected call of GetFolder.
-func (mr *MockFolderServiceMockRecorder) GetFolder(ctx, userID, folderID interface{}) *gomock.Call {
+// RenameFolder indicates an expected call of RenameFolder.
+func (mr *MockFolderServiceMockRecorder) RenameFolder(ctx, userID, folderID, encryptedFolderName interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFolder", reflect.TypeOf((*MockFolderService)(nil).GetFolder), ctx, userID, folderID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RenameFolder", reflect.TypeOf((*MockFolderService)(nil).RenameFolder), ctx, userID, folderID, encryptedFolderName)
 }

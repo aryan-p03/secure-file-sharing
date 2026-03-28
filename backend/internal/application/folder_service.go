@@ -17,6 +17,7 @@ type FolderService interface {
 	CreateFolder(ctx context.Context, userID uuid.UUID, encryptedFolderName, encryptedFolderKey string, parentID *uuid.UUID) (*models.Folder, error)
 	GetFolder(ctx context.Context, userID, folderID uuid.UUID) (*models.SharedFolder, error)
 	GetFolders(ctx context.Context, userID uuid.UUID, parentID *string, scope models.Scope, limit, offset int) ([]*models.SharedFolder, int, error)
+	RenameFolder(ctx context.Context, userID, folderID uuid.UUID, encryptedFolderName string) error
 }
 
 type folderService struct {
@@ -120,4 +121,45 @@ func (s *folderService) GetFolders(ctx context.Context, userID uuid.UUID, parent
 	}
 
 	return sharedFolders, totalCount, nil
+}
+
+// RenameFolder patches only the encrypted folder name for a folder owner.
+func (s *folderService) RenameFolder(ctx context.Context, userID, folderID uuid.UUID, encryptedFolderName string) error {
+	if encryptedFolderName == "" {
+		return domainerrors.ErrEncryptedFolderNameMissing
+	}
+
+	folder, err := s.folderRepo.GetFolderByID(ctx, folderID.String())
+	if err != nil {
+		if err == domainerrors.ErrFolderNotFound {
+			return domainerrors.ErrFolderNotFound
+		}
+		return fmt.Errorf("failed to get folder: %w", err)
+	}
+
+	if folder.OwnerID != userID || folder.Deleted {
+		return domainerrors.ErrFolderAccessDenied
+	}
+
+	updated, err := s.folderRepo.UpdateEncryptedFolderName(ctx, folderID.String(), encryptedFolderName)
+	if err != nil {
+		return fmt.Errorf("failed to update encrypted folder name: %w", err)
+	}
+	if !updated {
+		return domainerrors.ErrFolderAccessDenied
+	}
+
+	event := &models.AuditLog{
+		ID:           uuid.New(),
+		UserID:       userID,
+		ResourceID:   folderID,
+		ResourceType: models.ResourceTypeFolder,
+		Event:        models.AuditEventRenamed,
+	}
+
+	if err := s.auditLogRepo.CreateEvent(ctx, event); err != nil {
+		return fmt.Errorf("failed to create audit log event: %w", err)
+	}
+
+	return nil
 }

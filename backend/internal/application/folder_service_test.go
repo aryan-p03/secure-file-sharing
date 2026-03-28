@@ -343,3 +343,141 @@ func TestFolderService_GetFolder(t *testing.T) {
 		})
 	})
 }
+
+func TestFolderService_RenameFolder(t *testing.T) {
+	Convey("Given a FolderService with mocked dependencies", t, func() {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		ctx := context.Background()
+
+		mockFolderRepo := domainmocks.NewMockFolderRepository(ctrl)
+		mockShareRepo := domainmocks.NewMockShareRepository(ctrl)
+		mockAuditLogRepo := domainmocks.NewMockAuditLogRepository(ctrl)
+
+		folderService := NewFolderService(mockFolderRepo, mockShareRepo, mockAuditLogRepo)
+		encryptedFolderName := "enc-new-folder"
+		deletedFolder := &models.Folder{
+			ID:                  testFolder.ID,
+			OwnerID:             testUserID,
+			EncryptedFolderName: testEncryptedFolderName,
+			Deleted:             true,
+		}
+
+		Convey("When RenameFolder is called with valid parameters", func() {
+			mockFolderRepo.EXPECT().
+				GetFolderByID(ctx, testFolder.ID.String()).
+				Return(testFolder, nil)
+			mockFolderRepo.EXPECT().
+				UpdateEncryptedFolderName(ctx, testFolder.ID.String(), encryptedFolderName).
+				Return(true, nil)
+			mockAuditLogRepo.EXPECT().
+				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.AuditLog{})).
+				Return(nil)
+
+			Convey("Then the folder is renamed successfully", func() {
+				err := folderService.RenameFolder(ctx, testUserID, testFolder.ID, encryptedFolderName)
+				So(err, ShouldBeNil)
+			})
+		})
+
+		Convey("When RenameFolder is called with an empty encrypted folder name", func() {
+			Convey("Then an encrypted folder name missing error is returned", func() {
+				err := folderService.RenameFolder(ctx, testUserID, testFolder.ID, "")
+				So(err, ShouldEqual, domainerrors.ErrEncryptedFolderNameMissing)
+			})
+		})
+
+		Convey("When RenameFolder is called for a folder that does not exist", func() {
+			mockFolderRepo.EXPECT().
+				GetFolderByID(ctx, testFolder.ID.String()).
+				Return(nil, domainerrors.ErrFolderNotFound)
+
+			Convey("Then a folder not found error is returned", func() {
+				err := folderService.RenameFolder(ctx, testUserID, testFolder.ID, encryptedFolderName)
+				So(err, ShouldEqual, domainerrors.ErrFolderNotFound)
+			})
+		})
+
+		Convey("When RenameFolder fails to get the folder", func() {
+			mockFolderRepo.EXPECT().
+				GetFolderByID(ctx, testFolder.ID.String()).
+				Return(nil, errExample)
+
+			Convey("Then an error is returned", func() {
+				err := folderService.RenameFolder(ctx, testUserID, testFolder.ID, encryptedFolderName)
+				So(err, ShouldNotBeNil)
+				So(err.Error(), ShouldContainSubstring, errExample.Error())
+			})
+		})
+
+		Convey("When RenameFolder is called for a folder the user does not own", func() {
+			mockFolderRepo.EXPECT().
+				GetFolderByID(ctx, testFolder.ID.String()).
+				Return(testParentFolderOtherOwner, nil)
+
+			Convey("Then a folder access denied error is returned", func() {
+				err := folderService.RenameFolder(ctx, testUserID, testFolder.ID, encryptedFolderName)
+				So(err, ShouldEqual, domainerrors.ErrFolderAccessDenied)
+			})
+		})
+
+		Convey("When RenameFolder is called for a deleted folder", func() {
+			mockFolderRepo.EXPECT().
+				GetFolderByID(ctx, testFolder.ID.String()).
+				Return(deletedFolder, nil)
+
+			Convey("Then a folder access denied error is returned", func() {
+				err := folderService.RenameFolder(ctx, testUserID, testFolder.ID, encryptedFolderName)
+				So(err, ShouldEqual, domainerrors.ErrFolderAccessDenied)
+			})
+		})
+
+		Convey("When RenameFolder fails to update the encrypted folder name", func() {
+			mockFolderRepo.EXPECT().
+				GetFolderByID(ctx, testFolder.ID.String()).
+				Return(testFolder, nil)
+			mockFolderRepo.EXPECT().
+				UpdateEncryptedFolderName(ctx, testFolder.ID.String(), encryptedFolderName).
+				Return(false, errExample)
+
+			Convey("Then an error is returned", func() {
+				err := folderService.RenameFolder(ctx, testUserID, testFolder.ID, encryptedFolderName)
+				So(err, ShouldNotBeNil)
+				So(err.Error(), ShouldContainSubstring, errExample.Error())
+			})
+		})
+
+		Convey("When RenameFolder is called for a folder that is not updated", func() {
+			mockFolderRepo.EXPECT().
+				GetFolderByID(ctx, testFolder.ID.String()).
+				Return(testFolder, nil)
+			mockFolderRepo.EXPECT().
+				UpdateEncryptedFolderName(ctx, testFolder.ID.String(), encryptedFolderName).
+				Return(false, nil)
+
+			Convey("Then a folder access denied error is returned", func() {
+				err := folderService.RenameFolder(ctx, testUserID, testFolder.ID, encryptedFolderName)
+				So(err, ShouldEqual, domainerrors.ErrFolderAccessDenied)
+			})
+		})
+
+		Convey("When RenameFolder fails to create the audit log event", func() {
+			mockFolderRepo.EXPECT().
+				GetFolderByID(ctx, testFolder.ID.String()).
+				Return(testFolder, nil)
+			mockFolderRepo.EXPECT().
+				UpdateEncryptedFolderName(ctx, testFolder.ID.String(), encryptedFolderName).
+				Return(true, nil)
+			mockAuditLogRepo.EXPECT().
+				CreateEvent(ctx, gomock.AssignableToTypeOf(&models.AuditLog{})).
+				Return(errExample)
+
+			Convey("Then an error is returned", func() {
+				err := folderService.RenameFolder(ctx, testUserID, testFolder.ID, encryptedFolderName)
+				So(err, ShouldNotBeNil)
+				So(err.Error(), ShouldContainSubstring, errExample.Error())
+			})
+		})
+	})
+}

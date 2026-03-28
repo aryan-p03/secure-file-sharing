@@ -22,6 +22,7 @@ type FileService interface {
 	GetFileShares(ctx context.Context, userID, fileID uuid.UUID, limit, offset int) ([]*models.SharedUser, int, error)
 	ShareFile(ctx context.Context, userID, fileID, recipientUserID uuid.UUID, encryptedFileKey string) error
 	UnshareFile(ctx context.Context, ownerID, fileID, recipientUserID uuid.UUID) error
+	RenameFile(ctx context.Context, userID, fileID uuid.UUID, encryptedFileName string) error
 	DeleteFile(ctx context.Context, userID, fileID uuid.UUID) error
 	RestoreFile(ctx context.Context, userID, fileID uuid.UUID) error
 }
@@ -287,6 +288,43 @@ func (s *fileService) UnshareFile(ctx context.Context, ownerID, fileID, recipien
 		ResourceID:   fileID,
 		ResourceType: models.ResourceTypeFile,
 		Event:        models.AuditEventUnshared,
+	}
+
+	if err := s.auditLogRepo.CreateEvent(ctx, event); err != nil {
+		return fmt.Errorf("failed to create audit log event: %w", err)
+	}
+
+	return nil
+}
+
+// RenameFile patches only the encrypted file name for a file owner.
+func (s *fileService) RenameFile(ctx context.Context, userID, fileID uuid.UUID, encryptedFileName string) error {
+	if encryptedFileName == "" {
+		return domainerrors.ErrEncryptedFileNameMissing
+	}
+
+	isFileOwner, err := s.fileRepo.CheckUserOwnsFile(ctx, userID.String(), fileID.String())
+	if err != nil {
+		return fmt.Errorf("failed to check file ownership: %w", err)
+	}
+	if !isFileOwner {
+		return domainerrors.ErrFileAccessDenied
+	}
+
+	updated, err := s.fileRepo.UpdateEncryptedFileName(ctx, fileID.String(), encryptedFileName)
+	if err != nil {
+		return fmt.Errorf("failed to update encrypted file name: %w", err)
+	}
+	if !updated {
+		return domainerrors.ErrFileAccessDenied
+	}
+
+	event := &models.AuditLog{
+		ID:           uuid.New(),
+		UserID:       userID,
+		ResourceID:   fileID,
+		ResourceType: models.ResourceTypeFile,
+		Event:        models.AuditEventRenamed,
 	}
 
 	if err := s.auditLogRepo.CreateEvent(ctx, event); err != nil {
