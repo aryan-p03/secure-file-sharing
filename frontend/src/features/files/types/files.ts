@@ -85,6 +85,14 @@ export interface ShareFileRequest {
   encryptedFileKey: string
 }
 
+export interface RenameFileRequest {
+  encryptedFileName: string
+}
+
+export interface RenameFolderRequest {
+  encryptedFolderName: string
+}
+
 export interface FileShareResponse {
   userId: string
   username: string

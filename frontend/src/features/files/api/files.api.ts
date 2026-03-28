@@ -5,6 +5,7 @@ import type {
   FileMetadataResponse,
   GetFilesParams,
   GetFileSharesParams,
+  RenameFileRequest,
   ShareFileRequest,
   UploadFileRequest,
 } from "@/features/files/types/files"
@@ -56,4 +57,12 @@ export function deleteFile(fileId: string) {
 
 export function restoreFile(fileId: string) {
   return post<void, void>(`/files/${fileId}/restore`)
+}
+
+export function renameFile(fileId: string, data: RenameFileRequest) {
+  return request<void>({
+    method: "PATCH",
+    url: `/files/${fileId}`,
+    data,
+  })
 }
