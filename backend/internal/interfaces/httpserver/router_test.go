@@ -31,6 +31,7 @@ func TestSetupRouter(t *testing.T) {
 				{"POST", "/api/v1/files"},
 				{"GET", "/api/v1/files/{fileId}"},
 				{"DELETE", "/api/v1/files/{fileId}"},
+				{"PATCH", "/api/v1/files/{fileId}"},
 				{"GET", "/api/v1/files/{fileId}/content"},
 				{"POST", "/api/v1/files/{fileId}/restore"},
 				{"GET", "/api/v1/files/{fileId}/shares"},
@@ -39,6 +40,7 @@ func TestSetupRouter(t *testing.T) {
 				{"GET", "/api/v1/folders"},
 				{"POST", "/api/v1/folders"},
 				{"GET", "/api/v1/folders/{folderId}"},
+				{"PATCH", "/api/v1/folders/{folderId}"},
 			}
 
 			for _, route := range expectedRoutes {

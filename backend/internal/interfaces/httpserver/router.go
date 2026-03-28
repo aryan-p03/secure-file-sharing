@@ -50,6 +50,7 @@ func SetupRouter(logger domain.Logger, tokenGenerator domain.TokenGenerator, hea
 				r.Route("/{fileId}", func(r chi.Router) {
 					r.Get("/", fileHandler.GetFile)
 					r.Delete("/", fileHandler.DeleteFile)
+					r.Patch("/", fileHandler.RenameFile)
 
 					r.Get("/content", fileHandler.DownloadFile)
 					r.Post("/restore", fileHandler.RestoreFile)
@@ -70,6 +71,7 @@ func SetupRouter(logger domain.Logger, tokenGenerator domain.TokenGenerator, hea
 
 				r.Route("/{folderId}", func(r chi.Router) {
 					r.Get("/", folderHandler.GetFolder)
+					r.Patch("/", folderHandler.RenameFolder)
 				})
 			})
 		})
