@@ -63,3 +63,18 @@ func (mr *MockFolderRepositoryMockRecorder) GetFolderByID(ctx, folderID interfac
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFolderByID", reflect.TypeOf((*MockFolderRepository)(nil).GetFolderByID), ctx, folderID)
 }
+
+// UpdateEncryptedFolderName mocks base method.
+func (m *MockFolderRepository) UpdateEncryptedFolderName(ctx context.Context, folderID, encryptedFolderName string) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateEncryptedFolderName", ctx, folderID, encryptedFolderName)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateEncryptedFolderName indicates an expected call of UpdateEncryptedFolderName.
+func (mr *MockFolderRepositoryMockRecorder) UpdateEncryptedFolderName(ctx, folderID, encryptedFolderName interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateEncryptedFolderName", reflect.TypeOf((*MockFolderRepository)(nil).UpdateEncryptedFolderName), ctx, folderID, encryptedFolderName)
+}

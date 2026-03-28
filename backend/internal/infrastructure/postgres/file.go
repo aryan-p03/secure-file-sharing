@@ -84,6 +84,23 @@ func (r *fileRepository) CheckUserOwnsFile(ctx context.Context, userID, fileID s
 	return exists, nil
 }
 
+// UpdateEncryptedFileName updates the encrypted file name for a non-deleted file.
+func (r *fileRepository) UpdateEncryptedFileName(ctx context.Context, fileID, encryptedFileName string) (bool, error) {
+	query := `
+		UPDATE files
+		SET encrypted_file_name = $2, updated_at = NOW()
+		WHERE id = $1
+		AND deleted = FALSE;
+	`
+
+	result, err := r.db.pool.Exec(ctx, query, fileID, encryptedFileName)
+	if err != nil {
+		return false, err
+	}
+
+	return result.RowsAffected() > 0, nil
+}
+
 // DeleteFile marks a file as deleted in the database.
 // This only marks the file as deleted, it does not remove the file from storage.
 // If the file is already marked as deleted, it returns false without error.

@@ -10,4 +10,5 @@ import (
 type FolderRepository interface {
 	CreateFolder(ctx context.Context, folder *models.Folder) error
 	GetFolderByID(ctx context.Context, folderID string) (*models.Folder, error)
+	UpdateEncryptedFolderName(ctx context.Context, folderID, encryptedFolderName string) (bool, error)
 }

@@ -94,21 +94,6 @@ func (mr *MockShareRepositoryMockRecorder) GetSharedFile(ctx, userID, fileID int
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetSharedFile", reflect.TypeOf((*MockShareRepository)(nil).GetSharedFile), ctx, userID, fileID)
 }
 
-// GetSharedFolder mocks base method.
-func (m *MockShareRepository) GetSharedFolder(ctx context.Context, userID, folderID string) (*models.SharedFolder, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetSharedFolder", ctx, userID, folderID)
-	ret0, _ := ret[0].(*models.SharedFolder)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetSharedFolder indicates an expected call of GetSharedFolder.
-func (mr *MockShareRepositoryMockRecorder) GetSharedFolder(ctx, userID, folderID interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetSharedFolder", reflect.TypeOf((*MockShareRepository)(nil).GetSharedFolder), ctx, userID, folderID)
-}
-
 // GetSharedFiles mocks base method.
 func (m *MockShareRepository) GetSharedFiles(ctx context.Context, userID string, folderID *string, scope models.Scope, limit, offset int) ([]*models.SharedFile, int, error) {
 	m.ctrl.T.Helper()
@@ -123,6 +108,21 @@ func (m *MockShareRepository) GetSharedFiles(ctx context.Context, userID string,
 func (mr *MockShareRepositoryMockRecorder) GetSharedFiles(ctx, userID, folderID, scope, limit, offset interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetSharedFiles", reflect.TypeOf((*MockShareRepository)(nil).GetSharedFiles), ctx, userID, folderID, scope, limit, offset)
+}
+
+// GetSharedFolder mocks base method.
+func (m *MockShareRepository) GetSharedFolder(ctx context.Context, userID, folderID string) (*models.SharedFolder, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetSharedFolder", ctx, userID, folderID)
+	ret0, _ := ret[0].(*models.SharedFolder)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetSharedFolder indicates an expected call of GetSharedFolder.
+func (mr *MockShareRepositoryMockRecorder) GetSharedFolder(ctx, userID, folderID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetSharedFolder", reflect.TypeOf((*MockShareRepository)(nil).GetSharedFolder), ctx, userID, folderID)
 }
 
 // GetSharedFolders mocks base method.

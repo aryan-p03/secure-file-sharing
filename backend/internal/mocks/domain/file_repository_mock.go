@@ -109,3 +109,18 @@ func (mr *MockFileRepositoryMockRecorder) RestoreFile(ctx, fileID interface{}) *
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RestoreFile", reflect.TypeOf((*MockFileRepository)(nil).RestoreFile), ctx, fileID)
 }
+
+// UpdateEncryptedFileName mocks base method.
+func (m *MockFileRepository) UpdateEncryptedFileName(ctx context.Context, fileID, encryptedFileName string) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateEncryptedFileName", ctx, fileID, encryptedFileName)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateEncryptedFileName indicates an expected call of UpdateEncryptedFileName.
+func (mr *MockFileRepositoryMockRecorder) UpdateEncryptedFileName(ctx, fileID, encryptedFileName interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateEncryptedFileName", reflect.TypeOf((*MockFileRepository)(nil).UpdateEncryptedFileName), ctx, fileID, encryptedFileName)
+}

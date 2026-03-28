@@ -77,3 +77,20 @@ func (r *folderRepository) GetFolderByID(ctx context.Context, folderID string) (
 
 	return folder, nil
 }
+
+// UpdateEncryptedFolderName updates the encrypted folder name for a non-deleted folder.
+func (r *folderRepository) UpdateEncryptedFolderName(ctx context.Context, folderID, encryptedFolderName string) (bool, error) {
+	query := `
+		UPDATE folders
+		SET encrypted_folder_name = $2, updated_at = NOW()
+		WHERE id = $1
+		AND deleted = FALSE;
+	`
+
+	result, err := r.db.pool.Exec(ctx, query, folderID, encryptedFolderName)
+	if err != nil {
+		return false, err
+	}
+
+	return result.RowsAffected() > 0, nil
+}
