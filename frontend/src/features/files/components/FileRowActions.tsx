@@ -16,16 +16,23 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { deleteFile, downloadFile, restoreFile } from "@/features/files/api/files.api"
+import { deleteFile, downloadFile, renameFile, restoreFile } from "@/features/files/api/files.api"
 import {
   isPreviewExtension,
   supportedPreviewExtensions,
   supportedPreviewLabels,
 } from "@/features/files/constants/preview"
-import { buildDecryptedDownload, buildDecryptedPreviewText } from "@/lib/crypto/file-encryption"
+import {
+  buildDecryptedDownload,
+  buildDecryptedPreviewText,
+  buildEncryptedFileNameForRename,
+} from "@/lib/crypto/file-encryption"
+import { splitFileNameAndExtension } from "@/lib/filename"
 import type { FileMetadataResponse } from "@/features/files/types/files"
-import { Download, Eye, MoreHorizontal, RotateCcw, Share2, Trash2 } from "lucide-react"
+import type { APIError } from "@/lib/api/errors"
+import { Download, Eye, MoreHorizontal, Pencil, RotateCcw, Share2, Trash2 } from "lucide-react"
 import { useState } from "react"
+import { Input } from "@/components/ui/input"
 
 interface FileRowActionsProps {
   file: FileMetadataResponse
@@ -37,9 +44,11 @@ interface FileRowActionsProps {
   onShare?: (file: FileMetadataResponse) => void
   onDeleteSuccess?: () => void
   onRestoreSuccess?: () => void
+  onRenameSuccess?: () => void
   onDownloadError?: (message: string | null) => void
   onDeleteError?: (message: string | null) => void
   onRestoreError?: (message: string | null) => void
+  onRenameError?: (message: string | null) => void
 }
 
 export function FileRowActions({
@@ -52,16 +61,22 @@ export function FileRowActions({
   onShare,
   onDeleteSuccess,
   onRestoreSuccess,
+  onRenameSuccess,
   onDownloadError,
   onDeleteError,
   onRestoreError,
+  onRenameError,
 }: FileRowActionsProps) {
   const [downloading, setDownloading] = useState(false)
   const [previewing, setPreviewing] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [restoring, setRestoring] = useState(false)
+  const [renaming, setRenaming] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [restoreDialogOpen, setRestoreDialogOpen] = useState(false)
+  const [renameDialogOpen, setRenameDialogOpen] = useState(false)
+  const [renameBaseName, setRenameBaseName] = useState("")
+  const [renameExtension, setRenameExtension] = useState("")
   const [previewDialogOpen, setPreviewDialogOpen] = useState(false)
   const [unsupportedDialogOpen, setUnsupportedDialogOpen] = useState(false)
   const [previewContent, setPreviewContent] = useState<string | null>(null)
@@ -196,6 +211,39 @@ export function FileRowActions({
     }
   }
 
+  const handleRename = async () => {
+    const trimmedBaseName = renameBaseName.trim()
+    if (!trimmedBaseName) {
+      onRenameError?.("File name is required.")
+      return
+    }
+
+    if (!privateKey) {
+      onRenameError?.("Crypto keys are not available. Please sign in again.")
+      return
+    }
+
+    setRenaming(true)
+    onRenameError?.(null)
+
+    try {
+      const nextFileName = `${trimmedBaseName}${renameExtension}`
+      const encryptedFileName = await buildEncryptedFileNameForRename(
+        nextFileName,
+        file.encryptedFileKey,
+        privateKey
+      )
+      await renameFile(file.fileId, { encryptedFileName })
+      setRenameDialogOpen(false)
+      onRenameSuccess?.()
+    } catch (err) {
+      const apiError = err as APIError
+      onRenameError?.(apiError.description ?? "Unable to rename file. Please try again.")
+    } finally {
+      setRenaming(false)
+    }
+  }
+
   const handleRestore = async () => {
     onRestoreError?.(null)
     onDownloadError?.(null)
@@ -233,6 +281,19 @@ export function FileRowActions({
             <Download className="mr-2 size-4" />
             {downloading ? "Decrypting..." : "Download"}
           </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={renaming || decryptedName === "Decrypting..."}
+            onSelect={() => {
+              const currentName = decryptedName === "Decrypting..." ? "" : decryptedName
+              const { baseName, extension } = splitFileNameAndExtension(currentName)
+              setRenameBaseName(baseName)
+              setRenameExtension(extension)
+              setRenameDialogOpen(true)
+            }}
+          >
+            <Pencil className="mr-2 size-4" />
+            Rename
+          </DropdownMenuItem>
           {canShare && onShare ? (
             <DropdownMenuItem onClick={() => onShare(file)}>
               <Share2 className="mr-2 size-4" />
@@ -257,6 +318,46 @@ export function FileRowActions({
           ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <AlertDialog
+        open={renameDialogOpen}
+        onOpenChange={(nextOpen) => {
+          setRenameDialogOpen(nextOpen)
+          if (!nextOpen) {
+            setRenaming(false)
+            onRenameError?.(null)
+          }
+        }}
+      >
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Rename file</AlertDialogTitle>
+          </AlertDialogHeader>
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Input
+                autoFocus
+                placeholder="File name"
+                value={renameBaseName}
+                onChange={(event) => setRenameBaseName(event.target.value)}
+              />
+              {renameExtension ? (
+                <span className="inline-flex h-10 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground">
+                  {renameExtension}
+                </span>
+              ) : null}
+            </div>
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel variant="outline" disabled={renaming}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction disabled={renaming || !renameBaseName.trim()} onClick={handleRename}>
+              {renaming ? "Renaming..." : "Rename"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent size="sm">

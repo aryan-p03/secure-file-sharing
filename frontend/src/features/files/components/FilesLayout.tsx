@@ -52,6 +52,7 @@ export function FilesLayout({ scope, title, showUpload = true }: FilesLayoutProp
   const canShare = scope === "owned" || scope === "shared_with_others"
   const canDelete = scope === "owned"
   const canRestore = scope === "deleted"
+  const canRename = scope === "owned"
   const canCreateFolder = scope === "owned"
   const columns =
     scope === "shared_with_me" ? "shared" : scope === "deleted" ? "deleted" : "default"
@@ -160,9 +161,11 @@ export function FilesLayout({ scope, title, showUpload = true }: FilesLayoutProp
             onShare={canShare ? handleShare : undefined}
             onDeleteSuccess={canDelete ? refreshAll : undefined}
             onRestoreSuccess={canRestore ? refreshAll : undefined}
+            onRenameSuccess={canRename ? refreshAll : undefined}
             canShare={canShare}
             canDelete={canDelete}
             canRestore={canRestore}
+            canRename={canRename}
             columns={columns}
           />
         </div>

@@ -16,6 +16,7 @@ import { useDecryptedFileNames } from "@/features/files/hooks/use-decrypted-file
 import { useDecryptedFolderNames } from "@/features/files/hooks/use-decrypted-folder-names"
 import { FileRowActions } from "@/features/files/components/FileRowActions"
 import { FileTableAlerts } from "@/features/files/components/FileTableAlerts"
+import { FolderRowActions } from "@/features/files/components/FolderRowActions"
 
 interface FileTableProps {
   files: FileMetadataResponse[]
@@ -26,9 +27,11 @@ interface FileTableProps {
   onShare?: (file: FileMetadataResponse) => void
   onDeleteSuccess?: () => void
   onRestoreSuccess?: () => void
+  onRenameSuccess?: () => void
   canShare?: boolean
   canDelete?: boolean
   canRestore?: boolean
+  canRename?: boolean
   columns?: "default" | "shared" | "deleted"
 }
 
@@ -41,14 +44,17 @@ export function FileTable({
   onShare,
   onDeleteSuccess,
   onRestoreSuccess,
+  onRenameSuccess,
   canShare = Boolean(onShare),
   canDelete = true,
   canRestore = false,
+  canRename = false,
   columns = "default",
 }: FileTableProps) {
   const [downloadError, setDownloadError] = useState<string | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [restoreError, setRestoreError] = useState<string | null>(null)
+  const [renameError, setRenameError] = useState<string | null>(null)
   const { privateKey } = useCrypto()
   const decryptedNames = useDecryptedFileNames(files, privateKey)
   const decryptedFolderNames = useDecryptedFolderNames(folders, privateKey)
@@ -92,6 +98,7 @@ export function FileTable({
         downloadError={downloadError}
         deleteError={deleteError}
         restoreError={restoreError}
+        renameError={renameError}
       />
       <Table>
         <TableHeader>
@@ -155,7 +162,16 @@ export function FileTable({
               ) : null}
 
               <TableCell className="align-middle text-muted-foreground text-right">-</TableCell>
-              <TableCell className="align-middle" />
+              <TableCell className="align-middle text-right">
+                <FolderRowActions
+                  folder={folder}
+                  decryptedName={decryptedFolderNames[folder.folderId] ?? "Decrypting..."}
+                  privateKey={privateKey}
+                  canRename={canRename}
+                  onRenameSuccess={onRenameSuccess}
+                  onRenameError={setRenameError}
+                />
+              </TableCell>
             </TableRow>
           ))}
           {files.map((file) => (
@@ -202,9 +218,11 @@ export function FileTable({
                   onShare={onShare}
                   onDeleteSuccess={onDeleteSuccess}
                   onRestoreSuccess={onRestoreSuccess}
+                  onRenameSuccess={onRenameSuccess}
                   onDownloadError={setDownloadError}
                   onDeleteError={setDeleteError}
                   onRestoreError={setRestoreError}
+                  onRenameError={setRenameError}
                 />
               </TableCell>
             </TableRow>
