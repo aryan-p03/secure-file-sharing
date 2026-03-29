@@ -33,15 +33,20 @@ An end-to-end encrypted file sharing service built with Go, React, PostgreSQL, a
 
 ### Prerequisites
 
-- [Docker](https://www.docker.com/)
+Required (containerized local stack):
+
+- [Docker](https://www.docker.com/) (with Docker Compose)
+
+Optional (only if running tools/services outside Docker):
+
 - [Go 1.26+](https://golang.org/doc/install)
-- [Node.js 24+](https://nodejs.org/) (frontend runtime)
-- [npm](https://www.npmjs.com/) (frontend package manager)
-- [PostgreSQL 18+](https://www.postgresql.org/download/) (backend database)
-- [pgAdmin](https://www.pgadmin.org/download/) (**optional** for database GUI)
-- [MinIO](https://github.com/minio/minio-go) (File Storage)
-- [govulncheck](https://github.com/golang/vuln) (Go dependency audit)
-- [golangci-lint](https://github.com/golangci/golangci-lint) (Go linter)
+- [Node.js 24+](https://nodejs.org/)
+- [npm](https://www.npmjs.com/)
+- [PostgreSQL 18+](https://www.postgresql.org/download/)
+- [MinIO](https://github.com/minio/minio-go)
+- [govulncheck](https://github.com/golang/vuln)
+- [golangci-lint](https://github.com/golangci/golangci-lint)
+- [pgAdmin](https://www.pgadmin.org/download/) (optional DB GUI)
 
 ### Running Locally
 
@@ -75,7 +80,11 @@ An end-to-end encrypted file sharing service built with Go, React, PostgreSQL, a
     }
     ```
 
-4. **Stop or restart containers**
+4. **Open the frontend UI**
+
+    Open [http://localhost](http://localhost) in your browser.
+
+5. **Stop or restart containers**
 
     To stop containers:
 
@@ -97,35 +106,39 @@ An end-to-end encrypted file sharing service built with Go, React, PostgreSQL, a
 
 Backend commands live in [backend/Makefile](backend/Makefile). Frontend commands live in [frontend/Makefile](frontend/Makefile).
 
-- **Backend audit/lint/test:**
-  
+- **Backend:**
+
     ```sh
     cd backend && make audit
     cd backend && make lint
+    cd backend && make lint-openapi
     cd backend && make test
     ```
 
-- **Frontend dev server:**
+- **Frontend:**
 
     ```sh
     cd frontend && make dev
-    ```
-
-- **Frontend checks (lint/format/typecheck):**
-
-    ```sh
     cd frontend && make check
+    cd frontend && make test-run
+    cd frontend && make test-coverage
     ```
+
+---
+
+## OpenAPI Specification
+
+- OpenAPI contract file: [backend/openapi/openapi.yaml](backend/openapi/openapi.yaml)
 
 ---
 
 ## Continuous Integration
 
-This repository uses GitHub Actions for continuous integration.  
+This repository uses GitHub Actions for continuous integration.
 On every pull request, the following checks are run automatically:
 
-- **Backend:** `make audit`, `make lint`, `make test`
-- **Frontend:** `make audit`, `make check`
+- **Backend:** `make audit`, `make lint`, `make lint-openapi`, `make test`
+- **Frontend:** `make audit`, `make check`, `make test-coverage`
 
 See the workflow files in [.github/workflows](.github/workflows).
 
