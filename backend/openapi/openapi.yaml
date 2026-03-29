@@ -1,0 +1,1072 @@
+# yaml-language-server: $schema=https://spec.openapis.org/oas/3.1/schema/2022-10-07
+openapi: 3.1.1
+jsonSchemaDialect: https://spec.openapis.org/oas/3.1/dialect/base
+info:
+  title: Secure File Sharing API
+  version: 1.0.0
+  description: |
+    OpenAPI contract for the Secure File Sharing backend.
+    This specification reflects current runtime behavior.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://localhost:8080
+    description: Local development
+
+tags:
+  - name: Health
+    description: Service availability and dependency health endpoints.
+  - name: Auth
+    description: Authentication, session, and identity endpoints.
+  - name: Users
+    description: User discovery and public key retrieval endpoints.
+  - name: Files
+    description: Encrypted file upload, download, sharing, and lifecycle endpoints.
+  - name: Folders
+    description: Encrypted folder management and listing endpoints.
+
+security:
+  - bearerAuth: []
+  - accessTokenCookie: []
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      operationId: getHealth
+      summary: Check service health
+      security: []
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+        "503":
+          description: Service is unhealthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /api/v1/auth/register:
+    post:
+      tags: [Auth]
+      operationId: registerUser
+      summary: Register a new user
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      operationId: loginUser
+      summary: Authenticate user and issue tokens
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/auth/refresh:
+    post:
+      tags: [Auth]
+      operationId: refreshAccessToken
+      summary: Refresh access token using refresh token cookie
+      security:
+        - refreshTokenCookie: []
+      responses:
+        "204":
+          description: Access token refreshed
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logoutUser
+      summary: Clear auth cookies
+      security: []
+      responses:
+        "204":
+          description: Logged out successfully
+
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      operationId: getCurrentUser
+      summary: Get authenticated user profile
+      responses:
+        "200":
+          description: Authenticated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  /api/v1/users:
+    get:
+      tags: [Users]
+      operationId: listUsers
+      summary: List users for sharing/search
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/UserSearch"
+      responses:
+        "200":
+          description: Users list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSearchListResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/users/{userId}/public-key:
+    get:
+      tags: [Users]
+      operationId: getUserPublicKey
+      summary: Get a user's public key
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "200":
+          description: User public key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserPublicKeyResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/files:
+    get:
+      tags: [Files]
+      operationId: listFiles
+      summary: List files
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Scope"
+        - $ref: "#/components/parameters/FolderIdQuery"
+      responses:
+        "200":
+          description: File metadata list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileMetadataListResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    post:
+      tags: [Files]
+      operationId: uploadFile
+      summary: Upload an encrypted file
+      description: Maximum accepted request body size is 100MB.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/UploadFileMultipartRequest"
+      responses:
+        "201":
+          description: File uploaded successfully
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+        "413":
+          $ref: "#/components/responses/RequestEntityTooLargeError"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntityError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/files/{fileId}:
+    get:
+      tags: [Files]
+      operationId: getFile
+      summary: Get file metadata
+      parameters:
+        - $ref: "#/components/parameters/FileId"
+      responses:
+        "200":
+          description: File metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileMetadataResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    delete:
+      tags: [Files]
+      operationId: deleteFile
+      summary: Soft-delete a file
+      parameters:
+        - $ref: "#/components/parameters/FileId"
+      responses:
+        "204":
+          description: File deleted
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    patch:
+      tags: [Files]
+      operationId: renameFile
+      summary: Rename encrypted file name
+      parameters:
+        - $ref: "#/components/parameters/FileId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RenameFileRequest"
+      responses:
+        "204":
+          description: File renamed
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/files/{fileId}/content:
+    get:
+      tags: [Files]
+      operationId: downloadFile
+      summary: Download encrypted file bytes
+      parameters:
+        - $ref: "#/components/parameters/FileId"
+      responses:
+        "200":
+          description: Binary file content
+          headers:
+            Content-Disposition:
+              description: Attachment with encrypted file name
+              schema:
+                type: string
+            Content-Length:
+              description: File size in bytes
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/files/{fileId}/restore:
+    post:
+      tags: [Files]
+      operationId: restoreFile
+      summary: Restore a soft-deleted file
+      parameters:
+        - $ref: "#/components/parameters/FileId"
+      responses:
+        "204":
+          description: File restored
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/files/{fileId}/shares:
+    get:
+      tags: [Files]
+      operationId: listFileShares
+      summary: List users a file is shared with
+      parameters:
+        - $ref: "#/components/parameters/FileId"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: File shares list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileShareListResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    post:
+      tags: [Files]
+      operationId: shareFile
+      summary: Share file with another user
+      parameters:
+        - $ref: "#/components/parameters/FileId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShareFileRequest"
+      responses:
+        "204":
+          description: File shared
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntityError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/files/{fileId}/shares/{recipientUserId}:
+    delete:
+      tags: [Files]
+      operationId: unshareFile
+      summary: Remove file share for recipient
+      parameters:
+        - $ref: "#/components/parameters/FileId"
+        - $ref: "#/components/parameters/RecipientUserId"
+      responses:
+        "204":
+          description: File unshared
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntityError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/folders:
+    get:
+      tags: [Folders]
+      operationId: listFolders
+      summary: List folders
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Scope"
+        - $ref: "#/components/parameters/ParentIdQuery"
+      responses:
+        "200":
+          description: Folder metadata list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FolderMetadataListResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    post:
+      tags: [Folders]
+      operationId: createFolder
+      summary: Create folder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFolderRequest"
+      responses:
+        "201":
+          description: Folder created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FolderResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/folders/{folderId}:
+    get:
+      tags: [Folders]
+      operationId: getFolder
+      summary: Get folder metadata
+      parameters:
+        - $ref: "#/components/parameters/FolderId"
+      responses:
+        "200":
+          description: Folder metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FolderMetadataResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    patch:
+      tags: [Folders]
+      operationId: renameFolder
+      summary: Rename encrypted folder name
+      parameters:
+        - $ref: "#/components/parameters/FolderId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RenameFolderRequest"
+      responses:
+        "204":
+          description: Folder renamed
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Authorization header with Bearer access token.
+    accessTokenCookie:
+      type: apiKey
+      in: cookie
+      name: access_token
+      description: Access token cookie fallback supported by auth middleware.
+    refreshTokenCookie:
+      type: apiKey
+      in: cookie
+      name: refresh_token
+      description: Refresh token cookie used by /api/v1/auth/refresh.
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      required: false
+      description: Page number (default 1).
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSize:
+      name: pageSize
+      in: query
+      required: false
+      description: Page size (default 20, max 100).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Scope:
+      name: scope
+      in: query
+      required: false
+      description: Scope filter (default owned).
+      schema:
+        type: string
+        enum: [owned, shared_with_me, shared_with_others, deleted]
+        default: owned
+    FolderIdQuery:
+      name: folderId
+      in: query
+      required: false
+      description: Filter files by folder id.
+      schema:
+        type: string
+        format: uuid
+    ParentIdQuery:
+      name: parentId
+      in: query
+      required: false
+      description: Filter folders by parent id.
+      schema:
+        type: string
+        format: uuid
+    UserSearch:
+      name: search
+      in: query
+      required: false
+      description: Username or email search filter.
+      schema:
+        type: string
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    FileId:
+      name: fileId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    FolderId:
+      name: folderId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RecipientUserId:
+      name: recipientUserId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    BadRequestError:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/APIError"
+    UnauthorizedError:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/APIError"
+    ForbiddenError:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/APIError"
+    NotFoundError:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/APIError"
+    ConflictError:
+      description: Conflict
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/APIError"
+    RequestEntityTooLargeError:
+      description: Request entity too large
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/APIError"
+    UnprocessableEntityError:
+      description: Unprocessable entity
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/APIError"
+    InternalError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/APIError"
+
+  schemas:
+    RegisterRequest:
+      type: object
+      required:
+        - username
+        - email
+        - password
+        - publicKey
+        - encryptedPrivateKey
+        - privateKeySalt
+        - privateKeyIV
+      properties:
+        username:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        publicKey:
+          type: string
+        encryptedPrivateKey:
+          type: string
+        privateKeySalt:
+          type: string
+        privateKeyIV:
+          type: string
+
+    LoginRequest:
+      type: object
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+
+    MeResponse:
+      type: object
+      required: [userId, username, email]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        username:
+          type: string
+        email:
+          type: string
+
+    AuthCryptoResponse:
+      type: object
+      required:
+        - publicKey
+        - encryptedPrivateKey
+        - privateKeySalt
+        - privateKeyIV
+      properties:
+        publicKey:
+          type: string
+        encryptedPrivateKey:
+          type: string
+        privateKeySalt:
+          type: string
+        privateKeyIV:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [user, crypto]
+      properties:
+        user:
+          $ref: "#/components/schemas/MeResponse"
+        crypto:
+          $ref: "#/components/schemas/AuthCryptoResponse"
+
+    CreateFolderRequest:
+      type: object
+      required:
+        - encryptedFolderName
+        - encryptedFolderKey
+      properties:
+        parentId:
+          type: [string, 'null']
+          format: uuid
+        encryptedFolderName:
+          type: string
+        encryptedFolderKey:
+          type: string
+
+    RenameFolderRequest:
+      type: object
+      required: [encryptedFolderName]
+      properties:
+        encryptedFolderName:
+          type: string
+
+    FolderResponse:
+      type: object
+      required:
+        - folderId
+        - encryptedFolderName
+        - createdAt
+        - updatedAt
+      properties:
+        folderId:
+          type: string
+          format: uuid
+        parentId:
+          type: [string, 'null']
+          format: uuid
+        encryptedFolderName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    FolderMetadataResponse:
+      type: object
+      required:
+        - folderId
+        - encryptedFolderName
+        - encryptedFolderKey
+        - createdAt
+      properties:
+        folderId:
+          type: string
+          format: uuid
+        parentId:
+          type: [string, 'null']
+          format: uuid
+        encryptedFolderName:
+          type: string
+        encryptedFolderKey:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        deletedAt:
+          type: [string, 'null']
+          format: date-time
+
+    FolderMetadataListResponse:
+      type: object
+      required: [items, pagination]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/FolderMetadataResponse"
+        pagination:
+          $ref: "#/components/schemas/PaginationResponse"
+
+    FileMetadataResponse:
+      type: object
+      required:
+        - fileId
+        - encryptedFileName
+        - encryptedFileKey
+        - fileHash
+        - sizeInBytes
+        - createdAt
+        - sharedAt
+      properties:
+        fileId:
+          type: string
+          format: uuid
+        encryptedFileName:
+          type: string
+        encryptedFileKey:
+          type: string
+        fileHash:
+          type: string
+        sizeInBytes:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
+        sharedAt:
+          type: string
+          format: date-time
+        deletedAt:
+          type: [string, 'null']
+          format: date-time
+
+    FileMetadataListResponse:
+      type: object
+      required: [items, pagination]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/FileMetadataResponse"
+        pagination:
+          $ref: "#/components/schemas/PaginationResponse"
+
+    ShareFileRequest:
+      type: object
+      required:
+        - recipientUserId
+        - encryptedFileKey
+      properties:
+        recipientUserId:
+          type: string
+          format: uuid
+        encryptedFileKey:
+          type: string
+
+    RenameFileRequest:
+      type: object
+      required: [encryptedFileName]
+      properties:
+        encryptedFileName:
+          type: string
+
+    FileShareResponse:
+      type: object
+      required: [userId, username, email, sharedAt]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        username:
+          type: string
+        email:
+          type: string
+        sharedAt:
+          type: string
+          format: date-time
+
+    FileShareListResponse:
+      type: object
+      required: [items, pagination]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/FileShareResponse"
+        pagination:
+          $ref: "#/components/schemas/PaginationResponse"
+
+    UserSearchResponse:
+      type: object
+      required: [userId, username, email]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        username:
+          type: string
+        email:
+          type: string
+
+    UserSearchListResponse:
+      type: object
+      required: [items, pagination]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserSearchResponse"
+        pagination:
+          $ref: "#/components/schemas/PaginationResponse"
+
+    UserPublicKeyResponse:
+      type: object
+      required: [userId, publicKey]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        publicKey:
+          type: string
+
+    PaginationResponse:
+      type: object
+      required:
+        - page
+        - pageSize
+        - totalItems
+        - totalPages
+        - hasNextPage
+        - hasPreviousPage
+      properties:
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        totalItems:
+          type: integer
+        totalPages:
+          type: integer
+        hasNextPage:
+          type: boolean
+        hasPreviousPage:
+          type: boolean
+
+    APIErrorSource:
+      type: object
+      required: [type, name]
+      properties:
+        type:
+          type: string
+          enum: [field, parameter, header]
+        name:
+          type: string
+
+    APIError:
+      type: object
+      required: [code, description]
+      properties:
+        code:
+          type: string
+          enum:
+            - bad_request
+            - unauthorized
+            - forbidden
+            - not_found
+            - conflict
+            - request_entity_too_large
+            - unprocessable_entity
+            - internal_error
+        description:
+          type: string
+        source:
+          $ref: "#/components/schemas/APIErrorSource"
+
+    HealthStatus:
+      type: object
+      required: [status, details]
+      properties:
+        status:
+          type: string
+        details:
+          type: object
+          additionalProperties:
+            type: string
+
+    UploadFileMultipartRequest:
+      type: object
+      required:
+        - file
+        - encryptedFileName
+        - encryptedFileKey
+        - fileHash
+      properties:
+        file:
+          type: string
+          format: binary
+        encryptedFileName:
+          type: string
+        encryptedFileKey:
+          type: string
+        fileHash:
+          type: string
+        folderId:
+          type: string
+          format: uuid
