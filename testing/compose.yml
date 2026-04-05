@@ -1,0 +1,45 @@
+services:
+  k6:
+    image: grafana/k6:latest
+    profiles: ["tools"]
+    working_dir: /work
+    volumes:
+      - ./:/work
+    depends_on:
+      backend:
+        condition: service_healthy
+    entrypoint: ["k6"]
+
+  influxdb:
+    image: influxdb:1.8
+    profiles: ["tools"]
+    ports:
+      - "8086:8086"
+    environment:
+      - INFLUXDB_DB=k6
+    healthcheck:
+      test: ["CMD", "influx", "-execute", "SHOW DATABASES"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - influxdb_data:/var/lib/influxdb
+
+  grafana:
+    image: grafana/grafana:latest
+    profiles: ["tools"]
+    ports:
+      - "3000:3000"
+    depends_on:
+      influxdb:
+        condition: service_healthy
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./testing/observability/grafana/provisioning:/etc/grafana/provisioning
+
+volumes:
+  influxdb_data:
+  grafana_data:
