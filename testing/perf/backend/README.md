@@ -2,7 +2,7 @@
 
 This directory contains flow-based performance tests for the backend API.
 
-The performance stack runs with the root application compose file in [../../compose.yml](../../compose.yml) plus the testing overlay in [../compose.yml](../compose.yml).
+The performance stack runs with the root application compose file in [../../../compose.yml](../../../compose.yml) plus the backend performance overlay in [compose.yml](compose.yml).
 
 ## Covered Flows
 
@@ -64,7 +64,7 @@ Each run also seeds one file per size during setup so download flows have determ
 
 ## Run Commands
 
-From the `testing/` directory:
+From the `testing/perf/backend` directory:
 
 - make perf-run-smoke
 - make perf-run-low

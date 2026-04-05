@@ -2,7 +2,7 @@
 set -eu
 
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
-OUT_DIR="$ROOT_DIR/testing/perf/.fixtures"
+OUT_DIR="$ROOT_DIR/perf/backend/.fixtures"
 
 mkdir -p "$OUT_DIR"
 

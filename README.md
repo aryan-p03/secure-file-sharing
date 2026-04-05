@@ -21,9 +21,9 @@ An end-to-end encrypted file sharing service built with Go, React, PostgreSQL, a
 │       ├── components/      # Reusable UI components
 │       ├── features/        # Feature-specific logic (auth, crypto, files)
 │       └── lib/             # Shared utilities (API, auth, crypto)
-├── testing/                 # Test harnesses, observability stack, and perf tooling
-│   ├── observability/       # Grafana + InfluxDB provisioning for local metrics
-│   └── perf/                # k6 flow scripts, fixtures, and performance test documentation
+├── testing/                 # Testing resources
+│   └── perf/
+│       └── backend/         # Backend k6 flows, fixtures, results, and observability provisioning
 ├── migrations/              # Database migration scripts
 ├── compose.yml              # Docker Compose configuration for local development
 ├── .github/                 # CI/CD workflows
@@ -133,7 +133,7 @@ Backend commands live in [backend/Makefile](backend/Makefile). Frontend commands
 
 Performance test documentation lives in [testing/README.md](testing/README.md).
 
-Use the [testing/Makefile](testing/Makefile) for performance commands.
+Use the [testing/perf/backend/Makefile](testing/perf/backend/Makefile) for performance commands.
 
 ---
 

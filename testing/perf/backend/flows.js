@@ -11,7 +11,7 @@ const PERF_EXECUTOR = __ENV.PERF_EXECUTOR || 'ramping-vus';
 // Used as a durable tag for slicing historical runs in Grafana.
 const TEST_RUN_ID = __ENV.PERF_TEST_RUN_ID || `${Date.now()}`;
 
-const FIXTURE_DIR = __ENV.PERF_FIXTURE_DIR || '/work/testing/perf/.fixtures';
+const FIXTURE_DIR = __ENV.PERF_FIXTURE_DIR || '/work/testing/perf/backend/.fixtures';
 const DATASET_VERSION = __ENV.PERF_DATASET_VERSION || 'v1';
 const SEED_RUN_ID = __ENV.PERF_SEED_RUN_ID || `${Date.now()}`;
 
@@ -651,8 +651,8 @@ export function handleSummary(summary) {
   }));
 
   return {
-    'testing/perf/results/summary.json': JSON.stringify(summary, null, 2),
-    'testing/perf/results/run-matrix.json': JSON.stringify(
+    'testing/perf/backend/results/summary.json': JSON.stringify(summary, null, 2),
+    'testing/perf/backend/results/run-matrix.json': JSON.stringify(
       {
         testRunId: TEST_RUN_ID,
         profile,

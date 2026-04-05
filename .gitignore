@@ -13,8 +13,8 @@ dist-ssr
 *.local
 coverage
 
-testing/perf/.fixtures
-testing/perf/results
+testing/perf/backend/.fixtures
+testing/perf/backend/results
 
 # Editor directories and files
 .vscode/*

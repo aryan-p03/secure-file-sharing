@@ -1,5 +1,5 @@
-COMPOSE := docker compose -f ../compose.yml -f compose.yml
-K6_CMD := k6 run --out influxdb=http://influxdb:8086/k6 /work/testing/perf/flows.js
+COMPOSE := docker compose -f ../../../compose.yml -f compose.yml
+K6_CMD := k6 run --out influxdb=http://influxdb:8086/k6 /work/testing/perf/backend/flows.js
 BASE_ENV := -e PERF_BASE_URL=http://backend:8080
 RUN_ENV = \
 	-e PERF_PROFILE=$(PROFILE) \
@@ -40,13 +40,13 @@ perf-reset-hard:
 
 .PHONY: perf-generate-fixtures
 perf-generate-fixtures:
-	sh ./perf/generate-fixtures.sh
+	sh ./generate-fixtures.sh
 
 .PHONY: perf-verify-data
 perf-verify-data:
-	@test -f ./perf/.fixtures/small_256kb.bin
-	@test -f ./perf/.fixtures/medium_1mb.bin
-	@test -f ./perf/.fixtures/large_5mb.bin
+	@test -f ./.fixtures/small_256kb.bin
+	@test -f ./.fixtures/medium_1mb.bin
+	@test -f ./.fixtures/large_5mb.bin
 
 .PHONY: perf-run
 perf-run: perf-reset perf-observability-up perf-generate-fixtures perf-verify-data
