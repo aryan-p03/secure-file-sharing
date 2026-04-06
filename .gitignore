@@ -16,6 +16,13 @@ coverage
 testing/perf/backend/.fixtures
 testing/perf/backend/results
 
+# Frontend Playwright artifacts
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/
+frontend/playwright/.cache/
+frontend/playwright/.auth/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

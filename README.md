@@ -125,15 +125,17 @@ Backend commands live in [backend/Makefile](backend/Makefile). Frontend commands
     cd frontend && make check
     cd frontend && make test-run
     cd frontend && make test-coverage
+    cd frontend && make test-perf-crypto
     ```
 
 ---
 
-## Performance Testing (k6)
+## Performance Testing
 
 Performance test documentation lives in [testing/README.md](testing/README.md).
 
-Use the [testing/perf/backend/Makefile](testing/perf/backend/Makefile) for performance commands.
+- Backend k6 load tests: [testing/perf/backend/Makefile](testing/perf/backend/Makefile)
+- Frontend crypto benchmark (Playwright): [frontend/tests/perf/README.md](frontend/tests/perf/README.md)
 
 ---
 

@@ -22,6 +22,10 @@ test-run: ## Runs tests once using Vitest
 test-coverage: ## Runs tests with coverage
 	npm run test:coverage
 
+.PHONY: test-perf-crypto
+test-perf-crypto: ## Runs performance tests for cryptographic operations using Playwright
+	npm run test:perf:crypto
+
 .PHONY: format
 format: ## Formats the codebase using Prettier
 	npm run format
