@@ -32,6 +32,21 @@ An end-to-end encrypted file sharing service built with Go, React, PostgreSQL, a
 
 ---
 
+## Architecture Diagrams
+
+System and security diagrams are available in [docs/diagrams](docs/diagrams).
+
+- [01-system-context.md](docs/diagrams/01-system-context.md)
+- [02-threat-model.md](docs/diagrams/02-threat-model.md)
+- [03-deployment.md](docs/diagrams/03-deployment.md)
+- [04-er-diagram.md](docs/diagrams/04-er-diagram.md)
+- [05-authentication-bootstrap-sequence.md](docs/diagrams/05-authentication-bootstrap-sequence.md)
+- [06-upload-sequence.md](docs/diagrams/06-upload-sequence.md)
+- [07-download-sequence.md](docs/diagrams/07-download-sequence.md)
+- [08-sharing-sequence.md](docs/diagrams/08-sharing-sequence.md)
+
+---
+
 ## Getting Started
 
 ### Prerequisites
