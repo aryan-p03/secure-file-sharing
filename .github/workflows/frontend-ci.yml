@@ -1,5 +1,8 @@
 name: Frontend CI
 
+permissions:
+  contents: read
+
 on:
   pull_request:
     types: [opened, synchronize]
@@ -70,4 +73,3 @@ jobs:
       - name: Run tests
         working-directory: ./frontend
         run: make test-coverage
-        
