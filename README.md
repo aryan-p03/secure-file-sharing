@@ -127,6 +127,7 @@ Backend commands live in [backend/Makefile](backend/Makefile). Frontend commands
 - **Backend:**
 
     ```sh
+    cd backend && make build
     cd backend && make audit
     cd backend && make lint
     cd backend && make lint-openapi
@@ -137,6 +138,7 @@ Backend commands live in [backend/Makefile](backend/Makefile). Frontend commands
 
     ```sh
     cd frontend && make dev
+    cd frontend && make build
     cd frontend && make check
     cd frontend && make test-run
     cd frontend && make test-coverage
@@ -165,8 +167,8 @@ Performance test documentation lives in [testing/README.md](testing/README.md).
 This repository uses GitHub Actions for continuous integration.
 On every pull request, the following checks are run automatically:
 
-- **Backend:** `make audit`, `make lint`, `make lint-openapi`, `make test`
-- **Frontend:** `make audit`, `make check`, `make test-coverage`
+- **Backend:** `make audit`, `make lint`, `make lint-openapi`, `make build`, `make test`
+- **Frontend:** `make audit`, `make check`, `make build`, `make test-coverage`
 
 See the workflow files in [.github/workflows](.github/workflows).
 
