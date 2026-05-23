@@ -2,6 +2,10 @@
 dev: ## Starts the development server
 	npm run dev
 
+.PHONY: build
+build: ## Builds the frontend application
+	npm run build
+
 .PHONY: audit
 audit: ## Runs checks for security vulnerabilities on dependencies (including transient ones)
 	npm run audit
